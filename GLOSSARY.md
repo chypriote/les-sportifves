@@ -9,7 +9,7 @@ A person with a Membership for a Season. The person stays the same record from o
 _Avoid_: Member, user, player
 
 **Admin**:
-An Adherent who can see every detail and edit the association's data. The association calls this group the Bureau.
+A person who can see every detail and edit the association's data. The Admin role does not depend on a Season. The association calls this group the Bureau.
 _Avoid_: Bureau (in the app), moderator
 
 **Captain**:
@@ -25,7 +25,7 @@ A message in which an Adherent asks the Admins to change their own data. Adheren
 _Avoid_: Ticket, edit request
 
 **Visitor**:
-A person who is not an Adherent of the current Season, signed in or not. A Visitor sees only the public pages. Former Adherents are Visitors.
+A person who is neither an Adherent of the current Season nor an Admin, signed in or not. A Visitor sees only the public pages. Former Adherents are Visitors.
 _Avoid_: Guest, user
 
 ## Seasons and money
@@ -34,6 +34,10 @@ _Avoid_: Guest, user
 The association's year, named by its years (for example 2026-27). Adherents, Teams, Licences and Payments belong to one Season.
 _Avoid_: Year
 
+**Draft Season**:
+The next Season while Admins prepare it: Teams, players, roles, Fixtures and Licences. Only Admins see it. It becomes the current Season when an Admin publishes it.
+_Avoid_: Next year, pending Season
+
 **Licence**:
 An Adherent's FSGT licence for a Season.
 _Avoid_: Card, membership
@@ -41,6 +45,14 @@ _Avoid_: Card, membership
 **Membership**:
 An Adherent's registration for one Season. An Admin decides it; a Membership can end before the Season ends.
 _Avoid_: Subscription, registration, adhesion
+
+**Team Preference**:
+What an Adherent asks for at registration about where to play: a Team, or players to play with. Admins read it when they form Teams.
+_Avoid_: Wish, request
+
+**Medical Certificate**:
+The document that shows an Adherent may play football, for one Season, with a validity date.
+_Avoid_: Certificat médical (in code), health form
 
 **Membership Fee**:
 The yearly amount an Adherent pays to join the association for a Season.
