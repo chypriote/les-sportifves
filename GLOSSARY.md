@@ -131,3 +131,17 @@ _Avoid_: Calendar (alone), agenda
 **Tournament Participation**:
 A record that one person, Adherent or Tournament Guest, took part in one Sunday Tournament. A person takes part by paying.
 _Avoid_: Entry, registration
+
+## Website
+
+**Public Page**:
+The one page that every Visitor sees: who the association is, how to join, and how to contact it.
+_Avoid_: Home page, landing page, main site
+
+**Adherent Page**:
+The page that only Adherents see, with the association's rules, insurance, volunteers and statutes.
+_Avoid_: Adherent site, espace adhérent (in the app), private page
+
+**Section**:
+One part of the Public Page or the Adherent Page, such as a text, a list of questions or a video. Admins add, edit, move and remove Sections.
+_Avoid_: Block, module, widget
