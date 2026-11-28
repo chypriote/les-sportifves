@@ -43,7 +43,7 @@ The yearly amount an Adherent pays to join the association for a Season.
 _Avoid_: Subscription, dues
 
 **Payment**:
-An amount an Adherent paid, either for a Membership Fee or for a Sunday Tournament.
+An amount a person paid, either for a Membership Fee or for a Sunday Tournament.
 _Avoid_: Transaction
 
 ## Teams and games
@@ -89,8 +89,20 @@ The FSGT form a Captain fills for a game, listing the players and their Licences
 _Avoid_: Feuille de match (in code), team sheet
 
 **Sunday Tournament**:
-A one-day tournament on a Sunday, separate from the FSGT Tournament.
+A one-day tournament the association runs on the first Sunday of each month, open to Adherents and Tournament Guests. Women register directly; men join the Wait List.
 _Avoid_: Tournament (alone), event
+
+**Wait List**:
+The men who asked to play one Sunday Tournament and wait for an invitation. Men not picked from the previous Wait List are invited first, then those with the fewest Sunday Tournaments this Season, then the earliest to register.
+_Avoid_: Queue, reserve list
+
+**Tournament Guest**:
+A person who is not an Adherent and takes part in Sunday Tournaments.
+_Avoid_: Guest (alone), external player, Visitor (for this meaning)
+
+**Sunday Team**:
+A 5-a-side group that an Admin forms for one Sunday Tournament from its Tournament Participations. It lasts one day.
+_Avoid_: Team (alone), squad
 
 **Open Event**:
 A one-off event open to anybody, such as an open day. It is not a Monday Session or a Sunday Tournament.
@@ -101,5 +113,5 @@ The public calendar of the association: its Sunday Tournaments and Open Events, 
 _Avoid_: Calendar (alone), agenda
 
 **Tournament Participation**:
-A record that Adherents of the association took part in one Sunday Tournament.
+A record that one person, Adherent or Tournament Guest, took part in one Sunday Tournament. A person takes part by paying.
 _Avoid_: Entry, registration
