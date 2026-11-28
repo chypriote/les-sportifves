@@ -61,8 +61,16 @@ The association's weekly open football session on Monday. Adherents attend it.
 _Avoid_: Training, Monday game
 
 **Championnat Interne**:
-The association's own competition between its 5-a-side Teams: three games every Wednesday, each on a different Field. No score is kept.
+The association's own competition between its 5-a-side Teams: three games every Wednesday, one per Slot. No score is kept.
 _Avoid_: Wednesday games, internal league, 5-a-side tournament
+
+**Slot**:
+A Field and a start time on a Wednesday of the Championnat Interne. One Field can have more than one Slot, one after the other.
+_Avoid_: Time slot, spot, court
+
+**Bye**:
+A Wednesday on which a 5-a-side Team has no Fixture because there are more Teams than Slots can hold.
+_Avoid_: Rest, day off
 
 **FSGT Tournament**:
 The semester-long FSGT competition where the association's 7-a-side Teams play external teams.
