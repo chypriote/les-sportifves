@@ -5,7 +5,7 @@ The association's app: its public website and the place where the association ke
 ## People
 
 **Adherent**:
-A person registered with the association for a Season. Adherents do not register themselves; the association already has their email address. One email belongs to one Adherent only.
+A person with a Membership for a Season. The person stays the same record from one Season to the next. Adherents do not register themselves; the association already has their email address. One email belongs to one Adherent only.
 _Avoid_: Member, user, player
 
 **Admin**:
@@ -37,6 +37,10 @@ _Avoid_: Year
 **Licence**:
 An Adherent's FSGT licence for a Season.
 _Avoid_: Card, membership
+
+**Membership**:
+An Adherent's registration for one Season. An Admin decides it; a Membership can end before the Season ends.
+_Avoid_: Subscription, registration, adhesion
 
 **Membership Fee**:
 The yearly amount an Adherent pays to join the association for a Season.
