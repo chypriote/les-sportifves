@@ -31,7 +31,7 @@ _Avoid_: Guest, user
 ## Seasons and money
 
 **Season**:
-The association's year, named by its years (for example 2026-27). Adherents, Teams, Licences and Payments belong to one Season.
+The association's year, named by its years (for example 2026-27). Adherents, Teams and Payments belong to one Season.
 _Avoid_: Year
 
 **Draft Season**:
@@ -39,7 +39,7 @@ The next Season while Admins prepare it: Teams, players, roles, Fixtures and Lic
 _Avoid_: Next year, pending Season
 
 **Licence**:
-An Adherent's FSGT licence for a Season.
+A person's FSGT licence, known by its licence number and valid between two dates. Its names can differ from the person's. A Licence counts for a Season when its dates cover it.
 _Avoid_: Card, membership
 
 **Membership**:
