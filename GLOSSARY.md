@@ -84,6 +84,14 @@ _Avoid_: Feuille de match (in code), team sheet
 A one-day tournament on a Sunday, separate from the FSGT Tournament.
 _Avoid_: Tournament (alone), event
 
+**Open Event**:
+A one-off event open to anybody, such as an open day. It is not a Monday Session or a Sunday Tournament.
+_Avoid_: Event (alone), open session
+
+**Association Calendar**:
+The public calendar of the association: its Sunday Tournaments and Open Events, with their Fields.
+_Avoid_: Calendar (alone), agenda
+
 **Tournament Participation**:
 A record that Adherents of the association took part in one Sunday Tournament.
 _Avoid_: Entry, registration
