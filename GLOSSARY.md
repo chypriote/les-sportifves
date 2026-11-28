@@ -24,6 +24,10 @@ _Avoid_: Moderator, organiser
 A message in which an Adherent asks the Admins to change their own data. Adherents do not edit their data themselves.
 _Avoid_: Ticket, edit request
 
+**Admin Note**:
+A free-text comment an Admin writes about a person, Adherent or Tournament Guest, with the date and its author. Only Admins see it. It stays with the person across Seasons.
+_Avoid_: Comment, remark
+
 **Visitor**:
 A person who is neither an Adherent of the current Season nor an Admin, signed in or not. A Visitor sees only the public pages. Former Adherents are Visitors.
 _Avoid_: Guest, user
