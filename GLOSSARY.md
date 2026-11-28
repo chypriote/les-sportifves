@@ -5,7 +5,7 @@ The association's app: its public website and the place where the association ke
 ## People
 
 **Adherent**:
-A person registered with the association for a Season. Adherents do not register themselves; the association already has their email address.
+A person registered with the association for a Season. Adherents do not register themselves; the association already has their email address. One email belongs to one Adherent only.
 _Avoid_: Member, user, player
 
 **Admin**:
@@ -25,7 +25,7 @@ A message in which an Adherent asks the Admins to change their own data. Adheren
 _Avoid_: Ticket, edit request
 
 **Visitor**:
-A person who reads the public website without signing in.
+A person who is not an Adherent of the current Season, signed in or not. A Visitor sees only the public pages. Former Adherents are Visitors.
 _Avoid_: Guest, user
 
 ## Seasons and money
