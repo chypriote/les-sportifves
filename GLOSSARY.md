@@ -13,8 +13,16 @@ An Adherent who can see every detail and edit the association's data. The associ
 _Avoid_: Bureau (in the app), moderator
 
 **Captain**:
-The Adherent who leads a 7-a-side Team and fills its Match Sheet. A Captain sees the Licences of all Adherents.
+The Adherent who leads a Team. A 7-a-side Captain fills the Team's Match Sheet and sees the Licences of all Adherents.
 _Avoid_: Manager, coach
+
+**Session Lead**:
+An Adherent who records Monday Session attendance. Session Leads are not Admins.
+_Avoid_: Moderator, organiser
+
+**Change Request**:
+A message in which an Adherent asks the Admins to change their own data. Adherents do not edit their data themselves.
+_Avoid_: Ticket, edit request
 
 **Visitor**:
 A person who reads the public website without signing in.
