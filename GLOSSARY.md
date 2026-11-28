@@ -1,0 +1,81 @@
+# Les Sportif.ve.s
+
+The association's app: its public website and the place where the association keeps its adherents, teams and games.
+
+## People
+
+**Adherent**:
+A person registered with the association for a Season. Adherents do not register themselves; the association already has their email address.
+_Avoid_: Member, user, player
+
+**Admin**:
+An Adherent who can see every detail and edit the association's data. The association calls this group the Bureau.
+_Avoid_: Bureau (in the app), moderator
+
+**Captain**:
+The Adherent who leads a 7-a-side Team and fills its Match Sheet. A Captain sees the Licences of all Adherents.
+_Avoid_: Manager, coach
+
+**Visitor**:
+A person who reads the public website without signing in.
+_Avoid_: Guest, user
+
+## Seasons and money
+
+**Season**:
+The association's year, named by its years (for example 2026-27). Adherents, Teams, Licences and Payments belong to one Season.
+_Avoid_: Year
+
+**Licence**:
+An Adherent's FSGT licence for a Season.
+_Avoid_: Card, membership
+
+**Membership Fee**:
+The yearly amount an Adherent pays to join the association for a Season.
+_Avoid_: Subscription, dues
+
+**Payment**:
+An amount an Adherent paid, either for a Membership Fee or for a Sunday Tournament.
+_Avoid_: Transaction
+
+## Teams and games
+
+**Team**:
+A named group of Adherents that plays one Format.
+_Avoid_: Squad, roster
+
+**Format**:
+The size of a game: 5-a-side or 7-a-side.
+_Avoid_: Type, category
+
+**Monday Session**:
+The association's weekly open football session on Monday. Adherents attend it.
+_Avoid_: Training, Monday game
+
+**Championnat Interne**:
+The association's own competition between its 5-a-side Teams: three games every Wednesday, each on a different Field. No score is kept.
+_Avoid_: Wednesday games, internal league, 5-a-side tournament
+
+**FSGT Tournament**:
+The semester-long FSGT competition where the association's 7-a-side Teams play external teams.
+_Avoid_: League, championship, Tournament (alone)
+
+**Fixture**:
+One scheduled game: a date, a Field and the two teams that play.
+_Avoid_: Match, game (alone)
+
+**Field**:
+A place where the association plays, for one or both Formats.
+_Avoid_: Pitch, venue, stadium
+
+**Match Sheet**:
+The FSGT form a Captain fills for a game, listing the players and their Licences. Captains may list players lent from another Team.
+_Avoid_: Feuille de match (in code), team sheet
+
+**Sunday Tournament**:
+A one-day tournament on a Sunday, separate from the FSGT Tournament.
+_Avoid_: Tournament (alone), event
+
+**Tournament Participation**:
+A record that Adherents of the association took part in one Sunday Tournament.
+_Avoid_: Entry, registration
