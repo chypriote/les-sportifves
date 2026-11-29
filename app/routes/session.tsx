@@ -60,7 +60,7 @@ export async function action({ request, params }: Route.ActionArgs) {
 export default function Session() {
   const t = useT();
   const prefix = prefixFor(useLang());
-  const { session, registered, candidates, invitable, invited, note, canEdit, isAdmin, defaultInvitations, adherentCounts } =
+  const { session, registered, candidates, invitable, invited, note, canEdit, editable, isAdmin, defaultInvitations, adherentCounts } =
     useLoaderData<typeof loader>();
   const result = useActionData<typeof action>();
   const post = (intent: string, personId: string, label: string) => (
@@ -80,14 +80,14 @@ export default function Session() {
         {session.cancelled ? ` - ${t("sessions.cancelled")}` : ""}
       </Heading>
       {result && "error" in result && result.error && <p role="alert">{t(`error.${result.error}`)}</p>}
-      {isAdmin && !session.cancelled && (
+      {isAdmin && editable && !session.cancelled && (
         <Form method="post">
           <input type="hidden" name="intent" value="cancel" />
           <button type="submit">{t("sessions.cancel")}</button>
         </Form>
       )}
       <h2>{t("sessions.note")}</h2>
-      {canEdit ? (
+      {editable ? (
         <Form method="post">
           <input type="hidden" name="intent" value="saveNote" />
           <textarea name="note" defaultValue={note?.text ?? ""} aria-label={t("sessions.note")} rows={4} />{" "}
@@ -106,11 +106,11 @@ export default function Session() {
       <ul>
         {invited.map((i) => (
           <li key={"personId" in i ? i.personId : i.name}>
-            {i.name} {"personId" in i && post("uninvite", i.personId, t("sessions.uninvite"))}
+            {i.name} {editable && "personId" in i && post("uninvite", i.personId, t("sessions.uninvite"))}
           </li>
         ))}
       </ul>
-      {canEdit && !session.cancelled && (
+      {editable && !session.cancelled && (
         <>
           <Form method="post">
             <input type="hidden" name="intent" value="inviteFirst" />
@@ -143,11 +143,11 @@ export default function Session() {
                 {r.name} - {t("sessions.count")} {r.count}
                 {r.leftOut ? ` - ${t("sessions.leftOut")}` : ""}
                 {r.invited ? ` - ${t("sessions.isInvited")}` : ""} - {t("sessions.registeredAt")}{" "}
-                <time dateTime={r.createdAt}>{r.createdAt.slice(0, 16).replace("T", " ")}</time> {post("remove", r.personId, t("sessions.remove"))}
+                <time dateTime={r.createdAt}>{r.createdAt.slice(0, 16).replace("T", " ")}</time> {editable && post("remove", r.personId, t("sessions.remove"))}
               </li>
             ))}
           </ol>
-          {!session.cancelled && (
+          {editable && !session.cancelled && (
             <Form method="post">
               <input type="hidden" name="intent" value="add" />
               <select name="personId" aria-label={t("sessions.add")}>

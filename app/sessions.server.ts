@@ -32,12 +32,13 @@ export async function ensureSessions(d1: D1Database): Promise<void> {
   for (let i = 0; i < rows.length; i += 20) await db.insert(mondaySessions).values(rows.slice(i, i + 20)).onConflictDoNothing();
 }
 
-export async function listSessions(d1: D1Database) {
+// Admins also see the Sessions of past Seasons, read only.
+export async function listSessions(d1: D1Database, withPast = false) {
   return drizzle(d1)
-    .select({ id: mondaySessions.id, date: mondaySessions.date, cancelled: mondaySessions.cancelled })
+    .select({ id: mondaySessions.id, date: mondaySessions.date, cancelled: mondaySessions.cancelled, isCurrent: seasons.isCurrent })
     .from(mondaySessions)
     .innerJoin(seasons, eq(seasons.id, mondaySessions.seasonId))
-    .where(eq(seasons.isCurrent, true))
+    .where(withPast ? eq(seasons.isDraft, false) : eq(seasons.isCurrent, true))
     .orderBy(asc(mondaySessions.date));
 }
 
@@ -244,9 +245,10 @@ export async function saveNote(d1: D1Database, sessionId: string, personId: stri
 
 type Viewer = { canEdit: boolean; isAdmin: boolean };
 
+// A past Season's Session is for Admins to read; nothing in it can be changed.
 export async function getSessionPage(d1: D1Database, sessionId: string, today: string, viewer: Viewer) {
   const session = await getSession(d1, sessionId);
-  if (!session?.isCurrent) return null;
+  if (!session || (!session.isCurrent && !viewer.isAdmin)) return null;
   const db = drizzle(d1);
   const [row] = await db
     .select({ note: mondaySessions.note, noteSavedBy: mondaySessions.noteSavedBy, noteSavedAt: mondaySessions.noteSavedAt, seasonId: mondaySessions.seasonId })
@@ -278,6 +280,7 @@ export async function getSessionPage(d1: D1Database, sessionId: string, today: s
       .sort(byName)
       .map((r) => (viewer.canEdit ? r : { name: r.name })),
     canEdit: viewer.canEdit,
+    editable: viewer.canEdit && session.isCurrent,
     registered: registered.map((r) => ({ ...r, name: nameOf(r.personId), invited: invitedIds.has(r.personId) })),
     candidates: adherents
       .filter((p) => !registeredIds.has(p.id))

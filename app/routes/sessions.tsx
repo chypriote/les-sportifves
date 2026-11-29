@@ -11,7 +11,7 @@ import type { Route } from "./+types/sessions";
 export async function loader({ request }: Route.LoaderArgs) {
   const { view } = await requireAdherent(request);
   await ensureSessions(env.DB);
-  return { sessions: await listSessions(env.DB), isAdmin: view === "admin", defaultInvitations: await getDefaultInvitations(env.DB) };
+  return { sessions: await listSessions(env.DB, view === "admin"), isAdmin: view === "admin", defaultInvitations: await getDefaultInvitations(env.DB) };
 }
 
 export async function action({ request }: Route.ActionArgs) {
@@ -43,6 +43,7 @@ export default function Sessions() {
         {sessions.map((s) => (
           <li key={s.id}>
             <Link to={`${prefix}/sessions/${s.id}`}>{s.date}</Link>
+            {s.isCurrent ? "" : ` - ${t("sessions.past")}`}
             {s.cancelled ? ` - ${t("sessions.cancelled")}` : ""}
           </li>
         ))}

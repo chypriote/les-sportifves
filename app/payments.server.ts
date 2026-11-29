@@ -203,7 +203,7 @@ export async function paymentsOfPerson(d1: D1Database, personId: string) {
     .from(payments)
     .innerJoin(seasons, eq(seasons.id, payments.seasonId))
     .leftJoin(sundayTournaments, eq(sundayTournaments.id, payments.tournamentId))
-    .where(and(eq(payments.personId, personId), eq(seasons.isCurrent, true)))
+    .where(eq(payments.personId, personId))
     .orderBy(desc(payments.paidAt));
 }
 

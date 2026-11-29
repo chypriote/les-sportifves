@@ -62,13 +62,27 @@ describe("Association Calendar feed", () => {
     await saveOpenEvent(env.DB, null, input);
     const ics = await calendarFeed(env.DB, "asso");
     expect(ics).toMatch(/^BEGIN:VCALENDAR\r\n/);
-    expect(ics.match(/BEGIN:VEVENT/g)).toHaveLength(2);
+    expect(ics.match(/BEGIN:VEVENT/g)).toHaveLength(10); // 9 uncancelled Sunday Tournaments of the Season + 1 Open Event
     expect(ics).toContain("DTSTART:20261004T080000Z");
     expect(ics).toContain("DTSTART:20261017T120000Z");
     expect(ics).toContain("LOCATION:Gymnase\\, 1 rue du Sport\\, Paris");
     expect(ics).toContain("URL:https://www.helloasso.com/associations/asso/evenements/tournoi-oct");
     expect(ics).toContain("URL:https://example.org/inscription");
     expect(ics).toContain("SUMMARY:Journée portes ouvertes");
+  });
+
+  it("escapes semicolons in text", async () => {
+    await saveOpenEvent(env.DB, null, { ...input, name: "Foot; fête" });
+    expect(await calendarFeed(env.DB)).toContain("SUMMARY:Foot\\; fête");
+  });
+
+  it("makes the Sunday Tournaments the Season lacks, for the current Season only", async () => {
+    await db.insert(seasons).values({ id: "2025-26", name: "2025-26", startDate: "2025-09-01", endDate: "2026-06-30", isCurrent: false });
+    await db.delete(sundayTournaments);
+    await db.insert(sundayTournaments).values({ id: "old", seasonId: "2025-26", month: "2025-10", date: "2025-10-05" });
+    const ics = await calendarFeed(env.DB);
+    expect(ics.match(/BEGIN:VEVENT/g)).toHaveLength(10);
+    expect(ics).not.toContain("DTSTART;VALUE=DATE:20251005");
   });
 
   it("leaves out a cancelled Sunday Tournament", async () => {

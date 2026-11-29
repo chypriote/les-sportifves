@@ -202,8 +202,15 @@ describe("what people see", () => {
     await updateTournament(env.DB, c.id, { date: c.date, fieldId: null, status: "cancelled", registrationFormSlug: "", paymentFormSlug: "" });
     const seen = await listParticipantNames(env.DB, "2026-27");
     expect(seen).toHaveLength(9);
-    expect(seen[0].participants).toEqual(["Ada Lovelace"]);
+    expect(seen[0].participants).toEqual(["Ada L."]);
     expect(JSON.stringify(seen)).not.toContain("example.org");
+  });
+
+  it("gives a Tournament Guest the short form too", async () => {
+    await db.insert(people).values({ id: "guest", firstName: "Gus", surname: "Visitor", email: "gus@example.org" });
+    const [t] = await listTournaments(env.DB, "2026-27");
+    await addParticipant(env.DB, t.id, "guest");
+    expect((await listParticipantNames(env.DB, "2026-27"))[0].participants).toEqual(["Gus V."]);
   });
 
   it("gives an Adherent their own Sunday Tournament Payments", async () => {
