@@ -80,6 +80,10 @@ Admins also see every Adherent page. `/sessions` shows them the default Invitati
 
 ## Shared parts to design once
 
-- Public navbar and footer, language switch.
+- Public navbar and footer, language switch. **Chosen by Nico (#125): option C, utility strip.** Mockup: https://claude.ai/artifact/CvXrrQT5C5DJVje1ZrXnz6
+  - Thin top strip: Linktree, Facebook, Instagram, then the FR | EN switch. It scrolls away with the page.
+  - Main bar, sticky with a light shadow: logo and name on the left; on the right the button "Je veux m'inscrire !" (green) and the secondary button "Espace Adhérent.e.s" to its right. No "Le blog" link and no "Se connecter" button.
+  - Phone: strip stays, bar keeps logo and a menu button; the menu holds the two buttons stacked.
+  - Footer, centred: logo; Contact, Se connecter, Linktree, Facebook, Instagram; FR | EN; copyright.
 - Signed-in navbar and panel sidebar (Adherent links, Admin links).
 - Empty, error (403, 404) and sign-in-required states.
