@@ -4,17 +4,31 @@ import { Heading } from "../components/Heading";
 import { Layout } from "../components/Layout";
 import { helloAssoClientFromEnv } from "../helloasso.server";
 import { useT } from "../i18n";
+import { consoleMailer } from "../mail.server";
 import { euros } from "../payments";
 import { formText } from "../people.server";
 import { requireAdmin } from "../session.server";
 import { addParticipant, getTournamentPage, importParticipations, removeParticipation } from "../tournaments.server";
+import { getWaitList, importWaitList, inviteFromWaitList, removeFromWaitList } from "../wait-list.server";
+import { invitationMail } from "../wait-list";
 import type { Route } from "./+types/admin-tournament";
+
+function formUrl(slug: string | null) {
+  return env.HELLOASSO_ORGANIZATION && slug ? `https://www.helloasso.com/associations/${env.HELLOASSO_ORGANIZATION}/evenements/${slug}` : null;
+}
 
 export async function loader({ request, params }: Route.LoaderArgs) {
   await requireAdmin(request);
   const page = await getTournamentPage(env.DB, params.id);
-  if (!page) throw new Response("Not found", { status: 404 });
-  return page;
+  const waitList = await getWaitList(env.DB, params.id);
+  if (!page || !waitList) throw new Response("Not found", { status: 404 });
+  const count = Math.max(0, Number.parseInt(new URL(request.url).searchParams.get("count") ?? "", 10) || 0);
+  const link = formUrl(page.tournament.paymentFormSlug);
+  return {
+    ...page,
+    waitList: { ...waitList, proposed: waitList.waiting.slice(0, count).map((e) => e.id) },
+    invitationText: link ? invitationMail(page.tournament.date, link).text : null,
+  };
 }
 
 export async function action({ request, params }: Route.ActionArgs) {
@@ -23,11 +37,20 @@ export async function action({ request, params }: Route.ActionArgs) {
   const intent = formText(form, "intent");
   if (intent === "add") return addParticipant(env.DB, params.id, formText(form, "personId"));
   if (intent === "remove") return removeParticipation(env.DB, formText(form, "participationId"));
+  if (intent === "invite") {
+    const link = formUrl((await getTournamentPage(env.DB, params.id))?.tournament.paymentFormSlug ?? null);
+    if (!link) return { error: "formSlug" as const };
+    return inviteFromWaitList(env.DB, consoleMailer, params.id, form.getAll("entryId").map(String), link);
+  }
+  if (intent === "removeWaiting") return removeFromWaitList(env.DB, formText(form, "entryId"));
   if (intent === "import") {
     const client = helloAssoClientFromEnv(env);
     if (!client) return { error: "helloassoNotConfigured" as const };
     try {
-      return await importParticipations(env.DB, client, params.id);
+      const paid = await importParticipations(env.DB, client, params.id);
+      if ("error" in paid) return paid;
+      const waiting = await importWaitList(env.DB, client, params.id);
+      return "error" in waiting ? waiting : { ...paid, ...waiting };
     } catch {
       return { error: "helloassoFailed" as const };
     }
@@ -37,7 +60,7 @@ export async function action({ request, params }: Route.ActionArgs) {
 
 export default function AdminTournament() {
   const t = useT();
-  const { tournament, participants, people } = useLoaderData<typeof loader>();
+  const { tournament, participants, people, waitList, invitationText } = useLoaderData<typeof loader>();
   const result = useActionData<typeof action>();
   return (
     <Layout>
@@ -48,6 +71,16 @@ export default function AdminTournament() {
       {result && "created" in result && (
         <p role="status">
           {t("tournament.importDone")}: {result.created} / {result.guests} / {result.skipped} / {result.ambiguous}
+        </p>
+      )}
+      {result && "waiting" in result && (
+        <p role="status">
+          {t("waitList.importDone")}: {result.waiting} / {result.known} / {result.women} / {result.ambiguous}
+        </p>
+      )}
+      {result && "invited" in result && (
+        <p role="status">
+          {t("waitList.inviteDone")}: {result.invited} / {result.noEmail}
         </p>
       )}
       <Form method="post">
@@ -82,6 +115,51 @@ export default function AdminTournament() {
           {t("tournament.add")}
         </button>
       </Form>
+      <h2>{t("waitList.title")}</h2>
+      <Form method="get">
+        <label>
+          {t("waitList.count")} <input type="number" name="count" min="0" />
+        </label>{" "}
+        <button type="submit">{t("waitList.propose")}</button>
+      </Form>
+      <Form method="post">
+        <ul>
+          {waitList.waiting.map((e) => (
+            <li key={e.id}>
+              <label>
+                <input type="checkbox" name="entryId" value={e.id} defaultChecked={waitList.proposed.includes(e.id)} /> {e.firstName} {e.surname} ({e.email}) - {e.registeredAt.slice(0, 10)} - {e.sundays} {t("waitList.sundays")}
+                {e.carriedOver && ` - ${t("waitList.carriedOver")}`}
+              </label>
+            </li>
+          ))}
+        </ul>
+        <button type="submit" name="intent" value="invite">
+          {t("waitList.invite")}
+        </button>
+      </Form>
+      <h3>{t("waitList.invited")}</h3>
+      <ul>
+        {waitList.invited.map((e) => (
+          <li key={e.id}>
+            {e.firstName} {e.surname} ({e.email})
+            <Form method="post">
+              <input type="hidden" name="entryId" value={e.id} />
+              <button type="submit" name="intent" value="removeWaiting">
+                {t("tournament.remove")}
+              </button>
+            </Form>
+          </li>
+        ))}
+      </ul>
+      {invitationText && (
+        <>
+          <h3>{t("waitList.copyTitle")}</h3>
+          <textarea readOnly rows={8} cols={60} value={invitationText} />
+          <button type="button" onClick={() => navigator.clipboard.writeText(invitationText)}>
+            {t("waitList.copy")}
+          </button>
+        </>
+      )}
     </Layout>
   );
 }

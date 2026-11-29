@@ -6,15 +6,27 @@ export type HelloAssoPayment = {
   teamPreference: string | null;
 };
 
+// A form 1 order, paid or not: a man on the Wait List registers for free.
+export type HelloAssoRegistration = {
+  id: string;
+  registeredAt: string;
+  free: boolean;
+  payer: { firstName: string; lastName: string; email: string };
+};
+
 // The import only needs this; tests give it a fake so no test reaches HelloAsso.
 export interface HelloAssoClient {
   listMembershipPayments(formSlug: string): Promise<HelloAssoPayment[]>;
   listEventPayments(formSlug: string): Promise<HelloAssoPayment[]>;
+  listEventRegistrations(formSlug: string): Promise<HelloAssoRegistration[]>;
 }
 
 type Credentials = { clientId: string; clientSecret: string; organizationSlug: string };
 
 type Order = {
+  id?: number | string;
+  date?: string;
+  amount?: { total?: number };
   payer?: { firstName?: string; lastName?: string; email?: string };
   items?: { customFields?: { name?: string; answer?: string }[] }[];
   payments?: { id: number | string; amount: number; date: string; state: string }[];
@@ -44,6 +56,19 @@ export function paymentsFromOrders(orders: Order[]): HelloAssoPayment[] {
   });
 }
 
+export function registrationsFromOrders(orders: Order[]): HelloAssoRegistration[] {
+  return orders.map((order) => ({
+    id: String(order.id),
+    registeredAt: order.date ?? "",
+    free: (order.amount?.total ?? 0) === 0,
+    payer: {
+      firstName: order.payer?.firstName ?? "",
+      lastName: order.payer?.lastName ?? "",
+      email: (order.payer?.email ?? "").trim().toLowerCase(),
+    },
+  }));
+}
+
 export function createHelloAssoClient(credentials: Credentials, fetchFn: typeof fetch = fetch): HelloAssoClient {
   async function token() {
     const res = await fetchFn(`${API}/oauth2/token`, {
@@ -59,7 +84,7 @@ export function createHelloAssoClient(credentials: Credentials, fetchFn: typeof 
     return ((await res.json()) as { access_token: string }).access_token;
   }
 
-  async function listPayments(formType: "Membership" | "Event", formSlug: string) {
+  async function listOrders(formType: "Membership" | "Event", formSlug: string) {
     const bearer = await token();
     const orders: Order[] = [];
     // The end of the list is an empty page, not a missing token.
@@ -71,12 +96,15 @@ export function createHelloAssoClient(credentials: Credentials, fetchFn: typeof 
       if (!data.length) break;
       orders.push(...data);
     }
-    return paymentsFromOrders(orders);
+    return orders;
   }
+
+  const listPayments = async (formType: "Membership" | "Event", formSlug: string) => paymentsFromOrders(await listOrders(formType, formSlug));
 
   return {
     listMembershipPayments: (formSlug) => listPayments("Membership", formSlug),
     listEventPayments: (formSlug) => listPayments("Event", formSlug),
+    listEventRegistrations: async (formSlug) => registrationsFromOrders(await listOrders("Event", formSlug)),
   };
 }
 

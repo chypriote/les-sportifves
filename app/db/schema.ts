@@ -334,3 +334,20 @@ export const teamPlayers = sqliteTable(
   },
   (t) => [uniqueIndex("team_players_unique").on(t.teamId, t.personId)],
 );
+
+// A man who registered for free on form 1. "waiting" until an Admin invites him; "removed" when he did not pay.
+export const waitListEntries = sqliteTable(
+  "wait_list_entries",
+  {
+    id: text("id").primaryKey(),
+    tournamentId: text("tournament_id")
+      .notNull()
+      .references(() => sundayTournaments.id, { onDelete: "cascade" }),
+    personId: text("person_id")
+      .notNull()
+      .references(() => people.id),
+    registeredAt: text("registered_at").notNull(),
+    status: text("status", { enum: ["waiting", "invited", "removed"] }).notNull().default("waiting"),
+  },
+  (t) => [uniqueIndex("wait_list_entries_unique").on(t.tournamentId, t.personId)],
+);
