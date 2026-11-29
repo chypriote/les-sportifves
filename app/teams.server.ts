@@ -188,3 +188,12 @@ export async function teamNamesByPerson(d1: D1Database, today: string): Promise<
   return result;
 }
 
+
+export async function isSevenCaptain(d1: D1Database, personId: string): Promise<boolean> {
+  const rows = await drizzle(d1)
+    .select({ id: teams.id })
+    .from(teams)
+    .innerJoin(seasons, eq(seasons.id, teams.seasonId))
+    .where(and(eq(seasons.isCurrent, true), eq(teams.format, "seven"), eq(teams.captainId, personId)));
+  return rows.length > 0;
+}

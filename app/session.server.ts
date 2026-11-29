@@ -3,6 +3,7 @@ import { env } from "cloudflare:workers";
 import { createAuth } from "./auth.server";
 import { langFromPath } from "./i18n";
 import { consoleMailer } from "./mail.server";
+import { isSevenCaptain } from "./teams.server";
 import { viewerFor, type View } from "./views.server";
 
 export function authFor(request: Request) {
@@ -46,5 +47,12 @@ export async function requireAdminPerson(request: Request): Promise<{ id: string
   const viewer = await currentViewer(request);
   if (viewer?.view === "admin" && viewer.personId) return { id: viewer.personId };
   await requireAdmin(request);
+  throw new Response("Forbidden", { status: 403 });
+}
+
+// 7-a-side Captains of the current Season, and Admins.
+export async function requireSevenCaptain(request: Request): Promise<void> {
+  const { view, personId } = await requireAdherent(request);
+  if (view === "admin" || (await isSevenCaptain(env.DB, personId))) return;
   throw new Response("Forbidden", { status: 403 });
 }

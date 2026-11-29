@@ -223,6 +223,7 @@ export const fr = {
   "licences.address": "Adresse",
   "licences.postalCode": "Code postal",
   "licences.city": "Ville",
+  "licences.captain": "Licences des adhérent.e.s",
   "licences.mine": "Ma licence",
   "error.licenceFile": "Le fichier n'est pas un export de licences FSGT (en-têtes manquants).",
   "error.licenceNumber": "Le numéro de licence est obligatoire.",

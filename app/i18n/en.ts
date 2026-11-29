@@ -169,6 +169,7 @@ export const en: Partial<Record<MessageKey, string>> = {
   "licences.address": "Address",
   "licences.postalCode": "Postal code",
   "licences.city": "City",
+  "licences.captain": "Adherents' Licences",
   "licences.mine": "My Licence",
   "error.licenceFile": "The file is not an FSGT Licence export (missing headers).",
   "error.licenceNumber": "The licence number is required.",

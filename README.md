@@ -35,3 +35,4 @@ First load: on the same page, an Admin picks a Season and uploads a HelloAsso ex
 
 Contact form: an Admin adds a "Formulaire de contact" Section and types the address that receives the messages. Messages are emailed, never stored. Turnstile uses Cloudflare's test keys (`TURNSTILE_SITE_KEY` in `wrangler.jsonc`, `TURNSTILE_SECRET_KEY` in `.dev.vars`); production needs the real pair.
 Licences: an Admin uploads the FSGT CSV at `/admin/licences` (format in `docs/spec.md` part 5; a sample is in `test/fixtures/licences.csv`).
+A 7-a-side Captain sees the names and numbers of all Licences at `/licences`, for the paper Match Sheet.
