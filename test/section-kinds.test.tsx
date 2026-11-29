@@ -72,6 +72,12 @@ describe("editing a blocks list", () => {
     });
   });
 
+  it("keeps a known icon on a block and ignores an unknown one", () => {
+    const result = parseContent("blocks", form({ itemTitleFr0: "A", itemIcon0: "mars", itemTitleFr1: "B", itemIcon1: "nope" }), none);
+    expect(result).toMatchObject({ content: { items: [{ icon: "mars" }, {}] } });
+    expect("content" in result && result.content.items?.[1]).not.toHaveProperty("icon");
+  });
+
   it("requires a French title on every block and at least one block", () => {
     expect(parseContent("blocks", form({ itemTitleEn0: "Only English" }), none)).toEqual({ error: "itemTitleFr" });
     expect(parseContent("blocks", form({}), none)).toEqual({ error: "items" });

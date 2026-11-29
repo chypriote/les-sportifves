@@ -4,7 +4,7 @@ import { Heading } from "../components/Heading";
 import { Layout } from "../components/Layout";
 import { useT } from "../i18n";
 import type { MessageKey } from "../i18n/fr";
-import { imagesOf, isKind, isPage, itemRows, KINDS, parseContent, type Page, type Section } from "../sections";
+import { ICONS, imagesOf, isKind, isPage, itemRows, KINDS, parseContent, type Page, type Section } from "../sections";
 import {
   addSection,
   checkImage,
@@ -130,6 +130,22 @@ function SectionForm({ section, first, last, error }: { section: Section; first:
               {field("admin.item.textFr", `itemTextFr${i}`, item.text.fr, true)}
               {field("admin.item.textEn", `itemTextEn${i}`, item.text.en, true)}
               {kind === "press" && field("admin.button.url", `itemUrl${i}`, item.url)}
+              {kind === "blocks" && (
+                <p>
+                  <label>
+                    {t("admin.item.icon")}
+                    <br />
+                    <select name={`itemIcon${i}`} defaultValue={item.icon ?? ""}>
+                      <option value="">{t("admin.icon.none")}</option>
+                      {ICONS.map((icon) => (
+                        <option key={icon} value={icon}>
+                          {t(`admin.icon.${icon}`)}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </p>
+              )}
               {kind !== "faq" && (
                 <p>
                   {item.image && (

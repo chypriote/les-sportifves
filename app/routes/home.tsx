@@ -1,6 +1,5 @@
 import { Form, Link, useLoaderData } from "react-router";
 import { env } from "cloudflare:workers";
-import { Heading } from "../components/Heading";
 import { Layout } from "../components/Layout";
 import { SectionView } from "../components/SectionView";
 import { prefixFor, useLang, useT } from "../i18n";
@@ -19,7 +18,7 @@ export default function Home() {
   const { view, sections, turnstileSiteKey } = useLoaderData<typeof loader>();
   return (
     <Layout public>
-      <Heading>{t("home.title")}</Heading>
+      <h1 className="sr-only">{t("home.title")}</h1>
       {sections.map((section) => (
         <SectionView key={section.id} section={section} lang={lang} turnstileSiteKey={turnstileSiteKey} />
       ))}

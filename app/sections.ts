@@ -11,8 +11,12 @@ export const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 export type Localized = { fr: string; en: string };
 // A join button has no link of its own: it points to the HelloAsso membership form of the current Season.
 export type ButtonContent = { label: Localized; url: string; join?: boolean };
+// Icons drawn in the app; a block that has one shows it instead of its image.
+export const ICONS = ["venus", "mars", "team", "player"] as const;
+export type Icon = (typeof ICONS)[number];
+
 // One block, press quote or FAQ entry. title is the block title, the outlet or the question; text the body, the quote or the answer.
-export type Item = { title: Localized; text: Localized; url: string; image: string | null };
+export type Item = { title: Localized; text: Localized; url: string; image: string | null; icon?: Icon };
 // items and video are absent from Sections saved before these kinds existed.
 export type Content = {
   title: Localized;
@@ -135,6 +139,8 @@ export function parseContent(kind: Kind, form: FormData, previous: Content): Par
         const key = str(`itemImageKey${i}`);
         if (kept.has(key)) item.image = key;
       }
+      const icon = str(`itemIcon${i}`);
+      if (kind === "blocks" && ICONS.includes(icon as Icon)) item.icon = icon as Icon;
       content.items.push(item);
     }
     if (content.items.length === 0) return { error: "items" };

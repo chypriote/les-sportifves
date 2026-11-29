@@ -1,4 +1,5 @@
 import { pick, videoId, type Item, type Section } from "../sections";
+import { Icon } from "./Icon";
 import { translate, type Lang } from "../i18n";
 import { en } from "../i18n/en";
 import { fr, type MessageKey } from "../i18n/fr";
@@ -21,7 +22,8 @@ function Items({ section, lang }: { section: Section; lang: Lang }) {
   }
   const body = (item: Item) => (
     <>
-      {item.image && <img src={imageSrc(item.image)} alt={section.kind === "press" ? pick(lang, item.title) : ""} />}
+      {item.icon && <Icon name={item.icon} />}
+      {!item.icon && item.image && <img src={imageSrc(item.image)} alt={section.kind === "press" ? pick(lang, item.title) : ""} />}
       <h3>{pick(lang, item.title)}</h3>
       {pick(lang, item.text) && <p>{pick(lang, item.text)}</p>}
     </>
@@ -29,7 +31,7 @@ function Items({ section, lang }: { section: Section; lang: Lang }) {
   return (
     <ul>
       {items.map((item, i) => (
-        <li key={i}>{section.kind === "press" ? <a href={item.url}>{body(item)}</a> : body(item)}</li>
+        <li key={i} className={item.icon ? "has-icon" : undefined}>{section.kind === "press" ? <a href={item.url}>{body(item)}</a> : body(item)}</li>
       ))}
     </ul>
   );
