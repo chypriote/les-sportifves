@@ -151,8 +151,12 @@ _Avoid_: Event (alone), open session
 The public calendar of the association: its Sunday Tournaments and Open Events, with their Fields.
 _Avoid_: Calendar (alone), agenda
 
+**Level**:
+How well a person plays, for a Sunday Tournament: Débutant, Intermédiaire or Confirmé. The person picks it in the form 1 entry. It has no number.
+_Avoid_: Rank, skill, niveau (in code)
+
 **Tournament Participation**:
-A record that one person, Adherent or Tournament Guest, took part in one Sunday Tournament. A person takes part by paying.
+A record that one person, Adherent or Tournament Guest, took part in one Sunday Tournament. A person takes part by paying. It carries the level and the "who they must play with" text that the person typed in the Wait List entry.
 _Avoid_: Entry, registration
 
 **Vault**:
