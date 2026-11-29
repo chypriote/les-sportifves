@@ -41,3 +41,10 @@ export async function requireAdmin(request: Request): Promise<void> {
   }
   throw new Response("Forbidden", { status: 403 });
 }
+
+export async function requireAdminPerson(request: Request): Promise<{ id: string }> {
+  const viewer = await currentViewer(request);
+  if (viewer?.view === "admin" && viewer.personId) return { id: viewer.personId };
+  await requireAdmin(request);
+  throw new Response("Forbidden", { status: 403 });
+}

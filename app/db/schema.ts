@@ -48,6 +48,23 @@ export const memberships = sqliteTable(
   (t) => [uniqueIndex("memberships_person_season").on(t.personId, t.seasonId)],
 );
 
+// Admin Notes stay with the person across Seasons. Only the author edits or deletes, unless the author is no longer an Admin.
+export const adminNotes = sqliteTable(
+  "admin_notes",
+  {
+    id: text("id").primaryKey(),
+    personId: text("person_id")
+      .notNull()
+      .references(() => people.id),
+    authorId: text("author_id")
+      .notNull()
+      .references(() => people.id),
+    body: text("body").notNull(),
+    createdAt: text("created_at").notNull(),
+  },
+  (t) => [index("admin_notes_person").on(t.personId)],
+);
+
 // An away Field has a name and an address only (isUsed = false); the other columns stay empty.
 // Description, shoe advice and captions: French is required, English is optional.
 export const fields = sqliteTable("fields", {

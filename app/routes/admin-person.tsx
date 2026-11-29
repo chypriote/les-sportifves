@@ -3,6 +3,7 @@ import { Form, Link, useActionData, useLoaderData } from "react-router";
 import { Heading } from "../components/Heading";
 import { Layout } from "../components/Layout";
 import { PersonFields } from "../components/PersonFields";
+import { addNote, deleteNote, editNote, listNotes } from "../notes.server";
 import { useLang, useT } from "../i18n";
 import {
   addMembership,
@@ -14,20 +15,23 @@ import {
   updateMembership,
   updatePerson,
 } from "../people.server";
-import { requireAdmin } from "../session.server";
+import { requireAdminPerson } from "../session.server";
 import type { Route } from "./+types/admin-person";
 
 export async function loader({ request, params }: Route.LoaderArgs) {
-  await requireAdmin(request);
+  const actor = await requireAdminPerson(request);
   const page = await getPersonPage(env.DB, params.id);
   if (!page) throw new Response("Not found", { status: 404 });
-  return page;
+  return { ...page, notes: await listNotes(env.DB, actor.id, params.id) };
 }
 
 export async function action({ request, params }: Route.ActionArgs) {
-  await requireAdmin(request);
+  const actor = await requireAdminPerson(request);
   const form = await request.formData();
   const intent = formText(form, "intent");
+  if (intent === "addNote") return addNote(env.DB, actor.id, params.id, formText(form, "body"));
+  if (intent === "editNote") return editNote(env.DB, actor.id, formText(form, "noteId"), formText(form, "body"));
+  if (intent === "deleteNote") return deleteNote(env.DB, actor.id, formText(form, "noteId"));
   if (intent === "save") {
     const parsed = parsePersonForm(form);
     if (parsed.error) return { error: parsed.error };
@@ -53,7 +57,7 @@ export async function action({ request, params }: Route.ActionArgs) {
 export default function AdminPerson() {
   const t = useT();
   const prefix = useLang() === "en" ? "/en" : "";
-  const { person, memberships, seasons } = useLoaderData<typeof loader>();
+  const { person, memberships, seasons, notes } = useLoaderData<typeof loader>();
   const result = useActionData<typeof action>();
   return (
     <Layout>
@@ -116,6 +120,41 @@ export default function AdminPerson() {
           {t("membership.teamPreference")} <input name="teamPreference" />
         </label>{" "}
         <button type="submit">{t("membership.add")}</button>
+      </Form>
+
+      <h2>{t("notes.title")}</h2>
+      <ul>
+        {notes.map((n) => (
+          <li key={n.id}>
+            <p>
+              {n.authorName} · {n.createdAt.slice(0, 10)}
+            </p>
+            {n.canEdit ? (
+              <>
+                <Form method="post">
+                  <input type="hidden" name="intent" value="editNote" />
+                  <input type="hidden" name="noteId" value={n.id} />
+                  <textarea name="body" defaultValue={n.body} required />{" "}
+                  <button type="submit">{t("save")}</button>
+                </Form>
+                <Form method="post">
+                  <input type="hidden" name="intent" value="deleteNote" />
+                  <input type="hidden" name="noteId" value={n.id} />
+                  <button type="submit">{t("notes.delete")}</button>
+                </Form>
+              </>
+            ) : (
+              <p>{n.body}</p>
+            )}
+          </li>
+        ))}
+      </ul>
+      <Form method="post">
+        <input type="hidden" name="intent" value="addNote" />
+        <label>
+          {t("notes.add")} <textarea name="body" required />
+        </label>{" "}
+        <button type="submit">{t("notes.add")}</button>
       </Form>
     </Layout>
   );
