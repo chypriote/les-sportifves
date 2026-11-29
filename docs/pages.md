@@ -15,6 +15,20 @@ Every page the app has today, for the design pass. Source: `app/routes.ts`. Mock
 | `/contact` | Contact form to the Bureau. |
 | `/sign-in` | Sign in. |
 
+- `/` **Chosen by Nico (#128), section by section.** Mockup: https://claude.ai/artifact/HwmJXSRekLmGPFu5181uox
+  - The page is the Sections of the Public Page with the real Strikingly texts, in this order, centred unless noted. Navbar, strip and footer from #125.
+  - Hero (option A): full-screen photo under a navy veil (viewport height minus the navbar), the title wide enough for two lines on desktop, one line of text, button "Je veux m'inscrire !".
+  - Video (A): title, one line, the video as a 16:9 frame with a play button.
+  - "Un esprit bienveillant pour progresser" (C): a band with the title and intro on the left; the four principles on the right as rows, an icon, title and full text each (the rules list included).
+  - Sports (A): three cards side by side (foot à 5, foot à 7, tournois du dimanche) with the full text, labels in bold.
+  - "Inscris-toi pour la saison" (A): full-width green band with the text and the button "Je m'inscris !".
+  - "Bénéficier d'un tarif réduit" (E): title, the e-mail address and the intro on the left; a table on the right with the four cases and the proof each needs.
+  - "D'autres évènements durant l'année" (F): one row per event, the photo and the text side by side, the photo alternating left and right. Each event has a photo.
+  - Presse (B, logo on the left): two columns of cards, the outlet's logo on the left, the quote and the outlet name on the right.
+  - "Des précisions ?": centred title, accordion of the four questions, the first open.
+  - "Une question ?" (A): contact form card, centred. Below it the iCal subscribe link ("S'abonner au calendrier de l'association"). The page does not show the calendar.
+  - Phone: every Section is one column; the hero keeps the full screen height.
+
 - `/contact` **Chosen by Nico (#129): option C, photo band.** Mockup: https://claude.ai/artifact/Gu3T7nu8zYHcZmED7WTe4Y
   - Header photo band with the title "Contact"; the form card overlaps its bottom edge. Navbar, strip and footer from #125.
   - Card, top right: round Instagram and Facebook icons that open the association's accounts, with "Ou sur" before them on desktop (icons only on phone).
