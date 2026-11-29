@@ -116,7 +116,7 @@ _Avoid_: Pitch, venue, stadium
 A record with a name, a text and a picture that says which shoes to wear on a Field. Many Fields share one record.
 
 **Opponent**:
-An external team that an association 7-a-side Team plays in the FSGT Tournament. Admins pick one from the list or add one while entering a Fixture. Its page lists every Fixture against it, across Seasons. Admins can rename, merge and delete Opponents.
+An external team that an association 7-a-side Team plays in the FSGT Tournament. Admins pick one from the list or add one while entering a Fixture. Its page lists every Fixture against it, across Seasons. Admins can rename, archive and delete Opponents. An archived Opponent is hidden from lists and pickers but its page still opens by link and its Fixtures stay.
 _Avoid_: Adversary, external team, rival
 
 **Match Sheet**:
