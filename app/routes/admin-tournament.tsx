@@ -8,6 +8,7 @@ import { consoleMailer } from "../mail.server";
 import { euros } from "../payments";
 import { formText } from "../people.server";
 import { requireAdmin } from "../session.server";
+import { assignToTeam, createTeam, deleteTeam } from "../sunday-teams.server";
 import { addParticipant, getTournamentPage, importParticipations, removeParticipation } from "../tournaments.server";
 import { getWaitList, importWaitList, inviteFromWaitList, removeFromWaitList } from "../wait-list.server";
 import { invitationMail } from "../wait-list";
@@ -43,6 +44,9 @@ export async function action({ request, params }: Route.ActionArgs) {
     return inviteFromWaitList(env.DB, consoleMailer, params.id, form.getAll("entryId").map(String), link);
   }
   if (intent === "removeWaiting") return removeFromWaitList(env.DB, formText(form, "entryId"));
+  if (intent === "createTeam") return createTeam(env.DB, params.id, formText(form, "name"));
+  if (intent === "deleteTeam") return deleteTeam(env.DB, formText(form, "teamId"));
+  if (intent === "assign") return assignToTeam(env.DB, formText(form, "participationId"), formText(form, "teamId") || null);
   if (intent === "import") {
     const client = helloAssoClientFromEnv(env);
     if (!client) return { error: "helloassoNotConfigured" as const };
@@ -60,7 +64,7 @@ export async function action({ request, params }: Route.ActionArgs) {
 
 export default function AdminTournament() {
   const t = useT();
-  const { tournament, participants, people, waitList, invitationText } = useLoaderData<typeof loader>();
+  const { tournament, participants, teams, people, waitList, invitationText } = useLoaderData<typeof loader>();
   const result = useActionData<typeof action>();
   return (
     <Layout>
@@ -88,6 +92,26 @@ export default function AdminTournament() {
           {t("import.run")}
         </button>
       </Form>
+      <h2>{t("team.title")}</h2>
+      <ul>
+        {teams.map((x) => (
+          <li key={x.id}>
+            {x.name}
+            <Form method="post">
+              <input type="hidden" name="teamId" value={x.id} />
+              <button type="submit" name="intent" value="deleteTeam">
+                {t("team.delete")}
+              </button>
+            </Form>
+          </li>
+        ))}
+      </ul>
+      <Form method="post">
+        <input name="name" aria-label={t("team.name")} required />{" "}
+        <button type="submit" name="intent" value="createTeam">
+          {t("team.create")}
+        </button>
+      </Form>
       <h2>{t("tournament.participations")}</h2>
       <ul>
         {participants.map((p) => (
@@ -96,6 +120,17 @@ export default function AdminTournament() {
             {p.amountCents !== null && ` - ${euros(p.amountCents)} € - ${p.paidAt}`}
             <Form method="post">
               <input type="hidden" name="participationId" value={p.id} />
+              <select name="teamId" aria-label={t("team.title")} defaultValue={p.teamId ?? ""}>
+                <option value="">{t("team.none")}</option>
+                {teams.map((x) => (
+                  <option key={x.id} value={x.id}>
+                    {x.name}
+                  </option>
+                ))}
+              </select>{" "}
+              <button type="submit" name="intent" value="assign">
+                {t("team.assign")}
+              </button>{" "}
               <button type="submit" name="intent" value="remove">
                 {t("tournament.remove")}
               </button>

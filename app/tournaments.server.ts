@@ -1,7 +1,7 @@
 import { and, asc, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import type { HelloAssoClient, HelloAssoPayment } from "./helloasso.server";
-import { fields, payments, people, seasons, sundayTournaments, tournamentParticipations } from "./db/schema";
+import { fields, payments, people, seasons, sundayTeams, sundayTournaments, tournamentParticipations } from "./db/schema";
 import { peopleWithEmail } from "./payments.server";
 import { createPerson } from "./people.server";
 import { isTime } from "./calendar";
@@ -183,6 +183,7 @@ export async function getTournamentPage(d1: D1Database, id: string) {
   const participants = await db
     .select({
       id: tournamentParticipations.id,
+      teamId: tournamentParticipations.teamId,
       personId: people.id,
       firstName: people.firstName,
       surname: people.surname,
@@ -196,7 +197,8 @@ export async function getTournamentPage(d1: D1Database, id: string) {
     .where(eq(tournamentParticipations.tournamentId, id))
     .orderBy(asc(people.surname), asc(people.firstName));
   const everyone = await db.select({ id: people.id, firstName: people.firstName, surname: people.surname }).from(people).orderBy(asc(people.surname), asc(people.firstName));
-  return { tournament, participants, people: everyone };
+  const teams = await db.select({ id: sundayTeams.id, name: sundayTeams.name }).from(sundayTeams).where(eq(sundayTeams.tournamentId, id)).orderBy(asc(sundayTeams.name));
+  return { tournament, participants, teams, people: everyone };
 }
 
 // What an Adherent sees: who took part, by name only.
