@@ -1,5 +1,6 @@
 import { env } from "cloudflare:workers";
 import { Form, useActionData, useLoaderData } from "react-router";
+import { listCertificates } from "../documents.server";
 import { getOwnRecord } from "../adherents.server";
 import { listOwnChangeRequests, sendChangeRequest } from "../change-requests.server";
 import { Heading } from "../components/Heading";
@@ -13,7 +14,11 @@ export async function loader({ request }: Route.LoaderArgs) {
   const { personId } = await requireAdherent(request);
   const record = await getOwnRecord(env.DB, personId, today());
   if (!record) throw new Response("Not found", { status: 404 });
-  return { ...record, changeRequests: await listOwnChangeRequests(env.DB, personId) };
+  return {
+    ...record,
+    changeRequests: await listOwnChangeRequests(env.DB, personId),
+    certificates: await listCertificates(env.DB, personId),
+  };
 }
 
 export async function action({ request }: Route.ActionArgs) {
@@ -23,7 +28,7 @@ export async function action({ request }: Route.ActionArgs) {
 
 export default function MyRecord() {
   const t = useT();
-  const { person, teamPreference, changeRequests } = useLoaderData<typeof loader>();
+  const { person, teamPreference, changeRequests, certificates } = useLoaderData<typeof loader>();
   const result = useActionData<typeof action>();
   const rows: [string, string | null][] = [
     [t("person.firstName"), person.firstName],
@@ -46,6 +51,17 @@ export default function MyRecord() {
           </div>
         ))}
       </dl>
+      <h2>{t("docs.photo")}</h2>
+      {person.photoKey ? <img src={`/person-files/photo/${person.id}`} alt="" width={120} /> : <p>{t("docs.noPhoto")}</p>}
+      <h2>{t("docs.certificates")}</h2>
+      {certificates.length === 0 && <p>{t("docs.none")}</p>}
+      <ul>
+        {certificates.map((c) => (
+          <li key={c.id}>
+            <a href={`/person-files/certificate/${c.id}`}>{c.seasonName}</a> - {t("docs.validUntil")} {c.validUntil}
+          </li>
+        ))}
+      </ul>
       <h2>{t("changeRequests.title")}</h2>
       {result?.error && <p role="alert">{t(`error.${result.error}`)}</p>}
       <Form method="post">

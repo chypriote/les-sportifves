@@ -28,6 +28,8 @@ export const people = sqliteTable(
     // Only used to match HelloAsso Payments; never gives sign-in.
     payerEmails: text("payer_emails", { mode: "json" }).$type<string[]>().notNull().default(sql`'[]'`),
     isAdmin: integer("is_admin", { mode: "boolean" }).notNull().default(false),
+    // R2 key of the one photo; a new upload replaces it.
+    photoKey: text("photo_key"),
   },
   (t) => [uniqueIndex("people_email_unique").on(sql`lower(${t.email})`)],
 );
@@ -47,6 +49,23 @@ export const memberships = sqliteTable(
     teamPreference: text("team_preference"),
   },
   (t) => [uniqueIndex("memberships_person_season").on(t.personId, t.seasonId)],
+);
+
+// One Medical Certificate per person and Season; a new upload replaces it. validUntil is the last valid day.
+export const medicalCertificates = sqliteTable(
+  "medical_certificates",
+  {
+    id: text("id").primaryKey(),
+    personId: text("person_id")
+      .notNull()
+      .references(() => people.id),
+    seasonId: text("season_id")
+      .notNull()
+      .references(() => seasons.id),
+    validUntil: text("valid_until").notNull(),
+    r2Key: text("r2_key").notNull(),
+  },
+  (t) => [uniqueIndex("medical_certificates_person_season").on(t.personId, t.seasonId)],
 );
 
 // Admin Notes stay with the person across Seasons. Only the author edits or deletes, unless the author is no longer an Admin.

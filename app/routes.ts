@@ -21,6 +21,9 @@ export default [
     ];
   }),
   route("files/:id", "routes/photo.tsx"),
+  route("person-files/:kind/:id", "routes/person-file.tsx"),
+  route("admin/certificates", "routes/admin-certificates.tsx"),
+  route("en/admin/certificates", "routes/admin-certificates.tsx", { id: "admin-certificates-en" }),
   route("sign-out", "routes/sign-out.tsx"),
   route("admin/people", "routes/admin-people.tsx"),
   route("en/admin/people", "routes/admin-people.tsx", { id: "admin-people-en" }),
