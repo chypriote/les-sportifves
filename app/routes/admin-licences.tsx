@@ -2,6 +2,7 @@ import { env } from "cloudflare:workers";
 import { Form, Link, useActionData, useLoaderData } from "react-router";
 import { Heading } from "../components/Heading";
 import { Layout } from "../components/Layout";
+import { useDates } from "../dates";
 import { useLang, useT } from "../i18n";
 import { formText } from "../form";
 import { getLicencesPage, importLicences, linkLicence, skipLicence } from "../licences.server";
@@ -33,6 +34,7 @@ export async function action({ request }: Route.ActionArgs) {
 
 export default function AdminLicences() {
   const t = useT();
+  const fmt = useDates();
   const prefix = useLang() === "en" ? "/en" : "";
   const page = useLoaderData<typeof loader>();
   const result = useActionData<typeof action>();
@@ -72,7 +74,7 @@ export default function AdminLicences() {
       <ul>
         {page.unlinked.map((l) => (
           <li key={l.number}>
-            {l.number} - {l.firstName} {l.surname} {l.birthDate ?? ""} {l.skipped ? `(${t("licences.skipped")})` : ""}
+            {l.number} - {l.firstName} {l.surname} {l.birthDate ? fmt.date(l.birthDate) : ""} {l.skipped ? `(${t("licences.skipped")})` : ""}
             <Form method="post">
               <input type="hidden" name="intent" value="link" />
               <input type="hidden" name="number" value={l.number} />
@@ -113,7 +115,7 @@ export default function AdminLicences() {
         {page.linked.map((l) => (
           <li key={l.number}>
             <Link to={`${prefix}/admin/licences/${encodeURIComponent(l.number)}`}>{l.number}</Link> - {l.firstName} {l.surname}{" "}
-            {l.birthDate ?? ""} - {l.state} {l.validFrom} / {l.validUntil} - {l.personName}
+            {l.birthDate ? fmt.date(l.birthDate) : ""} - {l.state} {fmt.date(l.validFrom)} / {fmt.date(l.validUntil)} - {l.personName}
             {l.valid ? "" : ` - ${t("licences.notValid")}`}
             {l.differs ? ` - ${t("licences.differs")}` : ""}
           </li>

@@ -2,6 +2,7 @@ import { env } from "cloudflare:workers";
 import { Form, Link, useActionData, useLoaderData } from "react-router";
 import { Heading } from "../components/Heading";
 import { Layout } from "../components/Layout";
+import { useDates } from "../dates";
 import { prefixFor, useLang, useT } from "../i18n";
 import { formText } from "../form";
 import { requireAdherent, requireAdmin } from "../session.server";
@@ -23,6 +24,7 @@ export async function action({ request }: Route.ActionArgs) {
 
 export default function Sessions() {
   const t = useT();
+  const fmt = useDates();
   const prefix = prefixFor(useLang());
   const { sessions, isAdmin, defaultInvitations } = useLoaderData<typeof loader>();
   const result = useActionData<typeof action>();
@@ -42,7 +44,7 @@ export default function Sessions() {
       <ul>
         {sessions.map((s) => (
           <li key={s.id}>
-            <Link to={`${prefix}/sessions/${s.id}`}>{s.date}</Link>
+            <Link to={`${prefix}/sessions/${s.id}`}>{fmt.date(s.date)}</Link>
             {s.isCurrent ? "" : ` - ${t("sessions.past")}`}
             {s.cancelled ? ` - ${t("sessions.cancelled")}` : ""}
           </li>

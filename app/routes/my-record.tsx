@@ -6,6 +6,7 @@ import { listOwnChangeRequests, sendChangeRequest } from "../change-requests.ser
 import { Heading } from "../components/Heading";
 import { Layout } from "../components/Layout";
 import { listOwnLicences } from "../licences.server";
+import { useDates } from "../dates";
 import { useT } from "../i18n";
 import { formText } from "../form";
 import { requireAdherent, today } from "../session.server";
@@ -30,6 +31,7 @@ export async function action({ request }: Route.ActionArgs) {
 
 export default function MyRecord() {
   const t = useT();
+  const fmt = useDates();
   const { person, teamPreference, changeRequests, certificates, licences } = useLoaderData<typeof loader>();
   const result = useActionData<typeof action>();
   const rows: [string, string | null][] = [
@@ -38,7 +40,7 @@ export default function MyRecord() {
     [t("person.email"), person.email],
     [t("person.phone"), person.phone],
     [t("person.gender"), person.gender && t(`gender.${person.gender}`)],
-    [t("person.birthDate"), person.birthDate],
+    [t("person.birthDate"), person.birthDate && fmt.date(person.birthDate)],
     [t("person.payerEmails"), person.payerEmails.join(", ") || null],
     [t("membership.teamPreference"), teamPreference],
   ];
@@ -60,7 +62,7 @@ export default function MyRecord() {
       <ul>
         {certificates.map((c) => (
           <li key={c.id}>
-            <a href={`/person-files/certificate/${c.id}`}>{c.seasonName}</a> - {t("docs.validUntil")} {c.validUntil}
+            <a href={`/person-files/certificate/${c.id}`}>{c.seasonName}</a> - {t("docs.validUntil")} {fmt.date(c.validUntil)}
           </li>
         ))}
       </ul>
@@ -95,7 +97,7 @@ export default function MyRecord() {
       <ul>
         {changeRequests.map((r) => (
           <li key={r.id}>
-            {r.createdAt.slice(0, 10)} · {t(`changeRequests.state.${r.state}`)}
+            {fmt.date(r.createdAt)} · {t(`changeRequests.state.${r.state}`)}
             <p>{r.body}</p>
           </li>
         ))}

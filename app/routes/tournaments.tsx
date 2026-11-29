@@ -2,6 +2,7 @@ import { env } from "cloudflare:workers";
 import { useLoaderData } from "react-router";
 import { Heading } from "../components/Heading";
 import { Layout } from "../components/Layout";
+import { useDates } from "../dates";
 import { useT } from "../i18n";
 import { requireAdherent } from "../session.server";
 import { currentSeasonId, listParticipantNames } from "../tournaments.server";
@@ -15,6 +16,7 @@ export async function loader({ request }: Route.LoaderArgs) {
 
 export default function Tournaments() {
   const t = useT();
+  const fmt = useDates();
   const { tournaments } = useLoaderData<typeof loader>();
   return (
     <Layout>
@@ -22,7 +24,7 @@ export default function Tournaments() {
       {tournaments.map((x) => (
         <section key={x.id}>
           <h2>
-            {x.date}
+            {fmt.date(x.date)}
             {x.fieldName && ` - ${x.fieldName}`}
           </h2>
           <ul>

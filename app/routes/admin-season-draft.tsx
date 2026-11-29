@@ -2,6 +2,7 @@ import { env } from "cloudflare:workers";
 import { Link, useLoaderData } from "react-router";
 import { Heading } from "../components/Heading";
 import { Layout } from "../components/Layout";
+import { useDates } from "../dates";
 import { useLang, useT } from "../i18n";
 import { draftPool, getDraftSeason } from "../seasons.server";
 import { requireAdmin } from "../session.server";
@@ -15,6 +16,7 @@ export async function loader({ request }: Route.LoaderArgs) {
 
 export default function AdminSeasonDraft() {
   const t = useT();
+  const fmt = useDates();
   const prefix = useLang() === "en" ? "/en" : "";
   const { draft, pool } = useLoaderData<typeof loader>();
   if (!draft) {
@@ -35,7 +37,7 @@ export default function AdminSeasonDraft() {
         {t("seasons.draft")} {draft.name}
       </Heading>
       <p>
-        {draft.startDate} / {draft.endDate}
+        {fmt.date(draft.startDate)} / {fmt.date(draft.endDate)}
       </p>
       <ul>
         <li>

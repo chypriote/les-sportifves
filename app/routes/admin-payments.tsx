@@ -2,6 +2,7 @@ import { env } from "cloudflare:workers";
 import { Form, Link, useActionData, useLoaderData } from "react-router";
 import { Heading } from "../components/Heading";
 import { Layout } from "../components/Layout";
+import { useDates } from "../dates";
 import { useLang, useT } from "../i18n";
 import { euros } from "../payments";
 import {
@@ -37,6 +38,7 @@ export async function action({ request }: Route.ActionArgs) {
 
 export default function AdminPayments() {
   const t = useT();
+  const fmt = useDates();
   const prefix = useLang() === "en" ? "/en" : "";
   const { payments, people } = useLoaderData<typeof loader>();
   const result = useActionData<typeof action>();
@@ -50,7 +52,7 @@ export default function AdminPayments() {
       <ul>
         {waiting.map((p) => (
           <li key={p.id}>
-            {p.payerFirstName} {p.payerSurname} ({p.payerEmail}) - {euros(p.amountCents)} € - {p.paidAt}
+            {p.payerFirstName} {p.payerSurname} ({p.payerEmail}) - {euros(p.amountCents)} € - {fmt.date(p.paidAt)}
             <Form method="post">
               <input type="hidden" name="paymentId" value={p.id} />
               <select name="personId" aria-label={t("payment.person")}>
