@@ -36,7 +36,8 @@ export default function Home() {
             <p>
               <Link to={lang === "en" ? "/en/admin/people" : "/admin/people"}>{t("admin.people.title")}</Link>{" "}
               <Link to={lang === "en" ? "/en/admin/payments" : "/admin/payments"}>{t("admin.payments.title")}</Link>{" "}
-              <Link to={lang === "en" ? "/en/admin/seasons" : "/admin/seasons"}>{t("admin.seasons.title")}</Link>
+              <Link to={lang === "en" ? "/en/admin/seasons" : "/admin/seasons"}>{t("admin.seasons.title")}</Link>{" "}
+              <Link to={`${prefixFor(lang)}/admin/certificates`}>{t("docs.missing.link")}</Link>
             </p>
           )}
           {view !== "visitor" && (

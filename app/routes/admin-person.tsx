@@ -3,6 +3,7 @@ import { Form, Link, useActionData, useLoaderData } from "react-router";
 import { Heading } from "../components/Heading";
 import { Layout } from "../components/Layout";
 import { PersonFields } from "../components/PersonFields";
+import { listCertificates, uploadCertificate, uploadPhoto } from "../documents.server";
 import { addNote, deleteNote, editNote, listNotes } from "../notes.server";
 import { useLang, useT } from "../i18n";
 import {
@@ -20,11 +21,21 @@ import { proRataFor } from "../payments.server";
 import { requireAdminPerson } from "../session.server";
 import type { Route } from "./+types/admin-person";
 
+const uploadedFile = (form: FormData, name: string) => {
+  const value = form.get(name);
+  return value instanceof File ? value : new File([], "");
+};
+
 export async function loader({ request, params }: Route.LoaderArgs) {
   const actor = await requireAdminPerson(request);
   const page = await getPersonPage(env.DB, params.id);
   if (!page) throw new Response("Not found", { status: 404 });
-  return { ...page, notes: await listNotes(env.DB, actor.id, params.id), proRata: await proRataFor(env.DB, params.id) };
+  return {
+    ...page,
+    notes: await listNotes(env.DB, actor.id, params.id),
+    proRata: await proRataFor(env.DB, params.id),
+    certificates: await listCertificates(env.DB, params.id),
+  };
 }
 
 export async function action({ request, params }: Route.ActionArgs) {
@@ -34,6 +45,15 @@ export async function action({ request, params }: Route.ActionArgs) {
   if (intent === "addNote") return addNote(env.DB, actor.id, params.id, formText(form, "body"));
   if (intent === "editNote") return editNote(env.DB, actor.id, formText(form, "noteId"), formText(form, "body"));
   if (intent === "deleteNote") return deleteNote(env.DB, actor.id, formText(form, "noteId"));
+  if (intent === "uploadPhoto") return uploadPhoto(env.DB, env.FILES, "admin", params.id, uploadedFile(form, "file"));
+  if (intent === "uploadCertificate") {
+    return uploadCertificate(env.DB, env.FILES, "admin", {
+      personId: params.id,
+      seasonId: formText(form, "seasonId"),
+      validUntil: formText(form, "validUntil"),
+      file: uploadedFile(form, "file"),
+    });
+  }
   if (intent === "save") {
     const parsed = parsePersonForm(form);
     if (parsed.error) return { error: parsed.error };
@@ -59,7 +79,7 @@ export async function action({ request, params }: Route.ActionArgs) {
 export default function AdminPerson() {
   const t = useT();
   const prefix = useLang() === "en" ? "/en" : "";
-  const { person, memberships, seasons, notes, proRata } = useLoaderData<typeof loader>();
+  const { person, memberships, seasons, notes, proRata, certificates } = useLoaderData<typeof loader>();
   const result = useActionData<typeof action>();
   return (
     <Layout>
@@ -127,6 +147,52 @@ export default function AdminPerson() {
           {t("membership.teamPreference")} <input name="teamPreference" />
         </label>{" "}
         <button type="submit">{t("membership.add")}</button>
+      </Form>
+
+      <h2>{t("docs.photo")}</h2>
+      {person.photoKey ? (
+        <p>
+          <img src={`/person-files/photo/${person.id}`} alt="" width={120} />
+        </p>
+      ) : (
+        <p>{t("docs.noPhoto")}</p>
+      )}
+      <Form method="post" encType="multipart/form-data">
+        <input type="hidden" name="intent" value="uploadPhoto" />
+        <label>
+          {t("docs.photoUpload")} <input type="file" name="file" accept="image/*" required />
+        </label>{" "}
+        <button type="submit">{t("docs.upload")}</button>
+      </Form>
+
+      <h2>{t("docs.certificates")}</h2>
+      {certificates.length === 0 && <p>{t("docs.none")}</p>}
+      <ul>
+        {certificates.map((c) => (
+          <li key={c.id}>
+            <a href={`/person-files/certificate/${c.id}`}>{c.seasonName}</a> - {t("docs.validUntil")} {c.validUntil}
+          </li>
+        ))}
+      </ul>
+      <Form method="post" encType="multipart/form-data">
+        <input type="hidden" name="intent" value="uploadCertificate" />
+        <label>
+          {t("membership.season")}{" "}
+          <select name="seasonId">
+            {seasons.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.name}
+              </option>
+            ))}
+          </select>
+        </label>{" "}
+        <label>
+          {t("docs.validUntil")} <input type="date" name="validUntil" required />
+        </label>{" "}
+        <label>
+          {t("docs.certificateFile")} <input type="file" name="file" accept="image/*,application/pdf" required />
+        </label>{" "}
+        <button type="submit">{t("docs.upload")}</button>
       </Form>
 
       <h2>{t("notes.title")}</h2>
