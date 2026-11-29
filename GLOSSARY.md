@@ -73,7 +73,7 @@ _Avoid_: Transaction
 ## Teams and games
 
 **Team**:
-A named group of Adherents that plays one Format.
+A named group of Adherents that plays one Format. A Team belongs to one Season, except a past Team that a backfill creates: it has no Season and no players, is archived and is not listed.
 _Avoid_: Squad, roster
 
 **Format**:
@@ -105,11 +105,11 @@ A Wednesday on which a 5-a-side Team has no Fixture because there are more Teams
 _Avoid_: Rest, day off
 
 **FSGT Tournament**:
-The semester-long FSGT competition where the association's 7-a-side Teams play Opponents. Admins enter its Fixtures by hand from the FSGT website. Each Team has a calendar link that its Captain shares with the players.
+The semester-long FSGT competition where the association's 7-a-side Teams play Opponents. It is one FSGT group, known by its FSGT group number and a label an Admin types (for example "Hiver 2026-27 · Mixte Réel A"). It is published or not; Adherents see only published ones. Admins update its Fixtures from the FSGT website, or type them by hand. Each Team has a calendar link that its Captain shares with the players.
 _Avoid_: League, championship, Tournament (alone)
 
 **Fixture**:
-One scheduled game: a date, a Field and the two teams that play. An FSGT Fixture also has a kick-off time, home or away, a status (scheduled, postponed or cancelled) and, once played, a score. A postponed Fixture keeps a note such as "to be played later".
+One scheduled game: a date, a Field and the two teams that play. An FSGT Fixture also has a kick-off time, home or away, a status (scheduled, postponed or cancelled) and, once played, a score. A postponed Fixture keeps a note such as "to be played later". An FSGT Fixture also has a Journée number, and a forfeit records which team forfeited. A past Fixture can have no Field and no kick-off time.
 _Avoid_: Match, game (alone)
 
 **Field**:
@@ -120,8 +120,11 @@ _Avoid_: Pitch, venue, stadium
 A record with a name, a text and a picture that says which shoes to wear on a Field, away or not. Many Fields share one record. A Field can have none.
 
 **Opponent**:
-An external team that an association 7-a-side Team plays in the FSGT Tournament. Admins pick one from the list or add one while entering a Fixture. Its page lists every Fixture against it, across Seasons. Admins can rename, archive and delete Opponents. An archived Opponent is hidden from lists and pickers but its page still opens by link and its Fixtures stay.
+An external team that an association 7-a-side Team plays in the FSGT Tournament. Admins pick one from the list or add one while entering a Fixture; an import from the FSGT website or its archive can create one, archived when it comes from the archive. Its page lists every Fixture against it, across Seasons. Admins can rename, archive and delete Opponents. An archived Opponent is hidden from lists and pickers but its page still opens by link and its Fixtures stay.
 _Avoid_: Adversary, external team, rival
+
+**FSGT Alias**:
+A name or an id that FSGT uses for a team or a Field (an id on the live page, a name in the archive). One record, a Team, an Opponent or a Field, can have many aliases. An import finds records through them and asks only about an alias it does not know.
 
 **Match Sheet**:
 The FSGT form a Captain fills for a game, listing the players and their Licences. Captains may list players lent from another Team.
