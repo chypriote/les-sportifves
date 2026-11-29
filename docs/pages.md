@@ -115,3 +115,8 @@ Admins also see every Adherent page. `/sessions` shows them the default Invitati
   - Two columns: "Informations" on the left, "Adhésion et équipe" on the right.
   - Below, full width: "Documents", one line per document (photo, certificat médical, licence). Each line has its status pill far right. The licence shows its number only.
   - "Mes demandes de modification" shows only when the person has sent a request.
+
+- `/adherents` List of Adherents (#133). **Chosen by Nico: table, with a "by team" view.** Mockup: https://claude.ai/artifact/QGN9JhMKBQTg4zBnPW2aYS
+  - Default view: a table with first name, first letter of surname, team, phone (last 4 digits). On phone, one card per person.
+  - One line of tools: search, an "Équipe" filter, and two icons (list, group of people). The group icon switches to one card per team with its players. The list icon goes back. On phone the tools stay on one line.
+  - Captains see the full phone number of their own team and of the other 5-a-side Captains.
