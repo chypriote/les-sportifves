@@ -18,7 +18,8 @@ import {
 } from "../people.server";
 import { euros } from "../payments";
 import { proRataFor } from "../payments.server";
-import { requireAdminPerson } from "../session.server";
+import { setSessionLead } from "../sessions.server";
+import { requireAdminPerson, today } from "../session.server";
 import type { Route } from "./+types/admin-person";
 
 const uploadedFile = (form: FormData, name: string) => {
@@ -73,6 +74,9 @@ export async function action({ request, params }: Route.ActionArgs) {
   if (intent === "updateMembership") {
     return updateMembership(env.DB, formText(form, "membershipId"), membershipFields(form));
   }
+  if (intent === "setSessionLead") {
+    return setSessionLead(env.DB, params.id, formText(form, "seasonId"), form.get("isLead") === "on", today());
+  }
   throw new Response("Bad request", { status: 400 });
 }
 
@@ -126,6 +130,14 @@ export default function AdminPerson() {
                   {t("payment.proRata")}: {euros(proRata[m.seasonId])} €
                 </p>
               )}
+            </Form>
+            <Form method="post">
+              <input type="hidden" name="intent" value="setSessionLead" />
+              <input type="hidden" name="seasonId" value={m.seasonId} />
+              <label>
+                <input type="checkbox" name="isLead" defaultChecked={m.isSessionLead} /> {t("sessions.lead")}
+              </label>{" "}
+              <button type="submit">{t("save")}</button>
             </Form>
           </li>
         ))}

@@ -4,6 +4,7 @@ import { createAuth } from "./auth.server";
 import { langFromPath } from "./i18n";
 import { consoleMailer } from "./mail.server";
 import { isSevenCaptain } from "./teams.server";
+import { isSessionLead } from "./sessions.server";
 import { viewerFor, type View } from "./views.server";
 
 export function authFor(request: Request) {
@@ -55,4 +56,23 @@ export async function requireSevenCaptain(request: Request): Promise<void> {
   const { view, personId } = await requireAdherent(request);
   if (view === "admin" || (await isSevenCaptain(env.DB, personId))) return;
   throw new Response("Forbidden", { status: 403 });
+}
+// Admins and Session Leads of the current Season. A signed-out person goes to sign-in, anyone else gets a 403.
+export async function requireSessionAccess(request: Request): Promise<{ personId: string; isAdmin: boolean }> {
+  const viewer = await currentViewer(request);
+  if (viewer === null) {
+    const lang = langFromPath(new URL(request.url).pathname);
+    throw redirect(lang === "en" ? "/en/sign-in" : "/sign-in");
+  }
+  if (viewer.personId) {
+    if (viewer.view === "admin") return { personId: viewer.personId, isAdmin: true };
+    if (await isSessionLead(env.DB, viewer.personId, today())) return { personId: viewer.personId, isAdmin: false };
+  }
+  throw new Response("Forbidden", { status: 403 });
+}
+
+export async function hasSessionAccess(request: Request): Promise<boolean> {
+  const viewer = await currentViewer(request);
+  if (!viewer?.personId) return false;
+  return viewer.view === "admin" || (await isSessionLead(env.DB, viewer.personId, today()));
 }
