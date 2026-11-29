@@ -735,3 +735,53 @@ input[type="radio"] {
     margin-inline: var(--space-4);
   }
 }
+
+/* Page header: green pitch with field lines (halfway line and centre circle). */
+.pitch-banner {
+  position: relative;
+  overflow: hidden;
+  margin-bottom: var(--space-5);
+  padding: var(--space-5) var(--space-6);
+  background: var(--accent-text);
+  border-radius: 8px;
+  color: #fff;
+}
+
+.pitch-banner::before,
+.pitch-banner::after {
+  content: "";
+  position: absolute;
+  right: var(--space-7);
+  border: 2px solid rgba(255, 255, 255, 0.3);
+}
+
+.pitch-banner::before {
+  top: 0;
+  bottom: 0;
+  border-width: 0 0 0 2px;
+}
+
+.pitch-banner::after {
+  top: 50%;
+  width: 96px;
+  height: 96px;
+  margin: -48px -47px 0 0;
+  border-radius: 50%;
+}
+
+.pitch-banner h1 {
+  position: relative;
+  margin: 0;
+  color: #fff;
+}
+
+@media (max-width: 760px) {
+  .pitch-banner {
+    padding: var(--space-4);
+  }
+
+  .pitch-banner::before,
+  .pitch-banner::after {
+    right: var(--space-5);
+  }
+}

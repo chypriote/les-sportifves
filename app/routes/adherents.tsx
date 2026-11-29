@@ -1,8 +1,8 @@
 import { env } from "cloudflare:workers";
 import { Link, useLoaderData } from "react-router";
 import { listFull, listShortForm } from "../adherents.server";
-import { Heading } from "../components/Heading";
 import { Layout } from "../components/Layout";
+import { PitchBanner } from "../components/PitchBanner";
 import { useDates } from "../dates";
 import { useLang, useT } from "../i18n";
 import { requireAdherent, today } from "../session.server";
@@ -22,7 +22,7 @@ export default function Adherents() {
   const data = useLoaderData<typeof loader>();
   return (
     <Layout>
-      <Heading>{t("adherents.title")}</Heading>
+      <PitchBanner title={t("adherents.title")} />
       <ul>
         {data.full
           ? data.rows.map((p) => (
