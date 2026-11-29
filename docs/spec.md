@@ -350,11 +350,13 @@ The Vault is the list of Shared Logins that Admins keep for services where the a
 
 - A Shared Login holds: service name, link, username, password and one free-text note.
 - Only Admins see and edit the Vault. Captains, Session Leads and Adherents do not see it.
-- The Vault is for a service with one shared login. The first ones are the shared Gmail address, Mailchimp, Strikingly, Meetup and the domain registrar when it is not Cloudflare. A service where each Admin has a personal login (Cloudflare, HelloAsso, FSGT) stays out. Any Admin adds a Shared Login for any other service; the list of services is not fixed.
+- The Vault is for a service with one shared login. The first ones are the shared Gmail address, the domain registrar (OVH Cloud), Mailchimp and Strikingly. Strikingly stays in the Vault, with a note, as a record that the service existed after the new site replaces it. A service where each Admin has a personal login (Cloudflare, HelloAsso, FSGT) stays out. Any Admin adds a Shared Login for any other service; the list of services is not fixed.
 - The app encrypts each password with a key kept as a Worker secret. The app never shows the key.
 - "Show" and "Copy" need no extra sign-in. An open Admin session shows every password. The association accepts this risk.
-- Each Shared Login shows its last change and its last reveals (who and when). A reveal is a Show or a Copy.
-- Delete is for good, after a confirm step. There is no trash and no password history.
+- Each Shared Login shows its last change (who and when), the last reveal of each Admin, and the number of reveals this month. A reveal is a Show or a Copy. There is no maximum.
+- The Vault is one page, `/admin/vault`: the list, the add form and the edit form open on that page. There is no page per Shared Login.
+- Rollback: each edit of a Shared Login keeps the version it replaced (every field, the password encrypted). An Admin can restore that version, with "Restore", for one hour after the edit. Restore makes a new change with its own author and time; it reveals nothing. After the hour, the app deletes the old version; only the last change stays.
+- Delete hides the Shared Login after a confirm step. It moves to a "Deleted" section of the Vault, where any Admin can restore it for 30 days, with its reveal log. A deleted Shared Login cannot be shown or copied. After 30 days it goes for good, with its versions and its reveal log. A scheduled job does not do this: the app deletes the expired ones when an Admin opens the Vault.
 - The app keeps no list of passwords to rotate. The step is written in `docs/handover.md`: when an Admin leaves, and when passwords are loaded from WhatsApp, an Admin changes every Shared Login password.
 
 Detail: [Admin password Vault](https://github.com/chypriote/les-sportifves/issues/104)
