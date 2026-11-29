@@ -220,3 +220,11 @@ Admins also see every Adherent page. `/sessions` shows them the default Invitati
   - Table sorted by surname: name, Team, e-mail, and a warning icon when the Medical Certificate is missing. On phone, one card per person.
   - Roles and status are icons left of the name, no text: shield (Admin), yellow "C" armband (Capitaine 5 or 7), whistle (Référent.e séance), archive (Ancien.ne). Each icon has a tooltip with the role name only, not what the role does.
   - "Nouvelle personne" opens a form page with a "‹ Personnes" link: first name, surname, e-mail, phone, birth date, gender, payer e-mails. One e-mail belongs to one person (spec part 1): a duplicate shows a red-bar banner naming the person who has it, and the typed values stay. After creating, the Admin lands on the person page (#147).
+
+- `/admin/people/:id` Admin one person (#147). **Chosen by Nico: option A, like "Ma fiche".** Mockup: https://claude.ai/artifact/EkDjFY6ykryxduv8kWmpbd
+  - First Admin detail page: it sets the pattern for the other Admin detail pages. A link "‹ Personnes" above. Header card: photo, name with the role icons from #146 on its left, e-mail and Teams; "Modifier" on the right.
+  - Two columns on desktop, stacked on phone. Left: "Informations" and "Rôle" (the Admin switch). Right: "Adhésions" and "Paiements". Below, full width: "Documents", then "Notes d'Admin".
+  - "Modifier" turns the Informations card into a form on the spot, with "Enregistrer" and "Annuler".
+  - Adhésions and Paiements: the current Season is open, past Seasons are folded, one card each (same as #142). An Adhésion shows the Team Preference, the end date and the Référent.e séance switch; the pro rata shows only when an end date is set. Paiements are read-only.
+  - Documents: one line each for the photo, the Medical Certificate per Season and the Licence number, with buttons to replace the photo and add a certificate.
+  - Notes d'Admin: author, date, text. Only the author sees the edit and delete icons on a note. A form adds a note.
