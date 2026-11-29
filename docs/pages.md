@@ -175,3 +175,9 @@ Admins also see every Adherent page. `/sessions` shows them the default Invitati
   - Every person shows a gender mark. Non-binary women show ♀ and non-binary men show ♂.
   - "Remplir" ticks 15 registered people (the Invitation count can change) and alternates women and men along the registration order, as far as the registered list allows. The Session Lead can then tick or untick by hand.
   - Spec change needed: this balanced pick replaces spec part 9 ("first 15 by order"). The spec is not edited here; Nico to confirm in a spec ticket.
+
+- `/payments` Own Payments (#142). **Chosen by Nico: option A, one card per season.** Mockup: https://claude.ai/artifact/JmEK1yPFZskKjuLKj9BijW
+  - Header: pitch banner with the title only.
+  - The current Season is one open card: the Season title, its total, and every Payment (Membership Fee and Tournaments together) newest first. Each line has an icon for the type (card for Cotisation, trophy for Tournoi), a short label, the date and the amount.
+  - Past Seasons are one folded card each, with the Season title, its total and a ›. A click opens it, with its Payments in the same order.
+  - Read-only. No pay button, no status: the app takes no payment (spec part 3).
