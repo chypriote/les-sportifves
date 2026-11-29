@@ -91,4 +91,9 @@ Admins also see every Adherent page. `/sessions` shows them the default Invitati
   - Mon espace, in this order: Moi (Ma fiche, Mes paiements, and Licences for 7-a-side Captains); Le club (the calendar, Terrains, Adhérent.e.s, Espace adhérent); Aussi (Équipes, Séances du lundi, Tournois du dimanche, Événements ouverts).
   - Calendar links: each Adherent sees only the calendars they have access to. "Calendrier foot à 5" (the Championnat Interne) if they play 5-a-side, "Calendrier foot à 7" (the FSGT Fixtures) if they play 7-a-side, both if they play both, none if they play neither ("adhérent libre"). Admins see both. The navbar shows the person's name and, under it, "Capitaine 5 · <team name>" and/or "Capitaine 7 · <team name>" for Captains, "Adhérent libre" for someone who plays neither format, "Admin" for Admins, and nothing for other players. There is no page yet for the foot à 7 calendar: today FSGT Fixtures show on each Team page.
   - Administration, in this order: Membres (Personnes, Paiements, Demandes de modification, Certificats manquants); Événements (Tournois du dimanche, Événements ouverts); Saison (Équipes, Championnat, Adversaires, Licences FSGT, Saisons et HelloAsso); Site (Sections du site).
-- Empty, error (403, 404) and sign-in-required states.
+- Empty, error (403, 404) and sign-in-required states. **Chosen by Nico (#127): option B, pitch.** Mockup: https://claude.ai/artifact/26AxJTq622xQ7DSSaRnrcX
+  - Pitch lines in the background, same navbar, strip and sidebar as #125 and #126.
+  - 404: tag "Hors-jeu", big code, "Page introuvable", button back to the homepage.
+  - 403: red card, big code, "Carton rouge", "Cette page est réservée aux admins", buttons "Retour à Ma fiche" and "Contacter le bureau". Needs a new `danger` colour, `#D64545`.
+  - Empty list: table header kept, an empty goal, "Cage vide", one sentence and a button for the first action.
+  - Sign-in required: tag "Entrée adhérents", notice "Connecte-toi pour voir cette page.", email field, button "Envoyer le lien de connexion".
