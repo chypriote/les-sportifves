@@ -15,5 +15,7 @@
       "migrations_dir": "migrations"
     }
   ],
+  // Sign-in, contact and invitation emails. The sender address is the MAIL_FROM secret (see README).
+  "send_email": [{ "name": "EMAIL" }],
   "r2_buckets": [{ "binding": "FILES", "bucket_name": "les-sportifves-files" }]
 }
