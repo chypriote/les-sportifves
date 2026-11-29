@@ -103,3 +103,9 @@ Admins also see every Adherent page. `/sessions` shows them the default Invitati
   - 403: red card, big code, "Carton rouge", "Cette page est réservée aux admins", buttons "Retour à Ma fiche" and "Contacter le bureau". Needs a new `danger` colour, `#D64545`.
   - Empty list: table header kept, an empty goal, "Cage vide", one sentence and a button for the first action.
   - Sign-in required: tag "Entrée adhérents", notice "Connecte-toi pour voir cette page.", email field, button "Envoyer le lien de connexion".
+
+## Page designs
+
+- `/adherent` Adherent Page (#131). **Chosen by Nico: option C, accordion.** Mockup: https://claude.ai/artifact/TEWQfkifRpQepWK5mrKe1g
+  - One narrow column: title, one intro line, then one accordion per Section: Assurance, Référents, Statuts. Each opens and closes. Admins see "Modifier les sections" next to the title.
+  - The Règlement is not on this page. It gets its own page and its own link, so it can be shared. The Adherent Page links to it. That page is not designed yet.
