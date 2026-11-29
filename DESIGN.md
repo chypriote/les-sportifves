@@ -1,6 +1,6 @@
 # DESIGN.md
 
-Design tokens of the app (direction "Terrain", chosen in #33). Source of truth for the values: `app/app.css`. Rules and component notes: `docs/design.md`.
+Design language of the app (direction "Terrain", chosen in #33). Source of truth for token values: `app/app.css`. Rules and component notes: `docs/design.md`. Page decisions: `docs/pages.md`.
 
 Tiers: primitive (raw value) → semantic (role, switches with the theme) → component (use in one component). Code uses semantic tokens only, never a primitive.
 
@@ -107,3 +107,147 @@ Each maps to a semantic token.
 
 - `body` and `.page` in `app.css` still hardcode `#f4f6f7` and `#0b2f41`. They do not use `bg`.
 - No spacing scale exists. Spacing is set per rule in `app.css`.
+
+## Visual theme
+
+**Theme statement:** Bold, warm, pitch-side club.
+
+**Character:** A grassroots mixed football association, not a SaaS tool. Condensed uppercase titles, navy and mint from the logo, small football touches (jerseys, captain armband, pitch lines, red card). Signed-in pages are dense and light because they are table heavy; the football touches stay in headers and states, never in data tables.
+
+**References:** the association logo and Instagram feed (navy, mint, team photos). Rejected: the bold "Maillot" direction (too loud) and the old Strikingly look (too generic).
+
+## Page templates
+
+Extracted from the 15 chosen Adherent and Captain designs (#125-#145, #206). Admin pages should start from these.
+
+| Template | Used by | Structure |
+|---|---|---|
+| List | `/teams`, `/fields`, `/adherents`, `/sessions` | Pitch banner with the title only. One tool line. Cards (2 columns desktop, 1 phone) or a table (cards on phone). |
+| Next and earlier | `/tournaments`, `/open-events`, `/sessions`, `/payments` | One "next" card on top. Older items folded, one line each, or in tabs (Passées / À venir). Current season open, past seasons folded. |
+| Detail | `/me`, `/teams/:id`, `/fields/:id`, `/opponents/:id`, `/sessions/:id` | "‹ Parent" link above. Header card (jersey or photo, name, pills). Two columns on desktop, stacked on phone. Admin-only "Modifier" button on the right of the title. |
+| Reading | `/adherent`, `/reglement` | Narrow column. Accordions or tabs, one reading card. Letters and numbers kept so people can cite a rule. |
+| Form | `/contact`, `/sign-in` | Header photo band; the form card overlaps its bottom edge. |
+| State | 404, 403, empty list, sign-in required | Pitch lines in the background. Football wording. One button for the next action. |
+
+## Components
+
+Source of each: the issue in brackets. "Built" means it exists in `app/`.
+
+| Component | Purpose | Key variants |
+|---|---|---|
+| Public navbar and strip (#125) | Top strip (Linktree, Facebook, Instagram, FR / EN) and sticky bar | Phone: menu button. Not built. |
+| Signed-in navbar and sidebar (#126) | Two spaces, "Mon espace" / "Administration", one grouped sidebar at a time | Phone: drawer. Admin sees the switch. Not built. |
+| Button (built) | One action | Primary mint; secondary 1.5px outline; icon-only |
+| Pitch banner | Page header with the title only | Green with field lines. Not built. |
+| Photo band | Header of Form pages | Header photo; card overlaps its edge |
+| Card (built) | Group of content | Plain; next card; folded card |
+| Accordion (built as `details`) | Optional sections | Folded by default; shown only when it has content |
+| Tabs | Past / upcoming, rule sets | Default tab named per page |
+| Table (built) | Dense lists | Desktop table, phone cards; selected row |
+| Tool line | Search, filter, view toggle | One line, also on phone; icons for toggles |
+| Pill (built) | Status | Positive, warning, `danger` (new) |
+| Name chip | Participants | First name and surname initial |
+| Jersey | Team colours | Foot à 5: one colour. Foot à 7 and opponents: home and away, 1 to 3 colours. Not built (no field yet). |
+| Captain armband | Marks the Captain | Yellow "C" |
+| Date badge | Open Events | Day and month |
+| Icon button | Copy, Google Maps, drag handle, count | Icon only, accessible name required |
+| Copy-link line | iCal feeds | Link and "Copier le lien" on one line |
+| Banner | Form errors | Red bar above the form, typed values kept |
+| Form field (built) | Input | Label 11px uppercase above; red border and message on error |
+
+## Layout
+
+**Grid:** no column grid. Page column `max-width: 1080px`. Card lists use 2 columns, 16px gap. Detail pages use 2 columns.
+
+**Base unit:** none defined. Values seen in `app.css`: 4, 6, 8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 36. Proposal: 4px base, scale 4 / 8 / 12 / 16 / 24 / 32 / 48. Needs Nico's yes.
+
+**Page padding:** 36px 28px (24px 16px on phone). Admin main: 24px.
+
+**Admin shell:** sidebar 200px (dark navy) plus content. One space at a time.
+
+**Density:** compact. Table cells 11px 14px.
+
+## Depth
+
+Flat. No shadows. 1px borders on cards and fields. The only exception in the pages is the public sticky bar ("light shadow", #125).
+
+| Layer | z-index |
+|---|---|
+| Content | 0 |
+| Sticky navbar, drawer | not defined |
+| Modals, toasts | not defined (none designed) |
+
+## Responsive
+
+One breakpoint in code: `max-width: 760px`.
+
+| Element | Phone | Desktop |
+|---|---|---|
+| Sidebar | Drawer behind a menu button, switch on top | Fixed 200px column |
+| Table | Cards, Team in small text under the name | Table |
+| Detail columns | Stacked, same order | Two columns |
+| Card lists | One column | Two columns |
+| Tool line | Search, filter, toggle on one line | One line |
+| Hero | Title first, full-width button | Title left, photo right |
+
+## Voice and tone
+
+**Voice:** direct, friendly, football-minded. French first, English copy under `/en/`. "Tu" for members.
+
+| Use | Avoid |
+|---|---|
+| Adhérent.e.s, Joueur.se.s (inclusive points) | Adhérents, Joueurs |
+| Terrain | Field in French copy |
+| Calendrier foot à 5 | Championnat (menu label only) |
+| Séance du lundi, Tournoi du dimanche | Session, Tournament in French copy |
+| Hors-jeu, Carton rouge, Cage vide (state pages) | "Error 404", "Forbidden", "No data" |
+
+Buttons are verbs ("Envoyer le lien de connexion"). Counts are an icon and a number, never the word. Sentence case in body; titles are uppercase by CSS.
+
+## Do and don't
+
+**Do**
+- Use semantic tokens only. Add a token before using a new colour.
+- Start a new page from a template above. Match the closest chosen page.
+- Show an optional block only when it has content (accordions, "Mes demandes").
+- Keep links muted with underline on hover inside lists and rows.
+- Sort every list: by date, alphabetically, or by hand (Admin).
+- Use icons for toggles, counts and links, with an accessible name.
+- Keep letters and numbers that people cite (rules).
+
+**Don't**
+- No shadows, no gradients except the hero veil.
+- No index, summary cards or "En bref" blocks nobody asked for.
+- No hardcoded hex in components (`body` and `.page` do it today).
+- No football touches inside data tables.
+- Do not show a payment button or a validity mark: the app takes no payment (spec part 3) and shows no Licence validity (spec part 5).
+- Do not show phones to people without the right (spec part 3).
+
+## Agent prompt guide
+
+- Read `app/app.css` for values, this file for rules, `docs/pages.md` for each page's decision.
+- Light theme for all signed-in pages. `.public` is the only dark scope.
+- Pick the template, then the closest chosen page. Do not invent a new pattern when one fits.
+- Nico decides mockups. Show options, then refine one. Do not edit the spec for a new rule: open an issue.
+- Every Admin-only control sits inside the shared page (button, drag handle), not on a separate page, unless the page is under `/admin`.
+
+## Open gaps
+
+1. Admin pages #146-#163 have no mockup. Admin templates below are proposals.
+2. Shoe advice Admin pages: "not designed yet".
+3. No `danger` token in `app.css` (`#D64545` chosen in #127).
+4. `app.css` still has the old shell: centred full-height hero, `h1` equal to `h2` at 34px, hardcoded `#f4f6f7` and `#0b2f41`. #38 applies the chosen shell.
+5. `panel.ts` link order does not match #126.
+6. No spacing scale, no z-index scale, no dark `danger`.
+7. "No shadows" conflicts with the sticky bar's light shadow (#125). Pick one.
+8. Foot à 7 calendar page does not exist.
+9. Team and opponent colours need a data field.
+
+## Proposed Admin patterns (not chosen)
+
+Inferred from the Adherent pages. Nico decides at #146 and #147.
+
+- List pages (people, teams, payments, licences): List template with a table, one tool line (search, filter, view toggle), "Nouveau" button right of the title, empty state "Cage vide".
+- Detail pages (person, team, tournament): Detail template. Header card, two columns, "Modifier" inline. Admin Notes as an append-only list.
+- Row actions: icon buttons. Destructive actions need a confirm step.
+- Admin forms: Form field style, errors in a red-bar banner, typed values kept.
