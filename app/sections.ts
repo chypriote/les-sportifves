@@ -8,7 +8,8 @@ export type Kind = (typeof KINDS)[number];
 export const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
 export type Localized = { fr: string; en: string };
-export type ButtonContent = { label: Localized; url: string };
+// A join button has no link of its own: it points to the HelloAsso membership form of the current Season.
+export type ButtonContent = { label: Localized; url: string; join?: boolean };
 // One block, press quote or FAQ entry. title is the block title, the outlet or the question; text the body, the quote or the answer.
 export type Item = { title: Localized; text: Localized; url: string; image: string | null };
 // items and video are absent from Sections saved before these kinds existed.
@@ -41,6 +42,16 @@ export function publicSection(section: Section): Section {
   const content = { ...section.content };
   delete content.recipient;
   return { ...section, content };
+}
+
+export function joinFormUrl(organization: string | undefined, slug: string | null): string | null {
+  return organization && slug ? `https://www.helloasso.com/associations/${organization}/adhesions/${encodeURIComponent(slug)}` : null;
+}
+
+// Join buttons take the current form's link; with no form set they are left out.
+export function withJoinLinks(section: Section, url: string | null): Section {
+  const buttons = section.content.buttons.flatMap((b) => (b.join ? (url ? [{ ...b, url }] : []) : [b]));
+  return { ...section, content: { ...section.content, buttons } };
 }
 
 export function isPage(value: unknown): value is Page {
@@ -129,11 +140,12 @@ export function parseContent(kind: Kind, form: FormData, previous: Content): Par
   } else {
     for (let i = 0; form.has(`buttonLabelFr${i}`); i++) {
       const label = { fr: str(`buttonLabelFr${i}`), en: str(`buttonLabelEn${i}`) };
-      const url = str(`buttonUrl${i}`);
+      const join = form.get(`buttonJoin${i}`) === "on";
+      const url = join ? "" : str(`buttonUrl${i}`);
       if (!label.fr && !label.en && !url) continue;
       if (!label.fr) return { error: "buttonLabelFr" };
-      if (!safeUrl(url)) return { error: "buttonUrl" };
-      content.buttons.push({ label, url });
+      if (!join && !safeUrl(url)) return { error: "buttonUrl" };
+      content.buttons.push(join ? { label, url, join } : { label, url });
     }
     if (content.buttons.length === 0) return { error: "buttons" };
   }

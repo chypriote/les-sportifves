@@ -1,7 +1,7 @@
 import { and, asc, eq, gt, lt, max, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
-import { sections } from "./db/schema";
-import { emptyContent, type Content, type Kind, type Page, type Section } from "./sections";
+import { seasons, sections } from "./db/schema";
+import { emptyContent, joinFormUrl, withJoinLinks, type Content, type Kind, type Page, type Section } from "./sections";
 
 export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 
@@ -73,4 +73,10 @@ export async function storeImage(files: R2Bucket, file: File): Promise<string> {
 export function checkImage(file: File): "imageType" | "imageSize" | null {
   if (!file.type.startsWith("image/") || file.type === "image/svg+xml") return "imageType";
   return file.size > MAX_IMAGE_BYTES ? "imageSize" : null;
+}
+
+export async function listLinkedSections(d1: D1Database, page: Page, organization: string | undefined): Promise<Section[]> {
+  const [season] = await drizzle(d1).select({ slug: seasons.helloassoFormSlug }).from(seasons).where(eq(seasons.isCurrent, true));
+  const url = joinFormUrl(organization, season?.slug ?? null);
+  return (await listSections(d1, page)).map((section) => withJoinLinks(section, url));
 }

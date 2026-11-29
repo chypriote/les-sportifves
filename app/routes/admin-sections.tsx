@@ -163,6 +163,11 @@ function SectionForm({ section, first, last, error }: { section: Section; first:
               <legend>{t("admin.button").replace("{n}", String(i + 1))}</legend>
               {field("admin.button.labelFr", `buttonLabelFr${i}`, button.label.fr)}
               {field("admin.button.labelEn", `buttonLabelEn${i}`, button.label.en)}
+              <p>
+                <label>
+                  <input type="checkbox" name={`buttonJoin${i}`} defaultChecked={button.join} /> {t("admin.button.join")}
+                </label>
+              </p>
               {field("admin.button.url", `buttonUrl${i}`, button.url)}
             </fieldset>
           ))}

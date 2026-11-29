@@ -183,6 +183,7 @@ export const fr = {
   "admin.button.labelFr": "Libellé (français)",
   "admin.button.labelEn": "Libellé (anglais, facultatif)",
   "admin.button.url": "Lien",
+  "admin.button.join": "Bouton « Adhérer » : mène au formulaire d'adhésion de la saison en cours (le lien ci-dessous est ignoré)",
   "admin.video": "Lien de la vidéo YouTube",
   "admin.item.blocks": "Bloc {n}",
   "admin.item.press": "Citation {n}",
