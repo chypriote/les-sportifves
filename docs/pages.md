@@ -21,6 +21,12 @@ Every page the app has today, for the design pass. Source: `app/routes.ts`. Mock
   - Form: Nom, Adresse e-mail, Message (counter, 5000 max), Turnstile, button "Envoyer", note that the message goes to the Bureau by email and is not kept.
   - The page shows the form itself. States: sent ("Message envoyé", button back to the homepage), invalid and anti-spam failed (red-bar banner above the form, typed values kept), unavailable (banner and back button, no form).
 
+- `/sign-in` **Chosen by Nico (#130): option A, photo band.** Mockup: https://claude.ai/artifact/VVUXpAowqhCxCgDu4DoKwj
+  - Same layout as `/contact`: header photo band with the title "Connexion"; the form card overlaps its bottom edge. Navbar, strip and footer from #125.
+  - Card: one line "Entre ton adresse e-mail. Tu reçois un lien pour te connecter, sans mot de passe.", field "Adresse e-mail", button "Envoyer le lien de connexion", note "Le lien est valable 15 minutes et ne sert qu'une fois." No Turnstile, and no text reserving the page to Adherents (any email can sign in).
+  - States: sent (the card becomes a tick, "Lien envoyé", "Si l'adresse est correcte, un lien de connexion vient d'être envoyé. Il est valable 15 minutes.", button "Utiliser une autre adresse"); invalid email (red border and message "Cette adresse e-mail n'est pas valide."); expired or used link (red-bar banner "Ce lien est expiré ou a déjà été utilisé. Demande-en un nouveau." above the form).
+  - Texts use "tu", as in the sign-in-required state (#127).
+
 ## Adherent
 
 | Route | Purpose |
