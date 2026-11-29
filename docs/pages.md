@@ -71,6 +71,7 @@ Every page the app has today, for the design pass. Source: `app/routes.ts`. Mock
 | `/admin/seasons/draft` | Draft Season: pool of people, assign Teams and roles. |
 | `/admin/sections/:page` | Edit the Sections of the Public Page (`home`) or the Adherent Page (`adherent`). |
 | `/fields/new`, `/fields/:id/edit` | Create and edit a Field. |
+| `/admin/shoe-advice`, `/admin/shoe-advice/new`, `/admin/shoe-advice/:id` | List, create and edit shoe advice records. Not designed yet. |
 
 Admins also see every Adherent page. `/sessions` shows them the default Invitation count.
 
@@ -190,7 +191,7 @@ Admins also see every Adherent page. `/sessions` shows them the default Invitati
 - `/fields/:id` One Field (#144). **Chosen by Nico: option B, Infos card and accordions.** Mockup: https://claude.ai/artifact/CsLXH2bH5Nd992nFSYHn92
   - A link "‹ Terrains" above. Header: pitch banner with the Field name; Admins see "Modifier" on the right.
   - "Infos" is a plain card, not an accordion: the address with a Google Maps icon button on its right (icon only), the Foot à 5 or Foot à 7 pills, the description, and the shoe advice.
-  - The shoe advice is a card with a picture, a name and a text. It is a shared record: many Fields use the same one (for example "Chaussures de salle", "Crampons moulés"). Building it is tracked in #199; the spec changes when it is built.
+  - The shoe advice is a card with a picture, a name and a text. It is a shared record: many Fields use the same one (for example "Chaussures de salle", "Crampons moulés"). The spec says so (part 12).
   - "Guide en photos" and "Photos" are accordions, folded by default. Each shows only when the Field has a guide or photos; a Field with neither shows only "Infos".
 
 - `/licences` Captain Licences (#145). **Chosen by Nico: option C, own Team first.** Mockup: https://claude.ai/artifact/8NzuJFQ38mG9cVqkwWAeGT

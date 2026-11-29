@@ -112,6 +112,9 @@ _Avoid_: Match, game (alone)
 Any place where the association plays, its own or not. A Field the association uses has one or both Formats; an away Field only has a name and an address.
 _Avoid_: Pitch, venue, stadium
 
+**Shoe advice**:
+A record with a name, a text and a picture that says which shoes to wear on a Field. Many Fields share one record.
+
 **Opponent**:
 An external team that an association 7-a-side Team plays in the FSGT Tournament. Admins pick one from the list or add one while entering a Fixture. Its page lists every Fixture against it, across Seasons. Admins can rename, merge and delete Opponents.
 _Avoid_: Adversary, external team, rival

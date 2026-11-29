@@ -115,8 +115,19 @@ export const licences = sqliteTable(
   (t) => [index("licences_person").on(t.personId)],
 );
 
+// Shared by many Fields. The picture file lives in R2 under r2Key; it is null only for advice that predates pictures.
+// Name and text: French is required, English is optional.
+export const shoeAdvice = sqliteTable("shoe_advice", {
+  id: text("id").primaryKey(),
+  nameFr: text("name_fr").notNull(),
+  nameEn: text("name_en"),
+  textFr: text("text_fr").notNull(),
+  textEn: text("text_en"),
+  r2Key: text("r2_key"),
+});
+
 // An away Field has a name and an address only (isUsed = false); the other columns stay empty.
-// Description, shoe advice and captions: French is required, English is optional.
+// Description and captions: French is required, English is optional.
 export const fields = sqliteTable("fields", {
   id: text("id").primaryKey(),
   name: text("name").notNull(),
@@ -126,8 +137,7 @@ export const fields = sqliteTable("fields", {
   sevenASide: integer("seven_a_side", { mode: "boolean" }).notNull().default(false),
   descriptionFr: text("description_fr"),
   descriptionEn: text("description_en"),
-  shoeAdviceFr: text("shoe_advice_fr"),
-  shoeAdviceEn: text("shoe_advice_en"),
+  shoeAdviceId: text("shoe_advice_id").references(() => shoeAdvice.id),
   mapsUrl: text("maps_url"),
   // Set by hand by Admins; everyone sees the Fields in this order.
   position: integer("position").notNull().default(0),

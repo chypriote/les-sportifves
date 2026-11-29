@@ -2,7 +2,7 @@ import { applyD1Migrations } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { drizzle } from "drizzle-orm/d1";
 import { beforeEach, describe, expect, it } from "vitest";
-import { fieldPhotos, fields } from "../app/db/schema";
+import { fieldPhotos, fields, shoeAdvice } from "../app/db/schema";
 import {
   addPhoto,
   deletePhoto,
@@ -28,8 +28,7 @@ const used: FieldInput = {
   sevenASide: false,
   descriptionFr: "Synthétique",
   descriptionEn: "",
-  shoeAdviceFr: "Crampons moulés",
-  shoeAdviceEn: "",
+  shoeAdviceId: "crampons",
   mapsUrl: "https://maps.app.goo.gl/abc",
 };
 const away: FieldInput = { ...used, name: "Chez l'adversaire", address: "2 avenue Foch", isUsed: false };
@@ -38,6 +37,8 @@ beforeEach(async () => {
   await applyD1Migrations(env.DB, env.TEST_MIGRATIONS);
   await db.delete(fieldPhotos);
   await db.delete(fields);
+  await db.delete(shoeAdvice);
+  await db.insert(shoeAdvice).values({ id: "crampons", nameFr: "Crampons moulés", textFr: "Pour le synthétique" });
 });
 
 async function make(input: FieldInput) {
@@ -66,19 +67,19 @@ describe("what a Field has", () => {
       sevenASide: true,
       descriptionFr: "Synthétique",
       descriptionEn: "Artificial turf",
-      shoeAdviceFr: "Crampons moulés",
+      shoeAdviceId: "crampons",
       mapsUrl: "https://maps.app.goo.gl/abc",
     });
   });
 
-  it("needs at least one Format, and French description and shoe advice", async () => {
+  it("needs at least one Format, a French description and a shoe advice", async () => {
     const res = await saveField(env.DB, "admin", null, {
       ...used,
       fiveASide: false,
       descriptionFr: " ",
-      shoeAdviceFr: "",
+      shoeAdviceId: "",
     });
-    expect(res).toEqual({ errors: { format: true, descriptionFr: true, shoeAdviceFr: true } });
+    expect(res).toEqual({ errors: { format: true, descriptionFr: true, shoeAdvice: true } });
     expect(await db.select().from(fields)).toHaveLength(0);
   });
 
@@ -102,7 +103,7 @@ describe("what a Field has", () => {
       isUsed: false,
       fiveASide: false,
       descriptionFr: null,
-      shoeAdviceFr: null,
+      shoeAdviceId: null,
       mapsUrl: null,
     });
   });
