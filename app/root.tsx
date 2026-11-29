@@ -5,7 +5,7 @@ import type { Route } from "./+types/root";
 import appCss from "./app.css?url";
 import { useLang } from "./i18n";
 import { listLinkedSections } from "./sections.server";
-import { currentView } from "./session.server";
+import { currentIdentity, currentView } from "./session.server";
 
 export const links: LinksFunction = () => [
   { rel: "icon", type: "image/png", href: "/logo.png" },
@@ -20,7 +20,7 @@ export const links: LinksFunction = () => [
 
 export async function loader({ request }: Route.LoaderArgs) {
   const sections = await listLinkedSections(env.DB, "header", env.HELLOASSO_ORGANIZATION);
-  return { headerLinks: sections.flatMap((s) => s.content.buttons), view: await currentView(request) };
+  return { headerLinks: sections.flatMap((s) => s.content.buttons), view: await currentView(request), identity: await currentIdentity(request) };
 }
 
 export function Layout({ children }: { children: React.ReactNode }) {

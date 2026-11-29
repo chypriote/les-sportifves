@@ -170,6 +170,18 @@ p {
   margin-left: 0;
 }
 
+.navbar .who {
+  display: flex;
+  flex-direction: column;
+  font-size: 13px;
+  line-height: 1.3;
+}
+
+.navbar .who span {
+  opacity: 0.85;
+  font-size: 12px;
+}
+
 /* Buttons */
 button,
 .button {
