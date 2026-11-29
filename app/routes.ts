@@ -48,6 +48,8 @@ export default [
       route(`${p}admin/teams/:id`, "routes/admin-team.tsx", { id: `admin-team${id}` }),
     ];
   }),
+  route("licences", "routes/captain-licences.tsx"),
+  route("en/licences", "routes/captain-licences.tsx", { id: "captain-licences-en" }),
   route("me", "routes/my-record.tsx"),
   route("en/me", "routes/my-record.tsx", { id: "my-record-en" }),
   route("admin/seasons", "routes/admin-seasons.tsx"),

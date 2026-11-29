@@ -167,3 +167,11 @@ export async function listOwnLicences(d1: D1Database, personId: string) {
     .orderBy(asc(licences.validUntil));
 }
 
+
+// For the paper Match Sheet: names as on the Licence and the number, no state, dates or contact data.
+export async function listLicenceNames(d1: D1Database) {
+  return drizzle(d1)
+    .select({ number: licences.number, firstName: licences.firstName, surname: licences.surname })
+    .from(licences)
+    .orderBy(asc(licences.surname), asc(licences.firstName));
+}
