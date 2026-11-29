@@ -26,6 +26,7 @@ export const en: Partial<Record<MessageKey, string>> = {
   "nav.captain5": "Captain 5",
   "nav.captain7": "Captain 7",
   "nav.free": "Free member",
+  "panel.space.me": "My space",
   "panel.group.me": "Me",
   "panel.group.club": "The club",
   "panel.group.also": "Also",

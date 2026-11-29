@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
-import { Link, NavLink, useRouteLoaderData } from "react-router";
+import { Link, NavLink, useLocation, useRouteLoaderData } from "react-router";
 import { localePath, prefixFor, useLang, useT } from "../i18n";
-import { ADMIN_GROUPS, MEMBER_GROUPS, panelPath, type LinkGroup } from "../panel";
+import { ADMIN_GROUPS, MEMBER_GROUPS, panelPath, spaceFor, type LinkGroup, type Space } from "../panel";
 import { pick } from "../sections";
 import type { loader as rootLoader } from "../root";
 import { LanguageSwitcher } from "./LanguageSwitcher";
@@ -22,6 +22,18 @@ export function Layout({ children, public: isPublic = false }: { children: React
     : [];
   const hasPanel = view === "adherent" || view === "admin";
   const [open, setOpen] = useState(false);
+  const space = spaceFor(useLocation().pathname);
+  const spaceLink = (target: Space, to: string) => (
+    <Link to={to} aria-current={space === target ? "page" : undefined} onClick={() => setOpen(false)}>
+      {t(`panel.space.${target}`)}
+    </Link>
+  );
+  const switcher = (
+    <div className="space-switch">
+      {spaceLink("me", prefixFor(lang) + "/me")}
+      {spaceLink("admin", prefixFor(lang) + "/admin/people")}
+    </div>
+  );
   const group = ({ title, links }: LinkGroup) => (
     <div key={title} className="admin-nav-group">
       <p>{t(title)}</p>
@@ -48,6 +60,7 @@ export function Layout({ children, public: isPublic = false }: { children: React
             ))}
           </nav>
         )}
+        {view === "admin" && !isPublic && <div className="navbar-switch">{switcher}</div>}
         <LanguageSwitcher />
         {identity && (
           <div className="who">
@@ -65,12 +78,13 @@ export function Layout({ children, public: isPublic = false }: { children: React
       </header>
       {hasPanel && !isPublic ? (
         <div className="admin">
+          <button type="button" className="menu-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>
+            {t("panel.menu")}
+          </button>
+          {open && <button type="button" className="drawer-backdrop" aria-label={t("panel.menu")} onClick={() => setOpen(false)} />}
           <nav className={open ? "admin-nav open" : "admin-nav"}>
-            <button type="button" className="menu-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>
-              {t("panel.menu")}
-            </button>
-            {MEMBER_GROUPS.map(group)}
-            {view === "admin" && ADMIN_GROUPS.map(group)}
+            {view === "admin" && <div className="drawer-switch">{switcher}</div>}
+            {(view === "admin" && space === "admin" ? ADMIN_GROUPS : MEMBER_GROUPS).map(group)}
           </nav>
           <main>{children}</main>
         </div>

@@ -16,6 +16,8 @@ export const fr = {
   "nav.captain5": "Capitaine 5",
   "nav.captain7": "Capitaine 7",
   "nav.free": "Adhérent libre",
+  "panel.space.me": "Mon espace",
+  "panel.space.admin": "Administration",
   "panel.group.me": "Moi",
   "panel.group.club": "Le club",
   "panel.group.also": "Aussi",
