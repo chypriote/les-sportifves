@@ -85,6 +85,31 @@ export const adminNotes = sqliteTable(
   (t) => [index("admin_notes_person").on(t.personId)],
 );
 
+// One row per licence number. personId is null while the row waits for an Admin to link it (or skipped = true).
+// The contact columns are information only and never reach the people table.
+export const licences = sqliteTable(
+  "licences",
+  {
+    number: text("number").primaryKey(),
+    personId: text("person_id").references(() => people.id),
+    skipped: integer("skipped", { mode: "boolean" }).notNull().default(false),
+    firstName: text("first_name").notNull(),
+    surname: text("surname").notNull(),
+    sex: text("sex"),
+    birthDate: text("birth_date"),
+    state: text("state").notNull(),
+    issuedOn: text("issued_on"),
+    validFrom: text("valid_from").notNull(),
+    validUntil: text("valid_until").notNull(),
+    email: text("email"),
+    phone: text("phone"),
+    address: text("address"),
+    postalCode: text("postal_code"),
+    city: text("city"),
+  },
+  (t) => [index("licences_person").on(t.personId)],
+);
+
 // An away Field has a name and an address only (isUsed = false); the other columns stay empty.
 // Description, shoe advice and captions: French is required, English is optional.
 export const fields = sqliteTable("fields", {

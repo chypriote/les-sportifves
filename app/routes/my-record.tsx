@@ -5,6 +5,7 @@ import { getOwnRecord } from "../adherents.server";
 import { listOwnChangeRequests, sendChangeRequest } from "../change-requests.server";
 import { Heading } from "../components/Heading";
 import { Layout } from "../components/Layout";
+import { listOwnLicences } from "../licences.server";
 import { useT } from "../i18n";
 import { formText } from "../people.server";
 import { requireAdherent, today } from "../session.server";
@@ -18,6 +19,7 @@ export async function loader({ request }: Route.LoaderArgs) {
     ...record,
     changeRequests: await listOwnChangeRequests(env.DB, personId),
     certificates: await listCertificates(env.DB, personId),
+    licences: await listOwnLicences(env.DB, personId),
   };
 }
 
@@ -28,7 +30,7 @@ export async function action({ request }: Route.ActionArgs) {
 
 export default function MyRecord() {
   const t = useT();
-  const { person, teamPreference, changeRequests, certificates } = useLoaderData<typeof loader>();
+  const { person, teamPreference, changeRequests, certificates, licences } = useLoaderData<typeof loader>();
   const result = useActionData<typeof action>();
   const rows: [string, string | null][] = [
     [t("person.firstName"), person.firstName],
@@ -62,6 +64,26 @@ export default function MyRecord() {
           </li>
         ))}
       </ul>
+      {licences.length > 0 && <h2>{t("licences.mine")}</h2>}
+      {licences.map((l) => (
+        <dl key={l.number}>
+          {(
+            [
+              [t("licences.number"), l.number],
+              [t("person.firstName"), l.firstName],
+              [t("person.surname"), l.surname],
+              [t("licences.state"), l.state],
+              [t("licences.validFrom"), l.validFrom],
+              [t("licences.validUntil"), l.validUntil],
+            ] as const
+          ).map(([label, value]) => (
+            <div key={label}>
+              <dt>{label}</dt>
+              <dd>{value}</dd>
+            </div>
+          ))}
+        </dl>
+      ))}
       <h2>{t("changeRequests.title")}</h2>
       {result?.error && <p role="alert">{t(`error.${result.error}`)}</p>}
       <Form method="post">
