@@ -5,7 +5,7 @@ export function SectionView({ section, lang }: { section: Section; lang: Lang })
   const { kind, content } = section;
   const title = pick(lang, content.title);
   const text = pick(lang, content.text);
-  const image = content.image && kind !== "text" && kind !== "buttons" ? `/files/${content.image}` : null;
+  const image = content.image && kind !== "text" && kind !== "buttons" ? `/section-images/${content.image}` : null;
   return (
     <section>
       {title && <h2>{title}</h2>}

@@ -155,7 +155,7 @@ describe("showing a Section", () => {
     const hero = renderToString(<SectionView section={section("hero")} lang="en" />);
     expect(hero).toContain("Title");
     expect(hero).toContain("Texte français");
-    expect(hero).toContain('src="/files/sections/abc"');
+    expect(hero).toContain('src="/section-images/sections/abc"');
     const text = renderToString(<SectionView section={section("text")} lang="fr" />);
     expect(text).toContain("Titre");
     expect(text).not.toContain("<img");

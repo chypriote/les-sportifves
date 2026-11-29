@@ -104,7 +104,7 @@ function SectionForm({ section, first, last, error }: { section: Section; first:
         )}
         {(kind === "hero" || kind === "text_image") && (
           <p>
-            {content.image && <img src={`/files/${content.image}`} alt="" width={120} />}
+            {content.image && <img src={`/section-images/${content.image}`} alt="" width={120} />}
             <label>
               {t("admin.image")}
               <br />
