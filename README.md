@@ -25,7 +25,9 @@ Photos go to R2 (binding `FILES`); `npm run dev` and the tests use a local copy,
 
 French is at `/`, English at `/en`. App texts are in `app/i18n/fr.ts` and `app/i18n/en.ts`; a missing English text shows the French one.
 
-Sign-in is by magic link. No email service is set up yet: in local development the email is printed in the `npm run dev` terminal.
+Sign-in is by magic link. No email service is set up yet: the email is printed in the server log. In local development, read it in the `npm run dev` terminal. On Cloudflare, read it in the Worker's logs (dashboard: Workers & Pages > les-sportifves > Logs, or `npx wrangler tail`).
+
+Deploy: every merge to `master` runs `.github/workflows/deploy.yml`. It creates the D1 database and the R2 bucket if missing, applies the migrations, makes the first Admin if there is none, deploys, and sets `BETTER_AUTH_SECRET` and the Turnstile test secret if missing. The app answers on `https://les-sportifves.<account subdomain>.workers.dev`. GitHub secrets needed: `CLOUDFLARE_API_TOKEN` (template "Edit Cloudflare Workers" plus D1 Edit and R2 Edit), `CLOUDFLARE_ACCOUNT_ID`, `ADMIN_EMAIL`. The free Workers plan is enough until the CPU limit (10 ms per request) or the sending of real emails needs more.
 
 Sections: an Admin edits the pages at `/admin/sections/public` and `/admin/sections/adherent`. Images go to the R2 binding `FILES` (simulated locally by `npm run dev`; create the bucket `les-sportifves-files` in Cloudflare before deploying).
 

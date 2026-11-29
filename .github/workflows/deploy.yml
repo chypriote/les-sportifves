@@ -1,0 +1,52 @@
+name: Deploy
+
+on:
+  push:
+    branches: [master]
+
+concurrency: deploy
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+
+      - name: Create the R2 bucket and the D1 database if missing
+        run: |
+          npx wrangler r2 bucket list | grep -q 'les-sportifves-files' || npx wrangler r2 bucket create les-sportifves-files
+          d1_id() { npx wrangler d1 list --json | jq -r '.[] | select(.name == "les-sportifves") | .uuid'; }
+          id=$(d1_id)
+          if [ -z "$id" ]; then
+            npx wrangler d1 create les-sportifves
+            id=$(d1_id)
+          fi
+          sed -i "s/00000000-0000-0000-0000-000000000000/$id/" wrangler.jsonc
+
+      - run: npm run build
+      - run: npx wrangler d1 migrations apply DB --remote
+
+      - name: Make the first Admin when there is none
+        env:
+          ADMIN_EMAIL: ${{ secrets.ADMIN_EMAIL }}
+        run: |
+          admins=$(npx wrangler d1 execute DB --remote --json --command "SELECT count(*) AS n FROM people WHERE is_admin = 1" | jq -r '.[0].results[0].n')
+          if [ "$admins" = "0" ]; then npm run db:seed -- --remote; fi
+
+      - run: npx wrangler deploy
+
+      - name: Set the Worker secrets that are missing
+        run: |
+          names=$(npx wrangler secret list --format json | jq -r '.[].name')
+          # Test keys for Turnstile (always pass) until the real pair exists.
+          set_missing() { echo "$names" | grep -qx "$1" || printf %s "$2" | npx wrangler secret put "$1"; }
+          set_missing BETTER_AUTH_SECRET "$(openssl rand -hex 32)"
+          set_missing TURNSTILE_SECRET_KEY "1x0000000000000000000000000000000AA"
