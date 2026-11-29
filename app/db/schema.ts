@@ -351,3 +351,46 @@ export const waitListEntries = sqliteTable(
   },
   (t) => [uniqueIndex("wait_list_entries_unique").on(t.tournamentId, t.personId)],
 );
+
+// One per Monday of a Season, made by the app. date is the Monday (YYYY-MM-DD).
+export const mondaySessions = sqliteTable(
+  "monday_sessions",
+  {
+    id: text("id").primaryKey(),
+    seasonId: text("season_id")
+      .notNull()
+      .references(() => seasons.id),
+    date: text("date").notNull(),
+    cancelled: integer("cancelled", { mode: "boolean" }).notNull().default(false),
+  },
+  (t) => [uniqueIndex("monday_sessions_season_date").on(t.seasonId, t.date)],
+);
+
+export const sessionLeads = sqliteTable(
+  "session_leads",
+  {
+    personId: text("person_id")
+      .notNull()
+      .references(() => people.id),
+    seasonId: text("season_id")
+      .notNull()
+      .references(() => seasons.id),
+  },
+  (t) => [uniqueIndex("session_leads_person_season").on(t.personId, t.seasonId)],
+);
+
+// createdAt is the time of registration (ISO, with milliseconds); the list shows the earliest first.
+export const mondayRegistrations = sqliteTable(
+  "monday_registrations",
+  {
+    id: text("id").primaryKey(),
+    sessionId: text("session_id")
+      .notNull()
+      .references(() => mondaySessions.id, { onDelete: "cascade" }),
+    personId: text("person_id")
+      .notNull()
+      .references(() => people.id),
+    createdAt: text("created_at").notNull(),
+  },
+  (t) => [uniqueIndex("monday_registrations_session_person").on(t.sessionId, t.personId)],
+);

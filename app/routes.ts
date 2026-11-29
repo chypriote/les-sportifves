@@ -71,5 +71,9 @@ export default [
   route("open-events", "routes/open-events.tsx"),
   route("en/open-events", "routes/open-events.tsx", { id: "open-events-en" }),
   route("calendar.ics", "routes/calendar-feed.tsx"),
+  route("sessions", "routes/sessions.tsx"),
+  route("en/sessions", "routes/sessions.tsx", { id: "sessions-en" }),
+  route("sessions/:id", "routes/session.tsx"),
+  route("en/sessions/:id", "routes/session.tsx", { id: "session-en" }),
   route("api/auth/*", "routes/auth-api.tsx"),
 ] satisfies RouteConfig;

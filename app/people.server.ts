@@ -1,6 +1,6 @@
 import { and, asc, eq, ne, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
-import { memberships, people, seasons } from "./db/schema";
+import { memberships, people, seasons, sessionLeads } from "./db/schema";
 import { GENDERS, type Gender } from "./people";
 
 
@@ -130,8 +130,11 @@ export async function getPersonPage(d1: D1Database, id: string) {
     .innerJoin(seasons, eq(seasons.id, memberships.seasonId))
     .where(eq(memberships.personId, id))
     .orderBy(asc(seasons.startDate));
+  const leadSeasons = new Set(
+    (await db.select({ seasonId: sessionLeads.seasonId }).from(sessionLeads).where(eq(sessionLeads.personId, id))).map((l) => l.seasonId),
+  );
   const allSeasons = await db.select({ id: seasons.id, name: seasons.name }).from(seasons).orderBy(asc(seasons.startDate));
-  return { person, memberships: rows, seasons: allSeasons };
+  return { person, memberships: rows.map((m) => ({ ...m, isSessionLead: leadSeasons.has(m.seasonId) })), seasons: allSeasons };
 }
 
 export function membershipFields(form: FormData) {
