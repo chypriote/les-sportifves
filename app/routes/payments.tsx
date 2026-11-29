@@ -22,7 +22,7 @@ export default function Payments() {
       <ul>
         {payments.map((p) => (
           <li key={p.id}>
-            {p.seasonName} - {euros(p.amountCents)} € - {p.paidAt}
+            {p.seasonName} {p.tournamentDate && `(${t("tournament.title")} ${p.tournamentDate})`} - {euros(p.amountCents)} € - {p.paidAt}
           </li>
         ))}
       </ul>

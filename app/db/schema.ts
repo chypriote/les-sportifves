@@ -143,7 +143,26 @@ export const fieldPhotos = sqliteTable(
   (t) => [index("field_photos_field").on(t.fieldId, t.kind, t.position)],
 );
 
-// A Membership Fee Payment imported from HelloAsso. personId stays null until the row matches one person or an Admin links it.
+// One per month of a Season. month ("YYYY-MM") stays where the app made it when an Admin moves the date, so it is not made twice.
+export const sundayTournaments = sqliteTable(
+  "sunday_tournaments",
+  {
+    id: text("id").primaryKey(),
+    seasonId: text("season_id")
+      .notNull()
+      .references(() => seasons.id),
+    month: text("month").notNull(),
+    date: text("date").notNull(),
+    fieldId: text("field_id").references(() => fields.id),
+    status: text("status", { enum: ["scheduled", "cancelled"] }).notNull().default("scheduled"),
+    registrationFormSlug: text("registration_form_slug"),
+    paymentFormSlug: text("payment_form_slug"),
+  },
+  (t) => [uniqueIndex("sunday_tournaments_season_month").on(t.seasonId, t.month)],
+);
+
+// A Payment imported from HelloAsso, for a Membership Fee or (tournamentId set) for a Sunday Tournament.
+// For a Membership Fee, personId stays null until the row matches one person or an Admin links it.
 export const payments = sqliteTable(
   "payments",
   {
@@ -159,6 +178,7 @@ export const payments = sqliteTable(
     payerFirstName: text("payer_first_name").notNull(),
     payerSurname: text("payer_surname").notNull(),
     teamPreference: text("team_preference"),
+    tournamentId: text("tournament_id").references(() => sundayTournaments.id),
   },
   (t) => [uniqueIndex("payments_helloasso_id").on(t.helloassoId), index("payments_person").on(t.personId)],
 );
@@ -253,4 +273,20 @@ export const changeRequests = sqliteTable(
     doneAt: text("done_at"),
   },
   (t) => [index("change_requests_person").on(t.personId)],
+);
+
+// A Tournament Guest is a person row with no Membership, so their history stays when they become an Adherent.
+export const tournamentParticipations = sqliteTable(
+  "tournament_participations",
+  {
+    id: text("id").primaryKey(),
+    tournamentId: text("tournament_id")
+      .notNull()
+      .references(() => sundayTournaments.id, { onDelete: "cascade" }),
+    personId: text("person_id")
+      .notNull()
+      .references(() => people.id),
+    paymentId: text("payment_id").references(() => payments.id, { onDelete: "set null" }),
+  },
+  (t) => [uniqueIndex("tournament_participations_unique").on(t.tournamentId, t.personId)],
 );

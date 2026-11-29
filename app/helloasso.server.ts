@@ -9,6 +9,7 @@ export type HelloAssoPayment = {
 // The import only needs this; tests give it a fake so no test reaches HelloAsso.
 export interface HelloAssoClient {
   listMembershipPayments(formSlug: string): Promise<HelloAssoPayment[]>;
+  listEventPayments(formSlug: string): Promise<HelloAssoPayment[]>;
 }
 
 type Credentials = { clientId: string; clientSecret: string; organizationSlug: string };
@@ -58,21 +59,24 @@ export function createHelloAssoClient(credentials: Credentials, fetchFn: typeof 
     return ((await res.json()) as { access_token: string }).access_token;
   }
 
+  async function listPayments(formType: "Membership" | "Event", formSlug: string) {
+    const bearer = await token();
+    const orders: Order[] = [];
+    // The end of the list is an empty page, not a missing token.
+    for (let pageIndex = 1; ; pageIndex++) {
+      const url = `${API}/v5/organizations/${credentials.organizationSlug}/forms/${formType}/${encodeURIComponent(formSlug)}/orders?withDetails=true&pageSize=100&pageIndex=${pageIndex}`;
+      const res = await fetchFn(url, { headers: { authorization: `Bearer ${bearer}` } });
+      if (!res.ok) throw new Error(`HelloAsso orders failed (${res.status})`);
+      const { data } = (await res.json()) as { data: Order[] };
+      if (!data.length) break;
+      orders.push(...data);
+    }
+    return paymentsFromOrders(orders);
+  }
+
   return {
-    async listMembershipPayments(formSlug) {
-      const bearer = await token();
-      const orders: Order[] = [];
-      // The end of the list is an empty page, not a missing token.
-      for (let pageIndex = 1; ; pageIndex++) {
-        const url = `${API}/v5/organizations/${credentials.organizationSlug}/forms/Membership/${encodeURIComponent(formSlug)}/orders?withDetails=true&pageSize=100&pageIndex=${pageIndex}`;
-        const res = await fetchFn(url, { headers: { authorization: `Bearer ${bearer}` } });
-        if (!res.ok) throw new Error(`HelloAsso orders failed (${res.status})`);
-        const { data } = (await res.json()) as { data: Order[] };
-        if (!data.length) break;
-        orders.push(...data);
-      }
-      return paymentsFromOrders(orders);
-    },
+    listMembershipPayments: (formSlug) => listPayments("Membership", formSlug),
+    listEventPayments: (formSlug) => listPayments("Event", formSlug),
   };
 }
 

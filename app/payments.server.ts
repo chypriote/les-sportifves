@@ -1,7 +1,7 @@
-import { and, asc, desc, eq, sql } from "drizzle-orm";
+import { and, asc, desc, eq, isNull, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import type { HelloAssoClient } from "./helloasso.server";
-import { memberships, payments, people, seasons } from "./db/schema";
+import { memberships, payments, people, seasons, sundayTournaments } from "./db/schema";
 import { addMembership, createPerson } from "./people.server";
 import { parseEuros, proRataCents } from "./payments";
 
@@ -21,11 +21,17 @@ export async function setFormSlug(d1: D1Database, seasonId: string, slug: string
   return {};
 }
 
-async function matchPerson(d1: D1Database, email: string): Promise<string | null> {
-  if (!email) return null;
+export async function peopleWithEmail(d1: D1Database, email: string): Promise<string[]> {
+  if (!email) return [];
   const rows = await drizzle(d1).select({ id: people.id, email: people.email, payerEmails: people.payerEmails }).from(people);
-  const found = rows.filter((p) => p.email?.toLowerCase() === email || p.payerEmails.some((e) => e.toLowerCase() === email));
-  return found.length === 1 ? found[0].id : null;
+  return rows
+    .filter((p) => p.email?.toLowerCase() === email || p.payerEmails.some((e) => e.toLowerCase() === email))
+    .map((p) => p.id);
+}
+
+async function matchPerson(d1: D1Database, email: string): Promise<string | null> {
+  const found = await peopleWithEmail(d1, email);
+  return found.length === 1 ? found[0] : null;
 }
 
 export async function importPayments(
@@ -151,9 +157,16 @@ export async function listSeasonsWithForms(d1: D1Database) {
 
 export async function paymentsOfPerson(d1: D1Database, personId: string) {
   return drizzle(d1)
-    .select({ id: payments.id, seasonName: seasons.name, amountCents: payments.amountCents, paidAt: payments.paidAt })
+    .select({
+      id: payments.id,
+      seasonName: seasons.name,
+      amountCents: payments.amountCents,
+      paidAt: payments.paidAt,
+      tournamentDate: sundayTournaments.date,
+    })
     .from(payments)
     .innerJoin(seasons, eq(seasons.id, payments.seasonId))
+    .leftJoin(sundayTournaments, eq(sundayTournaments.id, payments.tournamentId))
     .where(and(eq(payments.personId, personId), eq(seasons.isCurrent, true)))
     .orderBy(desc(payments.paidAt));
 }
@@ -177,7 +190,7 @@ export async function proRataFor(d1: D1Database, personId: string) {
     const [sum] = await db
       .select({ total: sql<number | null>`sum(${payments.amountCents})` })
       .from(payments)
-      .where(and(eq(payments.personId, personId), eq(payments.seasonId, m.seasonId)));
+      .where(and(eq(payments.personId, personId), eq(payments.seasonId, m.seasonId), isNull(payments.tournamentId)));
     if (sum?.total == null) continue;
     out[m.seasonId] = proRataCents({ startDate: m.startDate, endDate: m.seasonEnd }, m.endDate, sum.total);
   }

@@ -1,0 +1,34 @@
+{
+  "data": [
+    {
+      "id": 2001,
+      "date": "2026-10-01T10:00:00+02:00",
+      "formSlug": "tournoi-oct-inscription",
+      "formType": "Event",
+      "amount": { "total": 800, "vat": 0, "discount": 0 },
+      "payer": { "firstName": "Ada", "lastName": "Lovelace", "email": "Ada@Example.org" },
+      "items": [{ "id": 1, "name": "Tournoi", "type": "Registration", "state": "Processed", "amount": 800 }],
+      "payments": [{ "id": 7001, "amount": 800, "date": "2026-10-01T10:00:30+02:00", "state": "Authorized" }]
+    },
+    {
+      "id": 2002,
+      "date": "2026-10-02T10:00:00+02:00",
+      "formSlug": "tournoi-oct-inscription",
+      "formType": "Event",
+      "amount": { "total": 800, "vat": 0, "discount": 0 },
+      "payer": { "firstName": "Katherine", "lastName": "Johnson", "email": "katherine@example.org" },
+      "items": [{ "id": 2, "name": "Tournoi", "type": "Registration", "state": "Processed", "amount": 800 }],
+      "payments": [{ "id": 7002, "amount": 800, "date": "2026-10-02T10:00:30+02:00", "state": "Authorized" }]
+    },
+    {
+      "id": 2003,
+      "date": "2026-10-03T10:00:00+02:00",
+      "formSlug": "tournoi-oct-inscription",
+      "formType": "Event",
+      "amount": { "total": 0, "vat": 0, "discount": 0 },
+      "payer": { "firstName": "Free", "lastName": "Man", "email": "free@example.org" },
+      "items": [{ "id": 3, "name": "Liste d'attente", "type": "Registration", "state": "Processed", "amount": 0 }],
+      "payments": []
+    }
+  ]
+}
