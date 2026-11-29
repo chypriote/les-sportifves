@@ -321,3 +321,10 @@ Admins also see every Adherent page. `/sessions` shows them the default Invitati
   - Under the Teams, full width: the pool of people with no Team in that format. A table with the drag grip, the name with the ♀ ♂ mark, level, Régularité, request and the Team of last Season. Phone: one column, the level and badges under the name, the pool as cards.
   - People move by drag and drop, between Teams and from the pool (as #154).
   - Régularité: a percent pill (green from 75 %, yellow from 40 %, grey below; "–" for a new person). Its tooltip reads "Régularité : n séances sur m la saison dernière". The spec has no Régularité: issue to follow.
+
+- `/admin/sections/:page` Admin Section editor (#162). **Chosen by Nico: option A, list with the edit form under the row.** Mockup: https://claude.ai/artifact/WRJH2pVnbbQukh6j31eLDz
+  - Header: pitch banner with the title "Sections du site" and an "Ajouter une section" button (an icon on phone). Two tabs: "Page publique" (`home`) and "Page adhérent.e" (`adherent`).
+  - One row per Section, in page order: a grip to drag it (the order of the page), the type as a pill (Héros, Texte, Texte avec image, Liste de blocs, Citations de presse, FAQ, Vidéo, Boutons, Formulaire de contact), the title, an "EN" pill (green when the English text is filled, grey when not, with a tooltip saying the site then shows the French) and a pencil.
+  - The pencil opens the form under the row, with the tabs "Français" and "English" (facultatif). The fields depend on the type. A hero has: titre, texte, libellé du bouton, lien du bouton, image. The link of a button can be "Formulaire d'adhésion de la saison" (it follows the Season, #160) or another link. Buttons on one line: "Enregistrer", "Annuler" and a red "Retirer" that asks for a confirmation.
+  - "Ajouter une section" opens a choice of the 9 types, then the form.
+  - French is required, English is optional (spec part 14). The starting content is the old Strikingly site (`research/8-strikingly.md`).
