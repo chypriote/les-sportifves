@@ -154,7 +154,8 @@ The 7-a-side Teams play Opponents in the FSGT Tournament.
 
 - Admins type the Fixtures by hand from the FSGT website. There is no import. Fixtures belong to a Season.
 - A Fixture has: date, kick-off time, the association's Team, the Opponent, home or away, Field, status (scheduled, postponed or cancelled) and, once played, a score.
-- Opponents: the Admin picks one from the list or adds one while entering a Fixture. Admins can rename, merge and delete Opponents. A merge moves the Fixtures to the Opponent that is kept. An Opponent page lists every Fixture against it, across Seasons; Adherents see it.
+- Opponents: the Admin picks one from the list or adds one while entering a Fixture. Admins can rename, archive and delete Opponents. An Opponent page lists every Fixture against it, across Seasons; Adherents see it.
+- Archive: an Admin archives an Opponent that is no longer played, and can unarchive it. An archived Opponent is hidden from the Opponent lists and from the Fixture form's picker, and shown in the Admin list only on request. Its Fixtures stay where they are, with the Opponent name linking to its page. Its page still opens by link, with an "Archived" mark, for the same audiences; Admins see an Unarchive button there. To enter a Fixture against an archived Opponent, an Admin unarchives it first. Delete is allowed only when the Opponent has no Fixture. There is no merge and no bulk move of Fixtures.
 - An away Field has a name and an address only.
 - Admins type the score after the game. Captains do not edit Fixtures.
 - Changes: an Admin edits the Fixture in place. A cancelled Fixture stays in the list with a "cancelled" mark. A postponed Fixture stays with a "postponed" mark and a note. When FSGT sets the new date, the Admin sets it on the same Fixture and puts the status back to scheduled. The app sends no email about changes.
