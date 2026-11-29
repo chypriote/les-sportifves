@@ -328,3 +328,12 @@ Admins also see every Adherent page. `/sessions` shows them the default Invitati
   - The pencil opens the form under the row, with the tabs "Français" and "English" (facultatif). The fields depend on the type. A hero has: titre, texte, libellé du bouton, lien du bouton, image. The link of a button can be "Formulaire d'adhésion de la saison" (it follows the Season, #160) or another link. Buttons on one line: "Enregistrer", "Annuler" and a red "Retirer" that asks for a confirmation.
   - "Ajouter une section" opens a choice of the 9 types, then the form.
   - French is required, English is optional (spec part 14). The starting content is the old Strikingly site (`research/8-strikingly.md`).
+
+- `/fields/new` and `/fields/:id/edit` Create and edit a Field (#163). **Chosen by Nico: option B, Infos card and accordions.** Mockup: https://claude.ai/artifact/61Di5owaaBmwskiAQng6U8
+  - One form for both routes, in "Mon espace" (Admins only). Link "‹ Terrains" on create, "‹ <Field name>" on edit. Header: pitch banner with "Nouveau terrain" or "Modifier le terrain".
+  - Same split as the Field page (#144). "Infos" is a plain card, open: "Type de terrain" (Terrain du club / Terrain extérieur), name, address, Google Maps link (pasted, with a link icon), formats (Foot à 5 and/or Foot à 7 toggles) and the description with the tabs "Français" and "English" (facultatif).
+  - "Chaussures", "Guide en photos" and "Photos" are accordions, folded by default; one opens at a time. Each header shows its state: the shoe advice name, "3 photos", "4 photos".
+  - Chaussures: a list to pick one shared shoe advice, with a preview card (picture, name, text) and a note that editing the record changes it on every Field. Records are managed in Administration (`/admin/shoe-advice*`, not designed yet).
+  - Guide en photos: one line per photo with a grip to drag the order, a thumbnail, a French caption, an optional English caption and a trash icon; a dashed "Ajouter une photo au guide" below. Photos: a grid of thumbnails with a trash icon, and a "+" tile.
+  - "Terrain extérieur" reduces the form to name and address and hides the other cards; such a Field is not listed on `/fields`.
+  - A missing name shows a red bar and a field error; typed values stay. Buttons "Enregistrer" and "Annuler" on one line. French is required, English optional (spec part 14).
