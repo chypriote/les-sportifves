@@ -120,3 +120,9 @@ Admins also see every Adherent page. `/sessions` shows them the default Invitati
   - Default view: a table with first name, first letter of surname, team, phone (last 4 digits). On phone, one card per person.
   - One line of tools: search, an "Équipe" filter, and two icons (list, group of people). The group icon switches to one card per team with its players. The list icon goes back. On phone the tools stay on one line.
   - Captains see the full phone number of their own team and of the other 5-a-side Captains.
+
+- `/teams` Teams list (#134). **Chosen by Nico: option A, cards by format.** Mockup: https://claude.ai/artifact/ED1LBtb1T8gyuC9nm9YucE
+  - Cards under "Foot à 5" then "Foot à 7". Each card: team name, captain (yellow "C" armband), player count (ball icon). No slot.
+  - Every Team has colours. A foot à 5 Team has one colour. A foot à 7 Team has a home and an away kit, each with one to three colours. The card shows a jersey (home, plus a smaller away jersey for foot à 7) and a top bar in the home colours.
+  - Header: a green pitch banner with field lines. Same football touches as the 403 and 404 pages.
+  - The app has no field for Team colours yet; building this page needs one.
