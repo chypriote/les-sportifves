@@ -85,5 +85,9 @@ Admins also see every Adherent page. `/sessions` shows them the default Invitati
   - Main bar, sticky with a light shadow: logo and name on the left; on the right the button "Je veux m'inscrire !" (green) and the secondary button "Espace Adhérent.e.s" to its right. No "Le blog" link and no "Se connecter" button.
   - Phone: strip stays, bar keeps logo and a menu button; the menu holds the two buttons stacked.
   - Footer, centred: logo; Contact, Se connecter, Linktree, Facebook, Instagram; FR | EN; copyright.
-- Signed-in navbar and panel sidebar (Adherent links, Admin links).
+- Signed-in navbar and panel sidebar (Adherent links, Admin links). **Chosen by Nico (#126): option C, two spaces.** Mockup: https://claude.ai/artifact/CVJJnLnDF6dmkKcb57qFWD
+  - Navbar: the public strip (Linktree, Facebook, Instagram, FR | EN) and sticky main bar from #125, in dark navy. The bar has the logo and name on the left, the user's name and "Se déconnecter" on the right. No public buttons.
+  - Admins get a "Mon espace" / "Administration" switch in the bar. Other people see no switch. The sidebar shows one space at a time. On phone it is a drawer behind a menu button, with the switch on top.
+  - Mon espace, in this order: Moi (Ma fiche, Mes paiements, and Licences for 7-a-side Captains); Le club (Championnat, Terrains, Adhérent.e.s, Espace adhérent); Aussi (Équipes, Séances du lundi, Tournois du dimanche, Événements ouverts).
+  - Administration, in this order: Membres (Personnes, Paiements, Demandes de modification, Certificats manquants); Événements (Tournois du dimanche, Événements ouverts); Saison (Équipes, Championnat, Adversaires, Licences FSGT, Saisons et HelloAsso); Site (Sections du site).
 - Empty, error (403, 404) and sign-in-required states.
