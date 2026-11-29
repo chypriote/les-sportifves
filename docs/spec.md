@@ -230,7 +230,7 @@ Detail: [What do the public pages contain?](https://github.com/chypriote/les-spo
 ## 12. Fields
 
 - A Field the association uses has: name, address, one or both Formats, description, shoe advice, Google Maps link, a photo guide (ordered photos with captions) and photos of the Field. An away Field has a name and an address only.
-- Admins edit all of it. Admins also set the order of the Fields by hand; every Adherent sees the Fields in that order.
+- Admins edit all of it.
 - Adherents see the Field pages. Visitors see only the name and address of a Field, on a public event.
 
 Detail: [What do the public pages contain?](https://github.com/chypriote/les-sportifves/issues/14)
