@@ -234,6 +234,10 @@ main {
   text-decoration: none;
 }
 
+.admin-nav .menu-toggle {
+  display: none;
+}
+
 .admin-nav a[aria-current="page"] {
   background: var(--accent);
   color: var(--accent-ink);
@@ -411,15 +415,18 @@ input[type="radio"] {
   }
 
   .admin-nav {
-    grid-auto-flow: column;
-    overflow-x: auto;
     padding: 8px 12px;
     border-right: 0;
     border-bottom: 1px solid var(--nav-line);
   }
 
-  .admin-nav a {
-    white-space: nowrap;
+  .admin-nav .menu-toggle {
+    display: inline-flex;
+    justify-self: start;
+  }
+
+  .admin-nav:not(.open) a {
+    display: none;
   }
 
   h2,
