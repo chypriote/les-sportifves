@@ -5,6 +5,16 @@ export default [
   route("en", "routes/home.tsx", { id: "home-en" }),
   route("sign-in", "routes/sign-in.tsx"),
   route("en/sign-in", "routes/sign-in.tsx", { id: "sign-in-en" }),
+  ...["", "en/"].flatMap((p) => {
+    const id = p ? "-en" : "";
+    return [
+      route(`${p}fields`, "routes/fields.tsx", { id: `fields${id}` }),
+      route(`${p}fields/new`, "routes/field-edit.tsx", { id: `field-new${id}` }),
+      route(`${p}fields/:id`, "routes/field.tsx", { id: `field${id}` }),
+      route(`${p}fields/:id/edit`, "routes/field-edit.tsx", { id: `field-edit${id}` }),
+    ];
+  }),
+  route("files/:id", "routes/photo.tsx"),
   route("sign-out", "routes/sign-out.tsx"),
   route("admin/people", "routes/admin-people.tsx"),
   route("en/admin/people", "routes/admin-people.tsx", { id: "admin-people-en" }),

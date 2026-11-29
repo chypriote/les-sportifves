@@ -1,0 +1,231 @@
+import { applyD1Migrations } from "cloudflare:test";
+import { env } from "cloudflare:workers";
+import { drizzle } from "drizzle-orm/d1";
+import { beforeEach, describe, expect, it } from "vitest";
+import { fieldPhotos, fields } from "../app/db/schema";
+import {
+  addPhoto,
+  deletePhoto,
+  getField,
+  listFields,
+  movePhoto,
+  readPhoto,
+  saveField,
+  updateCaption,
+  type FieldInput,
+} from "../app/fields.server";
+import { localized } from "../app/i18n";
+import type { View } from "../app/views.server";
+
+const db = drizzle(env.DB);
+
+const used: FieldInput = {
+  name: "Stade Nord",
+  address: "1 rue du Stade, Paris",
+  isUsed: true,
+  fiveASide: true,
+  sevenASide: false,
+  descriptionFr: "Synthétique",
+  descriptionEn: "",
+  shoeAdviceFr: "Crampons moulés",
+  shoeAdviceEn: "",
+  mapsUrl: "https://maps.app.goo.gl/abc",
+};
+const away: FieldInput = { ...used, name: "Chez l'adversaire", address: "2 avenue Foch", isUsed: false };
+
+beforeEach(async () => {
+  await applyD1Migrations(env.DB, env.TEST_MIGRATIONS);
+  await db.delete(fieldPhotos);
+  await db.delete(fields);
+});
+
+async function make(input: FieldInput) {
+  const res = await saveField(env.DB, "admin", null, input);
+  if (!("id" in res)) throw new Error("not saved");
+  return res.id;
+}
+
+const image = (name = "a.png", type = "image/png") => new File([new Uint8Array([1, 2, 3])], name, { type });
+const photo = (kind: "guide" | "field" = "guide", captionFr = "Entrée") => ({
+  kind,
+  file: image(),
+  captionFr,
+  captionEn: "",
+});
+
+describe("what a Field has", () => {
+  it("keeps every detail of a Field the association uses", async () => {
+    const id = await make({ ...used, fiveASide: true, sevenASide: true, descriptionEn: "Artificial turf" });
+    const { field } = await getField(env.DB, "admin", id);
+    expect(field).toMatchObject({
+      name: "Stade Nord",
+      address: "1 rue du Stade, Paris",
+      isUsed: true,
+      fiveASide: true,
+      sevenASide: true,
+      descriptionFr: "Synthétique",
+      descriptionEn: "Artificial turf",
+      shoeAdviceFr: "Crampons moulés",
+      mapsUrl: "https://maps.app.goo.gl/abc",
+    });
+  });
+
+  it("needs at least one Format, and French description and shoe advice", async () => {
+    const res = await saveField(env.DB, "admin", null, {
+      ...used,
+      fiveASide: false,
+      descriptionFr: " ",
+      shoeAdviceFr: "",
+    });
+    expect(res).toEqual({ errors: { format: true, descriptionFr: true, shoeAdviceFr: true } });
+    expect(await db.select().from(fields)).toHaveLength(0);
+  });
+
+  it("accepts a Field with no English text", async () => {
+    const id = await make(used);
+    expect((await getField(env.DB, "admin", id)).field.descriptionEn).toBeNull();
+  });
+
+  it("refuses a Google Maps link that is not https", async () => {
+    const res = await saveField(env.DB, "admin", null, { ...used, mapsUrl: "javascript:alert(1)" });
+    expect(res).toEqual({ errors: { mapsUrl: true } });
+  });
+
+  it("needs a name and an address, and nothing else, for an away Field", async () => {
+    expect(await saveField(env.DB, "admin", null, { ...away, name: "", address: "" })).toEqual({
+      errors: { name: true, address: true },
+    });
+    const id = await make({ ...away, descriptionFr: "ignored", fiveASide: true, mapsUrl: "https://x.test" });
+    const { field } = await getField(env.DB, "admin", id);
+    expect(field).toMatchObject({
+      isUsed: false,
+      fiveASide: false,
+      descriptionFr: null,
+      shoeAdviceFr: null,
+      mapsUrl: null,
+    });
+  });
+
+  it("edits an existing Field", async () => {
+    const id = await make(used);
+    await saveField(env.DB, "admin", id, { ...used, name: "Stade Sud" });
+    expect((await getField(env.DB, "admin", id)).field.name).toBe("Stade Sud");
+    await expect(saveField(env.DB, "admin", "nope", used)).rejects.toMatchObject({ status: 404 });
+  });
+});
+
+describe("English falls back to French", () => {
+  it("shows the French text when the English one is missing", () => {
+    expect(localized("en", "Synthétique", null)).toBe("Synthétique");
+    expect(localized("en", "Synthétique", "  ")).toBe("Synthétique");
+    expect(localized("en", "Synthétique", "Turf")).toBe("Turf");
+    expect(localized("fr", "Synthétique", "Turf")).toBe("Synthétique");
+  });
+});
+
+describe("photos", () => {
+  it("keeps the photo guide in order, with captions, apart from the photos of the Field", async () => {
+    const id = await make(used);
+    await addPhoto(env.DB, env.FILES, "admin", id, photo("guide", "Entrée"));
+    await addPhoto(env.DB, env.FILES, "admin", id, photo("guide", "Vestiaires"));
+    await addPhoto(env.DB, env.FILES, "admin", id, photo("field", "Terrain"));
+    const { guide, photos } = await getField(env.DB, "adherent", id);
+    expect(guide.map((p) => p.captionFr)).toEqual(["Entrée", "Vestiaires"]);
+    expect(photos.map((p) => p.captionFr)).toEqual(["Terrain"]);
+  });
+
+  it("reorders the guide and keeps the order after a delete", async () => {
+    const id = await make(used);
+    for (const c of ["A", "B", "C"]) await addPhoto(env.DB, env.FILES, "admin", id, photo("guide", c));
+    const ids = (await getField(env.DB, "admin", id)).guide.map((p) => p.id);
+    await movePhoto(env.DB, "admin", ids[2], "up");
+    await movePhoto(env.DB, "admin", ids[0], "down");
+    await movePhoto(env.DB, "admin", ids[0], "down");
+    expect((await getField(env.DB, "admin", id)).guide.map((p) => p.captionFr)).toEqual(["C", "B", "A"]);
+    await deletePhoto(env.DB, env.FILES, "admin", ids[1]);
+    expect((await getField(env.DB, "admin", id)).guide.map((p) => p.captionFr)).toEqual(["C", "A"]);
+  });
+
+  it("stores the file in R2 and removes it on delete", async () => {
+    const id = await make(used);
+    const { id: photoId } = (await addPhoto(env.DB, env.FILES, "admin", id, photo())) as { id: string };
+    const object = await readPhoto(env.DB, env.FILES, "adherent", photoId);
+    expect(object.httpMetadata?.contentType).toBe("image/png");
+    expect(new Uint8Array(await object.arrayBuffer())).toEqual(new Uint8Array([1, 2, 3]));
+    await deletePhoto(env.DB, env.FILES, "admin", photoId);
+    expect(await env.FILES.list({ prefix: `fields/${id}/` })).toMatchObject({ objects: [] });
+    await expect(readPhoto(env.DB, env.FILES, "adherent", photoId)).rejects.toMatchObject({ status: 404 });
+  });
+
+  it("needs a French caption, and takes images only", async () => {
+    const id = await make(used);
+    expect(await addPhoto(env.DB, env.FILES, "admin", id, photo("guide", " "))).toEqual({ error: "caption" });
+    expect(await addPhoto(env.DB, env.FILES, "admin", id, { ...photo(), file: image("a.pdf", "application/pdf") })).toEqual({
+      error: "file",
+    });
+    expect((await getField(env.DB, "admin", id)).guide).toHaveLength(0);
+  });
+
+  it("edits captions, French required and English optional", async () => {
+    const id = await make(used);
+    const { id: photoId } = (await addPhoto(env.DB, env.FILES, "admin", id, photo())) as { id: string };
+    expect(await updateCaption(env.DB, "admin", photoId, "", "x")).toEqual({ error: "caption" });
+    await updateCaption(env.DB, "admin", photoId, "Porte", "");
+    const [p] = (await getField(env.DB, "admin", id)).guide;
+    expect(p).toMatchObject({ captionFr: "Porte", captionEn: null });
+  });
+});
+
+describe("access rules", () => {
+  const readers: View[] = ["adherent", "admin"];
+  const outsiders: (View | null)[] = ["visitor", null];
+
+  it("lets Adherents and Admins see the Field pages", async () => {
+    const id = await make(used);
+    for (const view of readers) {
+      expect(await listFields(env.DB, view)).toHaveLength(1);
+      expect((await getField(env.DB, view, id)).field.name).toBe("Stade Nord");
+    }
+  });
+
+  it("keeps Field pages from Visitors and signed-out people", async () => {
+    const id = await make(used);
+    const { id: photoId } = (await addPhoto(env.DB, env.FILES, "admin", id, photo())) as { id: string };
+    for (const view of outsiders) {
+      await expect(listFields(env.DB, view)).rejects.toMatchObject({ status: 403 });
+      await expect(getField(env.DB, view, id)).rejects.toMatchObject({ status: 403 });
+      await expect(readPhoto(env.DB, env.FILES, view, photoId)).rejects.toMatchObject({ status: 403 });
+    }
+  });
+
+  it("lets only Admins create, edit and manage photos", async () => {
+    const id = await make(used);
+    const { id: photoId } = (await addPhoto(env.DB, env.FILES, "admin", id, photo())) as { id: string };
+    for (const view of [...outsiders, "adherent" as const]) {
+      const forbidden = { status: 403 };
+      await expect(saveField(env.DB, view, null, used)).rejects.toMatchObject(forbidden);
+      await expect(saveField(env.DB, view, id, { ...used, name: "Hacked" })).rejects.toMatchObject(forbidden);
+      await expect(addPhoto(env.DB, env.FILES, view, id, photo())).rejects.toMatchObject(forbidden);
+      await expect(updateCaption(env.DB, view, photoId, "x", "")).rejects.toMatchObject(forbidden);
+      await expect(movePhoto(env.DB, view, photoId, "up")).rejects.toMatchObject(forbidden);
+      await expect(deletePhoto(env.DB, env.FILES, view, photoId)).rejects.toMatchObject(forbidden);
+    }
+    const { field, guide } = await getField(env.DB, "admin", id);
+    expect(field.name).toBe("Stade Nord");
+    expect(guide).toHaveLength(1);
+    expect(await db.select().from(fields)).toHaveLength(1);
+  });
+
+  it("gives Adherents no page for an away Field, and lists it for Admins only", async () => {
+    const id = await make(away);
+    expect(await listFields(env.DB, "adherent")).toHaveLength(0);
+    expect(await listFields(env.DB, "admin")).toHaveLength(1);
+    await expect(getField(env.DB, "adherent", id)).rejects.toMatchObject({ status: 404 });
+    expect((await getField(env.DB, "admin", id)).field.isUsed).toBe(false);
+  });
+
+  it("takes no photo on an away Field", async () => {
+    const id = await make(away);
+    await expect(addPhoto(env.DB, env.FILES, "admin", id, photo())).rejects.toMatchObject({ status: 404 });
+  });
+});

@@ -1,7 +1,7 @@
 import { Form, Link, useLoaderData } from "react-router";
 import { Heading } from "../components/Heading";
 import { Layout } from "../components/Layout";
-import { useLang, useT } from "../i18n";
+import { prefixFor, useLang, useT } from "../i18n";
 import { currentView } from "../session.server";
 import type { Route } from "./+types/home";
 
@@ -25,6 +25,7 @@ export default function Home() {
               <Link to={lang === "en" ? "/en/admin/people" : "/admin/people"}>{t("admin.people.title")}</Link>
             </p>
           )}
+          {view !== "visitor" && <Link to={`${prefixFor(lang)}/fields`}>{t("fields.link")}</Link>}
           <Form method="post" action="/sign-out">
             <button type="submit">{t("signOut")}</button>
           </Form>
