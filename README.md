@@ -3,3 +3,20 @@
 The association app. It is being rebuilt from scratch.
 
 `legacy/` holds the old Google Sheets draft. It is kept for reference only.
+
+## Commands
+
+Node 22 or later. No Cloudflare account is needed.
+
+```sh
+npm ci              # install
+npm run dev         # apply migrations to the local D1 database, start the app (http://localhost:5173)
+npm test            # tests (Vitest, in the Workers runtime)
+npm run typecheck   # generate types, then tsc
+npm run lint        # ESLint
+npm run build       # production build
+```
+
+Database: the schema is `app/db/schema.ts`. After changing it, run `npm run db:generate` to write a new SQL file in `migrations/`; `npm run dev` applies it to the local database.
+
+French is at `/`, English at `/en`. App texts are in `app/i18n/fr.ts` and `app/i18n/en.ts`; a missing English text shows the French one.

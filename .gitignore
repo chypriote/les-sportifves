@@ -1,4 +1,8 @@
 node_modules
 dist
+build
 .env
 .env.local
+.react-router
+.wrangler
+worker-configuration.d.ts
