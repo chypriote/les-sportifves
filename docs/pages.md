@@ -186,3 +186,9 @@ Admins also see every Adherent page. `/sessions` shows them the default Invitati
   - Header: pitch banner with the title only. Admins see a "Nouveau terrain" button on the right.
   - One card per Field the association uses: photo, name, address, Foot à 5 and/or Foot à 7 pills, and a Google Maps link icon. Two columns on desktop, one on phone. A card opens the Field page (#144). Away Fields have no page and are not listed.
   - Order: set by hand by Admins. Each card shows a drag handle, for Admins only. Everyone sees the same order. Building it is tracked in #197; the spec changes when it is built.
+
+- `/fields/:id` One Field (#144). **Chosen by Nico: option B, Infos card and accordions.** Mockup: https://claude.ai/artifact/CsLXH2bH5Nd992nFSYHn92
+  - A link "‹ Terrains" above. Header: pitch banner with the Field name; Admins see "Modifier" on the right.
+  - "Infos" is a plain card, not an accordion: the address with a Google Maps icon button on its right (icon only), the Foot à 5 or Foot à 7 pills, the description, and the shoe advice.
+  - The shoe advice is a card with a picture, a name and a text. It is a shared record: many Fields use the same one (for example "Chaussures de salle", "Crampons moulés"). Building it is tracked in #199; the spec changes when it is built.
+  - "Guide en photos" and "Photos" are accordions, folded by default. Each shows only when the Field has a guide or photos; a Field with neither shows only "Infos".
