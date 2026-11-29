@@ -3,7 +3,7 @@ import { env } from "cloudflare:workers";
 import { Layout } from "../components/Layout";
 import { SectionView } from "../components/SectionView";
 import { prefixFor, useLang, useT } from "../i18n";
-import { publicSection } from "../sections";
+import { homeVariants, publicSection } from "../sections";
 import { listLinkedSections } from "../sections.server";
 import { currentView } from "../session.server";
 import type { Route } from "./+types/home";
@@ -16,13 +16,14 @@ export default function Home() {
   const t = useT();
   const lang = useLang();
   const { view, sections, turnstileSiteKey } = useLoaderData<typeof loader>();
+  const variants = homeVariants(sections);
   return (
     <Layout public>
       <h1 className="sr-only">{t("home.title")}</h1>
-      {sections.map((section) => (
-        <SectionView key={section.id} section={section} lang={lang} turnstileSiteKey={turnstileSiteKey} />
+      {sections.map((section, i) => (
+        <SectionView key={section.id} section={section} lang={lang} turnstileSiteKey={turnstileSiteKey} variant={variants[i]} />
       ))}
-      <p>
+      <p className="calendar-link">
         <a href="/calendar.ics">{t("calendar.link")}</a>
       </p>
       {view ? (
