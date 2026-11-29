@@ -228,3 +228,9 @@ Admins also see every Adherent page. `/sessions` shows them the default Invitati
   - Adhésions and Paiements: the current Season is open, past Seasons are folded, one card each (same as #142). An Adhésion shows the Team Preference, the end date and the Référent.e séance switch; the pro rata shows only when an end date is set. Paiements are read-only.
   - Documents: one line each for the photo, the Medical Certificate per Season and the Licence number, with buttons to replace the photo and add a certificate.
   - Notes d'Admin: author, date, text. Only the author sees the edit and delete icons on a note. A form adds a note.
+
+- `/admin/teams` Admin Teams list (#148). **Chosen by Nico: option C, one table per format.** Mockup: https://claude.ai/artifact/F91phA8oFPvisR2nYrmnqQ
+  - Same pattern as #146: pitch banner with the title "Équipes", "Nouvelle équipe" on the right, one tool line (search by name, archive icon that shows past Seasons; past Seasons are hidden by default), creation on its own page.
+  - Two tables under the titles "Foot à 5" then "Foot à 7", each title with its Team count. Columns: jersey and name, Captain (yellow "C" armband and name), player count (ball icon). Sorted by name. On phone, one card per Team under the same titles.
+  - A past-Season Team, when shown, carries the archive icon left of its name, with the tooltip "Saison passée".
+  - Create form: name, format (Foot à 5 / Foot à 7), Season, kit colours. Foot à 5 has one colour; foot à 7 has a home and an away kit of 1 to 3 colours each. A missing name shows a red-bar banner and a field error; typed values stay. The app has no field for Team colours yet (see #134).
