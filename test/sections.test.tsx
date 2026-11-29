@@ -98,6 +98,9 @@ describe("editing the four kinds", () => {
 
   it("requires French and never English", () => {
     expect(parseContent("hero", form({ titleEn: "Hi" }), none)).toEqual({ error: "titleFr" });
+    expect(parseContent("hero", form({ titleFr: "Salut", focusX: "20", focusY: "250" }), none)).toMatchObject({
+      content: { focus: { x: 20, y: 100 } },
+    });
     expect(parseContent("text", form({ titleFr: "T", textEn: "Only English" }), none)).toEqual({ error: "textFr" });
     expect(parseContent("text", form({ textFr: "Seulement" }), none)).toHaveProperty("content");
     expect(parseContent("buttons", form({ buttonLabelFr0: "", buttonLabelEn0: "Join", buttonUrl0: "/x" }), none)).toEqual({

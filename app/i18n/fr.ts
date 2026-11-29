@@ -189,6 +189,8 @@ export const fr = {
   "admin.button.url": "Lien",
   "admin.button.join": "Bouton « Adhérer » : mène au formulaire d'adhésion de la saison en cours (le lien ci-dessous est ignoré)",
   "admin.video": "Lien de la vidéo YouTube",
+  "admin.focus.x": "Cadrage de la photo : gauche – droite",
+  "admin.focus.y": "Cadrage de la photo : haut – bas",
   "admin.item.icon": "Icône (remplace l'image)",
   "admin.icon.none": "Aucune",
   "admin.icon.venus": "Symbole féminin, poing levé",
