@@ -248,7 +248,15 @@ Detail: [What do the public pages contain?](https://github.com/chypriote/les-spo
 
 ### Adherent Page (signed-in Adherents)
 
-- Version 1 is the old Adherent site, moved as it is: rules, insurance, volunteers, statutes. Its calendar links are removed. Its contact form is the one on the Public Page.
+- Version 1 is the old Adherent site, moved as it is: insurance, volunteers, statutes. Its calendar links are removed. Its contact form is the one on the Public Page.
+- The Règlement is not on this page. It lives on its own page, `/reglement`, so it can be shared by link; the Adherent Page links to it.
+
+### Règlement page (signed-in Adherents)
+
+- Three tabs: the association's rules, the foot à 5 rules, and the FSGT foot à 7 documents.
+- The association and foot à 5 tabs show rules in groups. Groups are lettered and rules numbered in order in each tab, and each number links to its rule, so people can cite "règle 8".
+- The foot à 7 tab lists the FSGT documents, each a PDF with an "Ouvrir le PDF" button.
+- Admins edit the rules as text, and add or remove foot à 7 documents.
 
 ### Sections
 

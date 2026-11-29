@@ -6,6 +6,14 @@ export default [
   route("adherent", "routes/adherent.tsx"),
   route("en/adherent", "routes/adherent.tsx", { id: "adherent-en" }),
   route("admin/sections/:page", "routes/admin-sections.tsx"),
+  ...["", "en/"].flatMap((p) => {
+    const id = p ? "-en" : "";
+    return [
+      route(`${p}reglement`, "routes/reglement.tsx", { id: `reglement${id}` }),
+      route(`${p}admin/reglement`, "routes/admin-reglement.tsx", { id: `admin-reglement${id}` }),
+    ];
+  }),
+  route("reglement/documents/:id", "routes/rule-document.tsx"),
   route("section-images/*", "routes/files.tsx"),
   route("contact", "routes/contact.tsx"),
   route("en/contact", "routes/contact.tsx", { id: "contact-en" }),
