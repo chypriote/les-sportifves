@@ -192,3 +192,9 @@ Admins also see every Adherent page. `/sessions` shows them the default Invitati
   - "Infos" is a plain card, not an accordion: the address with a Google Maps icon button on its right (icon only), the Foot à 5 or Foot à 7 pills, the description, and the shoe advice.
   - The shoe advice is a card with a picture, a name and a text. It is a shared record: many Fields use the same one (for example "Chaussures de salle", "Crampons moulés"). Building it is tracked in #199; the spec changes when it is built.
   - "Guide en photos" and "Photos" are accordions, folded by default. Each shows only when the Field has a guide or photos; a Field with neither shows only "Infos".
+
+- `/licences` Captain Licences (#145). **Chosen by Nico: option C, own Team first.** Mockup: https://claude.ai/artifact/8NzuJFQ38mG9cVqkwWAeGT
+  - For 7-a-side Captains, to fill the paper Match Sheet. The nav shows "Licences" under Moi. No validity mark (spec part 5).
+  - Header: pitch banner with the title only.
+  - First card: the Captain's own Team, titled with the Team name (for example "Les Rapides"). One line per player, sorted alphabetically by the name on the Licence: the name and the Licence number, each with its own copy icon.
+  - Second card, "Autres joueur.se.s" (a player lent from another Team): a search by name or number, an "Équipe" filter on the same line, and a table sorted alphabetically with name, Team and number; the name and the number each have a copy icon. On phone each row shows the Team in small text under the name.
