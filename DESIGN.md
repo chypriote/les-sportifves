@@ -277,7 +277,7 @@ Buttons are verbs ("Envoyer le lien de connexion"). Counts are an icon and a num
 3. `app.css` still has the old hero (centred, full height). The pitch banner is built only on `/adherents` and `/adherent`.
 4. The sidebar has no "Mon espace" / "Administration" switch, no Licences or calendar links, no role label (#126).
 5. No dark `danger`.
-6. Foot à 7 calendar page does not exist.
+6. Foot à 7 calendar page is designed (`docs/pages.md`, #262, #272) but not built.
 7. Team and opponent colours need a data field.
 
 ## Admin patterns (chosen)

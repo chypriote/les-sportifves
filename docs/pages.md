@@ -51,7 +51,7 @@ Every page the app has today, for the design pass. Source: `app/routes.ts`. Mock
 | `/teams` | List of Teams of the current Season. |
 | `/teams/:id` | One Team: players, Fixtures. Captains of that Team see more (phones). |
 | `/championnat` | Championnat Interne: Fixtures and results. |
-| `/calendrier-foot-7` | Foot à 7 calendar: the FSGT Fixtures of a Tournament, by Journée. Admins update it from the FSGT website (#262). |
+| `/calendrier-foot-7` | Foot à 7 calendar: the FSGT Fixtures of a Tournament, by Journée, and the ranking (#272). Admins update it from the FSGT website (#262). |
 | `/opponents/:id` | One FSGT opponent Team and its history. |
 | `/tournaments` | Sunday Tournaments: dates, Participations, Wait List. |
 | `/open-events` | Open Events (one-off events). |
@@ -163,6 +163,17 @@ Admins also see every Adherent page. `/sessions` shows them the default Invitati
   - On phone, each Fixture has its time and Field on one centred line, and the two Teams below it, balanced around "vs".
   - The page shows Fixtures, not results: the app keeps no score here (spec part 7). The iCal link and "Copier le lien" are on one line.
   - Header: green pitch banner, as on the Teams list.
+
+- `/calendrier-foot-7` Foot à 7 calendar, menu name "Calendrier foot à 7" (#262, #272). **Chosen by Nico: option A, one card per Journée.** Mockup: https://claude.ai/artifact/H9AERTcqDRXZVxWmMQppMe
+  - Header: pitch banner with the title only. One tool line: Tournament select, team filter ("Toutes les équipes", our 7-a-side Teams, then the others), "Mis à jour le" with a clock icon, right. On phone the select, the filter and the date are on three lines.
+  - One card per Journée, in date order, header "Journée n" and its usual date. The next Journée is green with a "Prochaine" pill; past ones have a grey title. The page opens on the next Journée. A "Repos" line lists the resting Teams (ours in bold).
+  - Each game: time with the Field under it (muted link, underline on hover); phone: time and Field on one centred line. Home Team right-aligned, away Team left-aligned, the score between as a green pill, "À venir" yellow, "Forfait" red with a note naming the forfeiting Team. The viewer's own Team is underlined. A game played on another day than its Journée shows its own date in a yellow pill before the time.
+  - A jersey shows next to every Team whose colours are known, ours or an Opponent's. The app has no colour field for Opponents yet (DESIGN.md gap 7).
+  - #262 shows only the games of our Teams. #272 adds the games between other clubs: in grey, without the green score pill, in the same cards.
+  - Ranking (#272): a foldable "Classement" card under the tool line, above the Journées. Folded, it shows "Classement", our best rank pill and the summary "Team · points · matches played"; a chevron on the right folds and unfolds it. Table: rank, Team with jersey, J, V, N, D, BP, BC, Diff, Pts; our Teams light green, the viewer's underlined. On phone only J, Diff and Pts remain. Default folded or open: not decided.
+  - Admins get a second tool line: "Mettre à jour" button (icon on phone), pencil (edit the Tournament), plus (add a Tournament), "Publié" switch. An unpublished Tournament shows the yellow bar "Brouillon : visible des Admins seulement". At the bottom a folded card "Correspondances FSGT" holds the relation table (FSGT name, type pill Équipe / Adversaire / Terrain, record, pencil).
+  - Update states: "Noms à relier" (unknown names only, a select each, "Importer" and "Annuler"); for a past season, "Quelles équipes sont les nôtres ?" with a checkbox per name; a green bar "Calendrier mis à jour."; a red bar when the fetch fails, with the old data and date kept; empty Tournament: "Pas encore de calendrier".
+  - Tournament form: FSGT group number, label, Season, switches "Saison passée" and "Publié", "Enregistrer" and "Annuler".
 
 - `/opponents/:id` One FSGT opponent Team (#137). **Chosen by Nico: option A, record and seasons.** Mockup: https://claude.ai/artifact/NApUvj9zjKf66dxWEBbKFw
   - Header: pitch banner with the opponent's home and away jerseys, its name and a short line. A link "‹ Équipes" above. On phone the name is the first line; the jerseys and the details are on the line below.
