@@ -431,13 +431,13 @@ section > .button {
 }
 
 .hero h2 {
-  font-size: clamp(56px, 11vw, 128px);
+  font-size: clamp(44px, 7vw, 68px);
   margin: 0 0 24px;
-  max-width: 18ch;
+  max-width: 28ch;
 }
 
 .hero p {
-  max-width: 52ch;
+  max-width: 60ch;
   font-size: 17px;
   margin: 0 0 32px;
 }
@@ -735,6 +735,254 @@ input[type="radio"] {
     margin-inline: var(--space-4);
   }
 }
+
+/* Homepage Sections (docs/pages.md, #128). */
+.public section iframe {
+  max-width: 800px;
+  margin-inline: auto;
+}
+
+/* Principles: title and intro on the left, one row per principle on the right. */
+.public .principles {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  gap: 0 48px;
+  text-align: left;
+}
+
+.public .principles > h2,
+.public .principles > p {
+  grid-column: 1;
+  margin-inline: 0;
+}
+
+.public .principles > ul {
+  grid-column: 2;
+  grid-row: 1 / span 3;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+}
+
+.public .principles li {
+  display: flex;
+  gap: 16px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.public .principles li:first-child {
+  padding-top: 0;
+}
+
+.public .principles li p {
+  margin: 0;
+  max-width: none;
+  font-size: 14px;
+}
+
+.public .principles li h3 {
+  margin-bottom: 4px;
+  font-size: 21px;
+}
+
+.public .principles .icon {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  margin: 0;
+}
+
+/* Sports: three cards side by side. */
+.public .sports ul {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  align-items: start;
+  text-align: left;
+}
+
+.public .sports li {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 22px;
+}
+
+.public .sports li p {
+  margin: 0;
+  max-width: none;
+  font-size: 14px;
+}
+
+.public .sports li h3 {
+  font-size: 26px;
+}
+
+/* Join: a full-width green band. */
+.public main > .join {
+  margin-inline: calc(50% - 50vw);
+  padding: 44px 24px;
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.public main > .join > h2 {
+  color: var(--accent-ink);
+  margin-bottom: 12px;
+}
+
+.public main > .join .button {
+  background: var(--accent-ink);
+  color: var(--ink);
+  margin: 12px 0 0;
+}
+
+/* Reduced fee: title, address and intro on the left, the cases on the right. */
+.public .discount {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  gap: 0 48px;
+  text-align: left;
+}
+
+.public .discount > h2,
+.public .discount-side {
+  grid-column: 1;
+}
+
+.public .discount > table {
+  display: table;
+  grid-column: 2;
+  grid-row: 1 / span 2;
+}
+
+.public .discount-side p {
+  margin: 16px 0 0;
+}
+
+.public .mail {
+  display: inline-block;
+  padding: 8px 14px;
+  background: var(--nav);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  text-decoration: none;
+}
+
+/* Events: one row per event, the photo alternating left and right. */
+.public .events ul {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 28px;
+  text-align: left;
+}
+
+.public .events li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 32px;
+  align-items: center;
+  padding: 0;
+}
+
+.public .events li.has-image {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.public .events li.has-image:nth-child(even) img {
+  order: 2;
+}
+
+.public .events li img {
+  width: 100%;
+  max-height: none;
+  aspect-ratio: 16 / 10;
+  margin: 0;
+  object-fit: cover;
+  border-radius: 8px;
+}
+
+.public .events li p {
+  margin: 0;
+  max-width: none;
+}
+
+/* Press: two columns of cards, the logo on the left. */
+.public .s-press ul {
+  gap: 16px;
+  text-align: left;
+}
+
+.public .s-press li {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 16px;
+}
+
+.public .s-press li a {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+}
+
+.public .s-press li img {
+  flex: none;
+  width: 52px;
+  height: 52px;
+  margin: 0;
+  object-fit: contain;
+}
+
+.public .s-press li p {
+  margin: 0;
+  max-width: none;
+  font-size: 15px;
+  text-align: left;
+}
+
+.public .s-press li h3 {
+  margin: 10px 0 0;
+  font: 600 11px var(--body);
+  letter-spacing: 0.08em;
+  color: var(--accent-text);
+}
+
+/* Contact: a centred card, the calendar link below it. */
+.public .s-contact_form form {
+  padding: var(--space-5);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.public .s-contact_form form input,
+.public .s-contact_form form textarea {
+  width: 100%;
+}
+
+.public .calendar-link {
+  text-align: center;
+}
+
+@media (max-width: 760px) {
+  .public .principles,
+  .public .discount {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+
+  .public .principles > ul,
+  .public .discount > table {
+    grid-column: 1;
+    grid-row: auto;
+  }
+
+  .public .sports ul,
+  .public .events li.has-image {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .public .events li.has-image:nth-child(even) img {
+    order: 0;
 
 /* Page header: green pitch with field lines (halfway line and centre circle). */
 .pitch-banner {

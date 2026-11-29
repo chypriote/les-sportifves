@@ -61,6 +61,33 @@ export function withJoinLinks(section: Section, url: string | null): Section {
   return { ...section, content: { ...section.content, buttons } };
 }
 
+// The look of a Section on the homepage, which the Section's kind alone does not tell: the three blocks Sections are, in order, the principles, the sports and the events.
+export type Variant = "principles" | "sports" | "events" | "join" | "discount";
+const BLOCKS_VARIANTS: Variant[] = ["principles", "sports", "events"];
+
+export function homeVariants(sections: Section[]): (Variant | undefined)[] {
+  let blocks = 0;
+  return sections.map((s) => {
+    if (s.kind === "blocks") return BLOCKS_VARIANTS[blocks++];
+    if (s.kind === "buttons") return "join";
+    if (s.kind === "text") return "discount";
+    return undefined;
+  });
+}
+
+// The "reduced fee" text: an intro, then one "N. case : proof" line per case.
+export function parseDiscount(text: string): { intro: string; email: string | null; rows: [string, string][] } {
+  const rows: [string, string][] = [];
+  const intro: string[] = [];
+  for (const line of text.split("\n")) {
+    const match = line.match(/^\d+\.\s*([^:]+?)\s*:\s*(.+)$/);
+    if (match) rows.push([match[1], match[2]]);
+    else if (line.trim()) intro.push(line.trim());
+  }
+  const joined = intro.join("\n");
+  return { intro: joined, email: joined.match(/[^@\s]+@[^@\s]+\.[^@\s]+/)?.[0] ?? null, rows };
+}
+
 export function isPage(value: unknown): value is Page {
   return PAGES.includes(value as Page);
 }
