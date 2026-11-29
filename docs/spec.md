@@ -233,8 +233,9 @@ Detail: [What do the public pages contain?](https://github.com/chypriote/les-spo
 
 ## 12. Fields
 
-- A Field the association uses has: name, address, one or both Formats, description, one shoe advice, Google Maps link, a photo guide (ordered photos with captions) and photos of the Field. An away Field has a name and an address only.
-- A shoe advice is a record shared by many Fields: a name, a text and a picture. An Admin creates and edits the records and picks one for each Field. Editing a record changes it on every Field that uses it. The Field page shows it as a card.
+- A Field the association uses has: name, address, one or both Formats, description, an optional shoe advice, Google Maps link, a photo guide (ordered photos with captions) and photos of the Field. An away Field has a name, an address and an optional shoe advice only. An away Field has no page; its shoe advice shows on the Fixture.
+- A shoe advice is a record shared by many Fields, away Fields included: a name, a text and a picture. Only the French name is required. An Admin creates, edits and deletes the records and picks one for each Field, or none. Editing a record changes it on every Field that uses it. The Field page shows it as a card; an Adherent sees the card and cannot edit it.
+- An Admin can delete a shoe advice that Fields use. The confirm step lists those Fields. After the delete, they have no shoe advice.
 - Admins edit all of it. Admins set the order of the Fields by hand; every Adherent sees the Fields in that order.
 - Adherents see the Field pages. Visitors see only the name and address of a Field, on a public event.
 

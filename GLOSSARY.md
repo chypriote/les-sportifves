@@ -113,11 +113,11 @@ One scheduled game: a date, a Field and the two teams that play. An FSGT Fixture
 _Avoid_: Match, game (alone)
 
 **Field**:
-Any place where the association plays, its own or not. A Field the association uses has one or both Formats; an away Field only has a name and an address.
+Any place where the association plays, its own or not. A Field the association uses has one or both Formats; an away Field only has a name, an address and an optional shoe advice.
 _Avoid_: Pitch, venue, stadium
 
 **Shoe advice**:
-A record with a name, a text and a picture that says which shoes to wear on a Field. Many Fields share one record.
+A record with a name, a text and a picture that says which shoes to wear on a Field, away or not. Many Fields share one record. A Field can have none.
 
 **Opponent**:
 An external team that an association 7-a-side Team plays in the FSGT Tournament. Admins pick one from the list or add one while entering a Fixture. Its page lists every Fixture against it, across Seasons. Admins can rename, archive and delete Opponents. An archived Opponent is hidden from lists and pickers but its page still opens by link and its Fixtures stay.
