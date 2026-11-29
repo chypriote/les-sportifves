@@ -47,7 +47,13 @@ export function SectionView({ section, lang, turnstileSiteKey }: { section: Sect
   return (
     <section className={kind === "hero" ? "hero" : undefined}>
       {title && <h2>{title}</h2>}
-      {image && <img src={image} alt={kind === "hero" ? "" : title} />}
+      {image && (
+        <img
+          src={image}
+          alt={kind === "hero" ? "" : title}
+          style={kind === "hero" && content.focus ? { objectPosition: `${content.focus.x}% ${content.focus.y}%` } : undefined}
+        />
+      )}
       {text && <p>{text}</p>}
       {video && (
         <iframe

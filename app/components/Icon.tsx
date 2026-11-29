@@ -31,7 +31,7 @@ const ICONS: Record<IconName, React.ReactNode> = {
       <path d="M6 70c0-17 9-26 22-26s22 9 22 26zM46 70c0-17 9-26 22-26s22 9 22 26z" fill="currentColor" />
       <path d="M26 82c0-18 10-30 22-30s22 12 22 30z" fill="currentColor" stroke="var(--bg)" strokeWidth="4" />
       <circle cx="72" cy="72" r="18" fill="var(--bg)" />
-      <circle cx="72" cy="72" r="14" fill="var(--accent)" />
+      <circle cx="72" cy="72" r="14" fill="currentColor" />
       <path d="m72 63 2.6 5.6 6.1.7-4.5 4.2 1.2 6-5.4-3-5.4 3 1.2-6-4.5-4.2 6.1-.7z" fill="var(--bg)" />
     </>
   ),
@@ -39,7 +39,7 @@ const ICONS: Record<IconName, React.ReactNode> = {
     <>
       <circle cx="58" cy="14" r="9" fill="currentColor" />
       <path d="M54 30 44 54M52 38 32 30M54 36l16 12M44 54 30 70l5 20M44 54l22 10 8 12" {...common} strokeWidth={11} />
-      <circle cx="82" cy="82" r="10" fill="var(--accent)" />
+      <circle cx="82" cy="82" r="10" fill="currentColor" />
     </>
   ),
 };

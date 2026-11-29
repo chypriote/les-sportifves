@@ -25,6 +25,8 @@ export type Content = {
   buttons: ButtonContent[];
   items?: Item[];
   video?: string;
+  // hero only: the point of the photo kept in view when it is cropped, in percent.
+  focus?: { x: number; y: number };
   // contact_form only: where the messages go.
   recipient?: string;
 };
@@ -112,6 +114,10 @@ export function parseContent(kind: Kind, form: FormData, previous: Content): Par
     content.title = loc("title");
     content.text = loc("text");
     if (!content.title.fr) return { error: "titleFr" };
+    if (form.has("focusX") && form.has("focusY")) {
+      const percent = (name: string) => Math.min(100, Math.max(0, Math.round(Number(str(name))) || 0));
+      content.focus = { x: percent("focusX"), y: percent("focusY") };
+    }
   } else if (kind === "text" || kind === "text_image") {
     content.title = loc("title");
     content.text = loc("text");

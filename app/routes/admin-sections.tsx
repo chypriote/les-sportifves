@@ -163,6 +163,24 @@ function SectionForm({ section, first, last, error }: { section: Section; first:
               )}
             </fieldset>
           ))}
+        {kind === "hero" && (
+          <>
+            <p>
+              <label>
+                {t("admin.focus.x")}
+                <br />
+                <input type="range" name="focusX" min={0} max={100} defaultValue={content.focus?.x ?? 50} />
+              </label>
+            </p>
+            <p>
+              <label>
+                {t("admin.focus.y")}
+                <br />
+                <input type="range" name="focusY" min={0} max={100} defaultValue={content.focus?.y ?? 40} />
+              </label>
+            </p>
+          </>
+        )}
         {(kind === "hero" || kind === "text_image") && (
           <p>
             {content.image && <img src={`/section-images/${content.image}`} alt="" width={120} />}
