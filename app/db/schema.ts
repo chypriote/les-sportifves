@@ -155,11 +155,24 @@ export const sundayTournaments = sqliteTable(
     date: text("date").notNull(),
     fieldId: text("field_id").references(() => fields.id),
     status: text("status", { enum: ["scheduled", "cancelled"] }).notNull().default("scheduled"),
+    startTime: text("start_time"),
     registrationFormSlug: text("registration_form_slug"),
     paymentFormSlug: text("payment_form_slug"),
   },
   (t) => [uniqueIndex("sunday_tournaments_season_month").on(t.seasonId, t.month)],
 );
+
+// startTime is HH:MM in Paris time.
+export const openEvents = sqliteTable("open_events", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  date: text("date").notNull(),
+  startTime: text("start_time").notNull(),
+  fieldId: text("field_id")
+    .notNull()
+    .references(() => fields.id),
+  registrationUrl: text("registration_url"),
+});
 
 // A Payment imported from HelloAsso, for a Membership Fee or (tournamentId set) for a Sunday Tournament.
 // For a Membership Fee, personId stays null until the row matches one person or an Admin links it.

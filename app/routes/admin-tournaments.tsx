@@ -21,6 +21,7 @@ export async function action({ request }: Route.ActionArgs) {
     date: formText(form, "date"),
     fieldId: formText(form, "fieldId") || null,
     status: formText(form, "status"),
+    startTime: formText(form, "startTime"),
     registrationFormSlug: formText(form, "registrationFormSlug"),
     paymentFormSlug: formText(form, "paymentFormSlug"),
   });
@@ -53,6 +54,9 @@ export default function AdminTournaments() {
                     </option>
                   ))}
                 </select>
+              </label>{" "}
+              <label>
+                {t("openEvent.time")} <input type="time" name="startTime" defaultValue={x.startTime ?? ""} />
               </label>{" "}
               <label>
                 {t("tournament.status")}{" "}
