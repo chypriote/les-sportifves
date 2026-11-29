@@ -46,6 +46,7 @@ Both from Google Fonts.
 - Titles: Barlow Condensed 900, uppercase. Fallback: `'Arial Narrow', sans-serif`.
 - Text, labels, buttons: Work Sans 400 to 700. Fallback: `system-ui, sans-serif`.
 - Sizes in the mockups: hero title 68px (53px on phone), section title 34px, card title 26px, body 14px, labels 11px uppercase with letter spacing.
+- Space under titles: section and page titles 24px, card titles 12px, hero title 22px before its text.
 
 ## Components
 
