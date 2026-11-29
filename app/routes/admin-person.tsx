@@ -15,6 +15,8 @@ import {
   updateMembership,
   updatePerson,
 } from "../people.server";
+import { euros } from "../payments";
+import { proRataFor } from "../payments.server";
 import { requireAdminPerson } from "../session.server";
 import type { Route } from "./+types/admin-person";
 
@@ -22,7 +24,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   const actor = await requireAdminPerson(request);
   const page = await getPersonPage(env.DB, params.id);
   if (!page) throw new Response("Not found", { status: 404 });
-  return { ...page, notes: await listNotes(env.DB, actor.id, params.id) };
+  return { ...page, notes: await listNotes(env.DB, actor.id, params.id), proRata: await proRataFor(env.DB, params.id) };
 }
 
 export async function action({ request, params }: Route.ActionArgs) {
@@ -57,7 +59,7 @@ export async function action({ request, params }: Route.ActionArgs) {
 export default function AdminPerson() {
   const t = useT();
   const prefix = useLang() === "en" ? "/en" : "";
-  const { person, memberships, seasons, notes } = useLoaderData<typeof loader>();
+  const { person, memberships, seasons, notes, proRata } = useLoaderData<typeof loader>();
   const result = useActionData<typeof action>();
   return (
     <Layout>
@@ -99,6 +101,11 @@ export default function AdminPerson() {
                 {t("membership.endDate")} <input type="date" name="endDate" defaultValue={m.endDate ?? ""} />
               </label>{" "}
               <button type="submit">{t("save")}</button>
+              {m.endDate && proRata[m.seasonId] !== undefined && (
+                <p>
+                  {t("payment.proRata")}: {euros(proRata[m.seasonId])} €
+                </p>
+              )}
             </Form>
           </li>
         ))}

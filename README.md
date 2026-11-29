@@ -28,3 +28,5 @@ French is at `/`, English at `/en`. App texts are in `app/i18n/fr.ts` and `app/i
 Sign-in is by magic link. No email service is set up yet: in local development the email is printed in the `npm run dev` terminal.
 
 Sections: an Admin edits the pages at `/admin/sections/public` and `/admin/sections/adherent`. Images go to the R2 binding `FILES` (simulated locally by `npm run dev`; create the bucket `les-sportifves-files` in Cloudflare before deploying).
+
+HelloAsso import: an Admin sets the membership form of a Season at `/admin/seasons` and runs the import there. It needs three secrets, `HELLOASSO_CLIENT_ID`, `HELLOASSO_CLIENT_SECRET` and `HELLOASSO_ORGANIZATION` (see `.dev.vars.example`; on Cloudflare, `wrangler secret put`). Tests use recorded answers and need no key.

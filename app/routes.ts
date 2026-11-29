@@ -28,5 +28,11 @@ export default [
   route("en/adherents", "routes/adherents.tsx", { id: "adherents-en" }),
   route("me", "routes/my-record.tsx"),
   route("en/me", "routes/my-record.tsx", { id: "my-record-en" }),
+  route("admin/seasons", "routes/admin-seasons.tsx"),
+  route("en/admin/seasons", "routes/admin-seasons.tsx", { id: "admin-seasons-en" }),
+  route("admin/payments", "routes/admin-payments.tsx"),
+  route("en/admin/payments", "routes/admin-payments.tsx", { id: "admin-payments-en" }),
+  route("payments", "routes/payments.tsx"),
+  route("en/payments", "routes/payments.tsx", { id: "payments-en" }),
   route("api/auth/*", "routes/auth-api.tsx"),
 ] satisfies RouteConfig;

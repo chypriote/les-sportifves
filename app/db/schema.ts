@@ -9,6 +9,7 @@ export const seasons = sqliteTable(
     startDate: text("start_date").notNull(),
     endDate: text("end_date").notNull(),
     isCurrent: integer("is_current", { mode: "boolean" }).notNull().default(false),
+    helloassoFormSlug: text("helloasso_form_slug"),
   },
   (t) => [uniqueIndex("seasons_one_current").on(t.isCurrent).where(sql`${t.isCurrent} = 1`)],
 );
@@ -96,6 +97,26 @@ export const fieldPhotos = sqliteTable(
     captionEn: text("caption_en"),
   },
   (t) => [index("field_photos_field").on(t.fieldId, t.kind, t.position)],
+);
+
+// A Membership Fee Payment imported from HelloAsso. personId stays null until the row matches one person or an Admin links it.
+export const payments = sqliteTable(
+  "payments",
+  {
+    id: text("id").primaryKey(),
+    helloassoId: text("helloasso_id").notNull(),
+    seasonId: text("season_id")
+      .notNull()
+      .references(() => seasons.id),
+    personId: text("person_id").references(() => people.id),
+    amountCents: integer("amount_cents").notNull(),
+    paidAt: text("paid_at").notNull(),
+    payerEmail: text("payer_email").notNull(),
+    payerFirstName: text("payer_first_name").notNull(),
+    payerSurname: text("payer_surname").notNull(),
+    teamPreference: text("team_preference"),
+  },
+  (t) => [uniqueIndex("payments_helloasso_id").on(t.helloassoId), index("payments_person").on(t.personId)],
 );
 
 // Tables below are the ones Better Auth needs.

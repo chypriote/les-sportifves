@@ -1,1 +1,6 @@
 BETTER_AUTH_SECRET=local-development-secret-change-me-0123456789
+# HelloAsso API key (Mon Compte > Intégration et API) and the association's slug in its HelloAsso URLs.
+# Never commit real values. Without them the import button shows an error.
+HELLOASSO_CLIENT_ID=
+HELLOASSO_CLIENT_SECRET=
+HELLOASSO_ORGANIZATION=

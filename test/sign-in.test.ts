@@ -164,7 +164,7 @@ describe("seed", () => {
     for (let i = 0; i < 2; i++) await env.DB.exec(seedSql("Boss@Example.org", new Date("2026-11-29")).replaceAll("\n", " "));
     const all = await db.select().from(seasons);
     expect(all).toEqual([
-      { id: "2026-27", name: "2026-27", startDate: "2026-09-01", endDate: "2027-06-30", isCurrent: true },
+      { id: "2026-27", name: "2026-27", startDate: "2026-09-01", endDate: "2027-06-30", isCurrent: true, helloassoFormSlug: null },
     ]);
     expect(await viewFor(env.DB, "boss@example.org", TODAY)).toBe("admin");
   });
