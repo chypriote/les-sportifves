@@ -10,8 +10,10 @@ Node 22 or later. No Cloudflare account is needed.
 
 ```sh
 npm ci              # install
+cp .dev.vars.example .dev.vars   # once: local secret for sign-in
 npm run dev         # apply migrations to the local D1 database, start the app (http://localhost:5173)
 npm test            # tests (Vitest, in the Workers runtime)
+npm run db:seed    # ADMIN_EMAIL=you@example.org: makes the current Season and a first Admin (local; `-- --remote` for Cloudflare)
 npm run typecheck   # generate types, then tsc
 npm run lint        # ESLint
 npm run build       # production build
@@ -20,3 +22,5 @@ npm run build       # production build
 Database: the schema is `app/db/schema.ts`. After changing it, run `npm run db:generate` to write a new SQL file in `migrations/`; `npm run dev` applies it to the local database.
 
 French is at `/`, English at `/en`. App texts are in `app/i18n/fr.ts` and `app/i18n/en.ts`; a missing English text shows the French one.
+
+Sign-in is by magic link. No email service is set up yet: in local development the email is printed in the `npm run dev` terminal.

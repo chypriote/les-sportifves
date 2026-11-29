@@ -13,9 +13,11 @@
     "lint": "eslint .",
     "test": "vitest run",
     "db:generate": "drizzle-kit generate",
+    "db:seed": "node scripts/seed.ts",
     "db:migrate": "wrangler d1 migrations apply DB --local"
   },
   "dependencies": {
+    "better-auth": "1.7.29",
     "drizzle-orm": "0.45.4",
     "isbot": "5.2.4",
     "react": "19.3.1",
