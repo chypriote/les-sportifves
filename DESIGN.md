@@ -131,10 +131,15 @@ Each maps to a semantic token.
 
 ## Page templates
 
-Extracted from the 15 chosen Adherent and Captain designs (#125-#145, #206). Admin pages should start from these.
+Extracted from the chosen Adherent and Captain designs (#125-#145, #206) and the chosen Admin designs (#146-#163, #248). Start a new page from these.
 
 | Template | Used by | Structure |
 |---|---|---|
+| Admin list | `/admin/people`, `/admin/teams`, `/admin/payments`, `/admin/change-requests`, `/admin/certificates`, `/admin/licences` | Pitch banner with the title; "Nouveau …" button on the right when the Admin creates records. One tool line (search, filter, archive icon). Table, cards on phone. Creation on its own page with a "‹ Parent" link. |
+| Edit under the row | `/admin/tournaments`, `/admin/payments`, `/admin/certificates`, `/admin/sections/:page`, `/admin/open-events` (in the card) | A pencil or upload icon opens the form under the row (under the card on phone). "Enregistrer", "Annuler" on one line; a destructive action is red. |
+| Master-detail | `/admin/opponents`, `/admin/shoe-advice` | List card on the left (tool line, selected row green), form card of the selected record on the right. Phone: the form is its own page with "‹ Parent". |
+| Admin detail | `/admin/people/:id`, `/admin/teams/:id` | Detail template. "Modifier" turns a card into a form on the spot. Past Seasons folded, one card each. |
+| Folding workflow | `/admin/championnat`, `/admin/seasons/draft` | One page, top to bottom in the order the Admin works. Numbered steps fold; the step to do is open, each shows a summary on the right. |
 | List | `/teams`, `/fields`, `/adherents`, `/sessions` | Pitch banner with the title only. One tool line. Cards (2 columns desktop, 1 phone) or a table (cards on phone). |
 | Next and earlier | `/tournaments`, `/open-events`, `/sessions`, `/payments` | One "next" card on top. Older items folded, one line each, or in tabs (Passées / À venir). Current season open, past seasons folded. |
 | Detail | `/me`, `/teams/:id`, `/fields/:id`, `/opponents/:id`, `/sessions/:id` | "‹ Parent" link above. Header card (jersey or photo, name, pills). Two columns on desktop, stacked on phone. Admin-only "Modifier" button on the right of the title. |
@@ -167,6 +172,18 @@ Source of each: the issue in brackets. "Built" means it exists in `app/`.
 | Copy-link line | iCal feeds | Link and "Copier le lien" on one line |
 | Banner | Form errors | Red bar above the form, typed values kept |
 | Form field (built) | Input | Label 11px uppercase above; red border and message on error |
+| Archive icon | Tool line toggle that shows old records (Anciens, past Seasons, past events, archived Opponents) | Hidden by default. On a record, the same icon left of the name, tooltip "Ancien.ne", "Saison passée", "Archivé" |
+| Role icons | Admin people list and detail | Icons left of the name, no text: shield (Admin), yellow "C" (Capitaine), whistle (Référent.e séance), archive (Ancien.ne). Tooltip = role name only |
+| "Prochain" highlight | Next item in a dated list | Green bar or green card with a "Prochain" pill. A past item is greyed with a "Passé" pill |
+| Status bar | State of a page or a block | Yellow bar (draft, items to handle), green bar (published), red bar (items missing, errors) |
+| Link icon | HelloAsso and registration links | Green when set, yellow when missing, grey when optional and empty |
+| Gender mark | People in lists | ♀ ♂ (non-binary women ♀, non-binary men ♂) |
+| Level pill | Tournament and Draft Season people | Déb., Inter., Conf. as the person typed it; tooltip gives the full word |
+| Régularité pill | Draft Season | Percent: green from 75 %, yellow from 40 %, grey below, "–" for a new person |
+| Drag grip | Order and Team assignment | Grip on the left. Teams, "Sans équipe" and the pool are drop zones |
+| Three-state control | Fixture status | Prévu / Reporté (yellow) / Annulé (red) |
+| Confirm step | Destructive actions | Red button, then a confirmation line; greyed with a reason when the action is not allowed |
+| Season select | Admin pages scoped by Season | In the header under the banner |
 
 ## Layout
 
@@ -225,7 +242,10 @@ Buttons are verbs ("Envoyer le lien de connexion"). Counts are an icon and a num
 - Start a new page from a template above. Match the closest chosen page.
 - Show an optional block only when it has content (accordions, "Mes demandes").
 - Keep links muted with underline on hover inside lists and rows.
-- Sort every list: by date, alphabetically, or by hand (Admin).
+- Sort every list: by date, alphabetically, or by hand (Admin). Dated lists: newest first, with a "hide later" checkbox when long.
+- In Admin, keep old records hidden behind the archive icon, and put the buttons of a form on one line.
+- Put the result first when the data rarely changes (Fixture: result, then details).
+- Mark the next item green with "Prochain".
 - Use icons for toggles, counts and links, with an accessible name.
 - Keep letters and numbers that people cite (rules).
 
@@ -236,6 +256,10 @@ Buttons are verbs ("Envoyer le lien de connexion"). Counts are an icon and a num
 - No football touches inside data tables.
 - Do not show a payment button or a validity mark: the app takes no payment (spec part 3) and shows no Licence validity (spec part 5).
 - Do not show phones to people without the right (spec part 3).
+- No text for roles, status, toggles or counts in Admin: icons, with the name in the tooltip only.
+- No "Nouveau" button when the app creates the record (Tournaments, Payments, Opponents).
+- No merge: archive instead. No constant fields (no Field input on a Tournament), no slugs: the Admin pastes the full link.
+- No delete while another record uses it; grey the button and say why.
 
 ## Agent prompt guide
 
@@ -243,23 +267,28 @@ Buttons are verbs ("Envoyer le lien de connexion"). Counts are an icon and a num
 - Light theme for all signed-in pages. `.public` is the only dark scope.
 - Pick the template, then the closest chosen page. Do not invent a new pattern when one fits.
 - Nico decides mockups. Show options, then refine one. Do not edit the spec for a new rule: open an issue.
-- Every Admin-only control sits inside the shared page (button, drag handle), not on a separate page, unless the page is under `/admin`.
+- Every Admin-only control sits inside the shared page (button, drag handle), not on a separate page, unless the page is under `/admin`. Exceptions: `/fields/new` and `/fields/:id/edit` (Mon espace, Admins only).
+- Admin: pick one of the Admin templates, then the closest chosen page in `docs/pages.md`. Icons for roles, status, toggles and counts; archive instead of merge or delete; one tool line, also on phone.
 
 ## Open gaps
 
-1. Admin pages #146-#163 have no mockup. Admin templates below are proposals.
-2. Shoe advice Admin pages: "not designed yet".
+1. Admin pages #146-#163 and #248 are chosen and recorded in `docs/pages.md`. None is built.
+2. Spec lags the Admin choices: second Captain on foot à 7 (#227), Opponent archive instead of merge (#231), Tournament form links and no Field input (#233). Level, 4 or 5 Sunday teams, Régularité and Open Event address have no spec rule yet.
 3. `app.css` still has the old hero (centred, full height). The pitch banner and photo band are not built.
 4. The sidebar has no "Mon espace" / "Administration" switch, no Licences or calendar links, no role label (#126).
 5. No dark `danger`.
 6. Foot à 7 calendar page does not exist.
 7. Team and opponent colours need a data field.
 
-## Proposed Admin patterns (not chosen)
+## Admin patterns (chosen)
 
-Inferred from the Adherent pages. Nico decides at #146 and #147.
+Chosen by Nico in #146-#163 and #248. Per-page detail: `docs/pages.md`.
 
-- List pages (people, teams, payments, licences): List template with a table, one tool line (search, filter, view toggle), "Nouveau" button right of the title, empty state "Cage vide".
-- Detail pages (person, team, tournament): Detail template. Header card, two columns, "Modifier" inline. Admin Notes as an append-only list.
-- Row actions: icon buttons. Destructive actions need a confirm step.
-- Admin forms: Form field style, errors in a red-bar banner, typed values kept.
+- Header: pitch banner with the title only. A Season select or a summary line goes under it. Detail and form pages have a "‹ Parent" link above.
+- Lists: one tool line (search, filter, archive icon), also on phone. Table on desktop, cards on phone. Empty state "Cage vide".
+- Detail: header card, two columns. "Modifier" turns the card into a form with "Enregistrer" and "Annuler". Admin Notes are append-only; only the author edits or deletes a note.
+- Row actions: icon buttons with a tooltip. A destructive action is red and asks for a confirm step.
+- Forms: Form field style, errors in a red-bar banner and on the field, typed values kept. Buttons on one line.
+- Languages: French required, English optional behind a "Français" / "English" tab (spec part 14).
+- Drag and drop: Team assignment (#154, #161), order of Fields and Sections (#143, #162).
+- Phone: lists become cards, master-detail becomes a list then a full page, icons replace button text.
