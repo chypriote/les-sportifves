@@ -20,6 +20,11 @@ export default function Home() {
       {view ? (
         <>
           <p>{t(`view.${view}`)}</p>
+          {view === "admin" && (
+            <p>
+              <Link to={lang === "en" ? "/en/admin/people" : "/admin/people"}>{t("admin.people.title")}</Link>
+            </p>
+          )}
           <Form method="post" action="/sign-out">
             <button type="submit">{t("signOut")}</button>
           </Form>
