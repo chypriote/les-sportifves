@@ -279,3 +279,10 @@ Admins also see every Adherent page. `/sessions` shows them the default Invitati
   - One card per event, nearest first: name, date, time, address, a link icon (green when there is a registration link, grey when not) and a pencil. The next event is green with a "Prochain" pill. A past event is greyed with a "Passé" pill.
   - The pencil opens the form inside the card, with a close cross. "Nouvel événement" opens an empty form at the top of the list. Fields: Nom, Date, Heure, Adresse, Description, "Lien d'inscription · facultatif" (the Admin pastes the HelloAsso link). Buttons on one line: "Enregistrer" ("Créer l'événement" for a new one), "Annuler", and a red "Supprimer" (an icon on phone) that asks for a confirmation saying the event leaves the calendar.
   - Nico, 2026-11-29: no Field choice. The Admin types the address, which goes as typed into the calendar feed. The spec (part 11) says "Field name and address": issue to follow.
+
+- `/admin/payments` Admin Payments (#156). **Chosen by Nico: option A, one table, unmatched payments on top.** Mockup: https://claude.ai/artifact/5L34FfxH5EX4BsEwjcQFan
+  - Header: pitch banner with the title "Paiements", then a Season select and, on the right, the number of Payments and their total.
+  - Table, newest first: date, person (the Tournament under the name for a Tournament Payment), type as an icon with a tooltip (card for Cotisation, cup for Tournoi, as #142), amount, a pencil. One tool line: search by name or e-mail and a type filter. Phone: cards.
+  - A Payment imported from HelloAsso with no clear match (spec part 3) waits for an Admin. A yellow bar says how many; they show first in a yellow block: payer name and e-mail, type, amount, a person select (with a suggestion when there is one) and "Associer".
+  - The pencil opens the edit form under the row: Personne, Type, Montant, Date, Tournoi (for a Tournoi Payment). Buttons on one line: "Enregistrer", "Annuler".
+  - No "Nouveau" button and no delete: every Payment comes from HelloAsso.
