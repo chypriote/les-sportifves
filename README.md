@@ -29,7 +29,7 @@ Sign-in is by magic link. Emails (sign-in, contact form, Wait List invitation) g
 
 Deploy: Cloudflare Workers Builds deploys on every push to `master`. Its settings: build command `npm run build`, deploy command `npm run deploy` (applies the D1 migrations, then deploys). The app answers on `https://les-sportifves.<account subdomain>.workers.dev`.
 
-First setup, once, from this folder (PowerShell). The D1 id is not a secret; put it in `wrangler.jsonc` (`database_id`) and push.
+First setup, once, from this folder. The seed line is for PowerShell; in cmd use `set "ADMIN_EMAIL=you@example.org" && npm run db:seed -- --remote`. The D1 id is not a secret; put it in `wrangler.jsonc` (`database_id`) and push.
 
 ```sh
 npx wrangler login
