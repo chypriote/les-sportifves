@@ -28,8 +28,7 @@
 	"r2_buckets": [
 		{
 			"binding": "FILES",
-			"bucket_name": "les-sportifves-files",
-			"remote": true
+			"bucket_name": "les-sportifves-files"
 		}
 	]
 }
