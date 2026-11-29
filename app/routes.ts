@@ -39,6 +39,15 @@ export default [
   }),
   route("adherents", "routes/adherents.tsx"),
   route("en/adherents", "routes/adherents.tsx", { id: "adherents-en" }),
+  ...["", "en/"].flatMap((p) => {
+    const id = p ? "-en" : "";
+    return [
+      route(`${p}teams`, "routes/teams.tsx", { id: `teams${id}` }),
+      route(`${p}teams/:id`, "routes/team.tsx", { id: `team${id}` }),
+      route(`${p}admin/teams`, "routes/admin-teams.tsx", { id: `admin-teams${id}` }),
+      route(`${p}admin/teams/:id`, "routes/admin-team.tsx", { id: `admin-team${id}` }),
+    ];
+  }),
   route("me", "routes/my-record.tsx"),
   route("en/me", "routes/my-record.tsx", { id: "my-record-en" }),
   route("admin/seasons", "routes/admin-seasons.tsx"),

@@ -127,8 +127,8 @@ describe("Adherent pages", () => {
   it("gives an Adherent the short form of the current Season's Adherents, and nothing more", async () => {
     const data = (await call(listLoader, "/adherents", await cookieFor("ada@example.org"))) as { rows: unknown[] };
     expect(data.rows).toEqual([
-      { id: "ada2", name: "Ada La.", phoneLast4: "7766" },
-      { id: "ada", name: "Ada Lo.", phoneLast4: "3344" },
+      { id: "ada2", name: "Ada La.", phoneLast4: "7766", phone: null, teams: [] },
+      { id: "ada", name: "Ada Lo.", phoneLast4: "3344", phone: null, teams: [] },
     ]);
     const json = JSON.stringify(data);
     for (const secret of ["Lovelace", "Lamarr", "06 11", "11 22 33", "ada@example.org", "1990", "mum@", "with Bob", "Timer", "Early", "Bureau"]) {

@@ -2,6 +2,7 @@ import { and, asc, eq, gt, isNull, or } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import { phoneLast4, shortNames } from "./adherents";
 import { memberships, people, seasons } from "./db/schema";
+import { phonesVisibleTo, teamNamesByPerson } from "./teams.server";
 
 export function currentAdherents(d1: D1Database, today: string) {
   return drizzle(d1)
@@ -14,10 +15,19 @@ export function currentAdherents(d1: D1Database, today: string) {
 }
 
 // What an Adherent may see of the others. Nothing else is selected into the result.
-export async function listShortForm(d1: D1Database, today: string) {
+// The full phone number goes out only for the people the viewer may see it of (see phonesVisibleTo).
+export async function listShortForm(d1: D1Database, today: string, viewerId: string) {
   const rows = (await currentAdherents(d1, today)).map((r) => r.person);
   const names = shortNames(rows);
-  return rows.map((p) => ({ id: p.id, name: names.get(p.id)!, phoneLast4: phoneLast4(p.phone) }));
+  const teamNames = await teamNamesByPerson(d1, today);
+  const visible = await phonesVisibleTo(d1, viewerId);
+  return rows.map((p) => ({
+    id: p.id,
+    name: names.get(p.id)!,
+    phoneLast4: phoneLast4(p.phone),
+    phone: visible.has(p.id) ? p.phone : null,
+    teams: teamNames.get(p.id) ?? [],
+  }));
 }
 
 function recordFields({ isAdmin, ...fields }: typeof people.$inferSelect) {
@@ -26,7 +36,12 @@ function recordFields({ isAdmin, ...fields }: typeof people.$inferSelect) {
 }
 
 export async function listFull(d1: D1Database, today: string) {
-  return (await currentAdherents(d1, today)).map((r) => ({ ...recordFields(r.person), teamPreference: r.teamPreference }));
+  const teamNames = await teamNamesByPerson(d1, today);
+  return (await currentAdherents(d1, today)).map((r) => ({
+    ...recordFields(r.person),
+    teamPreference: r.teamPreference,
+    teams: teamNames.get(r.person.id) ?? [],
+  }));
 }
 
 export async function getOwnRecord(d1: D1Database, personId: string, today: string) {

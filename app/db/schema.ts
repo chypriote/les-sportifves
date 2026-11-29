@@ -290,3 +290,34 @@ export const tournamentParticipations = sqliteTable(
   },
   (t) => [uniqueIndex("tournament_participations_unique").on(t.tournamentId, t.personId)],
 );
+
+export const FORMATS = ["five", "seven"] as const;
+export type Format = (typeof FORMATS)[number];
+
+// A Team belongs to one Season. Its Captain and players need a Membership for that Season.
+export const teams = sqliteTable(
+  "teams",
+  {
+    id: text("id").primaryKey(),
+    seasonId: text("season_id")
+      .notNull()
+      .references(() => seasons.id),
+    name: text("name").notNull(),
+    format: text("format", { enum: FORMATS }).notNull(),
+    captainId: text("captain_id").references(() => people.id),
+  },
+  (t) => [index("teams_season").on(t.seasonId)],
+);
+
+export const teamPlayers = sqliteTable(
+  "team_players",
+  {
+    teamId: text("team_id")
+      .notNull()
+      .references(() => teams.id, { onDelete: "cascade" }),
+    personId: text("person_id")
+      .notNull()
+      .references(() => people.id),
+  },
+  (t) => [uniqueIndex("team_players_unique").on(t.teamId, t.personId)],
+);
