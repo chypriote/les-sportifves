@@ -6,8 +6,8 @@ Mockups: https://claude.ai/artifact/Ft7w426FqBCLfLKYFjUF52 (tab "A · Terrain").
 
 ## Surfaces
 
-- Public pages and the phone view: dark navy background.
-- Admin pages: light grey background with white tables and forms, because they are table heavy. The sidebar stays dark navy.
+- Public pages (visitors, no sign-in): dark navy background.
+- Signed-in pages (Adherent and Admin): light grey background, because they are table heavy. The navbar and the Admin sidebar stay dark navy.
 
 ## Colours
 
@@ -26,7 +26,7 @@ Dark surface (public pages):
 | `accent-text` | `#5FD39A` | Green text and dates on navy |
 | `warn` / `warn-ink` | `#4A4313` / `#F2E26B` | Warning pill (for example "Liste d'attente") |
 
-Light surface (admin pages):
+Light surface (signed-in pages):
 
 | Token | Hex | Use |
 |---|---|---|
