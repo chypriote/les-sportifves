@@ -47,3 +47,5 @@ Monday Sessions: Session Leads and Admins use `/sessions` to register people, in
 New Season: at `/admin/seasons` an Admin creates the Draft Season (dates; the Team names are copied, no players or roles), prepares it at `/admin/seasons/draft` (pool, Teams, Championnat Interne) and publishes it. Past Seasons are listed on the same page.
 
 Opponents: Adherents open an Opponent page (`/opponents/:id`, linked from every Fixture) with all its Fixtures across Seasons. An Admin merges two Opponents at `/admin/opponents`. Each 7-a-side Team page shows its iCal link (`/calendar/team/<token>`) to its Captain and to Admins; the token is made on first view and cannot be reset.
+
+Championnat Interne: an Admin generates, then publishes the Fixtures at `/admin/championnat`; after that the page edits them by hand (Field, Slots, cancelled Wednesdays) and warns about imbalances. Adherents see them at `/championnat` with the one iCal link (its random part is created on first view and never reset).
