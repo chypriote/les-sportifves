@@ -10,7 +10,7 @@ import { action as adminTeamAction } from "../app/routes/admin-team";
 import { action as adminTeamsAction, loader as adminTeamsLoader } from "../app/routes/admin-teams";
 import { loader as teamLoader } from "../app/routes/team";
 import { loader as teamsLoader } from "../app/routes/teams";
-import { createTeam, removeTeam, renameTeam, setCaptain, setPlayers } from "../app/teams.server";
+import { createTeam, removeTeam, renameTeam, roleLabel, setCaptain, setPlayers } from "../app/teams.server";
 
 const ORIGIN = "https://example.test";
 const db = drizzle(env.DB);
@@ -201,5 +201,23 @@ describe("Captain phone rule", () => {
     await db.update(teams).set({ seasonId: "2025-26" }).where(eq(teams.id, "t5a"));
     const old = (await call(adherentsLoader, "/adherents", "free@example.org")) as { rows: { phone: string | null }[] };
     expect(old.rows.every((r) => r.phone === null)).toBe(true);
+  });
+});
+
+describe("navbar role label", () => {
+  it("gives each case the right label", async () => {
+    expect(await roleLabel(env.DB, "boss", true)).toEqual({ kind: "admin" });
+    expect(await roleLabel(env.DB, "cap5a", false)).toEqual({ kind: "captain", teams: [{ format: "five", name: "Aigles" }] });
+    expect(await roleLabel(env.DB, "cap7", false)).toEqual({ kind: "captain", teams: [{ format: "seven", name: "Condors" }] });
+    expect(await roleLabel(env.DB, "p5a", false)).toBeNull();
+    expect(await roleLabel(env.DB, "free", false)).toEqual({ kind: "free" });
+  });
+
+  it("lists both formats for a Captain of a 5 and a 7 Team", async () => {
+    await db.update(teams).set({ captainId: "cap5a" }).where(eq(teams.id, "t7"));
+    expect(await roleLabel(env.DB, "cap5a", false)).toEqual({
+      kind: "captain",
+      teams: [{ format: "five", name: "Aigles" }, { format: "seven", name: "Condors" }],
+    });
   });
 });

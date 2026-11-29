@@ -4,11 +4,11 @@ import { describe, expect, it } from "vitest";
 import { Layout } from "../app/components/Layout";
 import { panelPath } from "../app/panel";
 
-function render(view: string | null, isPublic: boolean, path = "/") {
+function render(view: string | null, isPublic: boolean, path = "/", identity: unknown = null) {
   const Stub = createRoutesStub([
     { id: "root", path: "*", Component: () => <Layout public={isPublic}>x</Layout> },
   ]);
-  return renderToString(<Stub initialEntries={[path]} hydrationData={{ loaderData: { root: { headerLinks: [], view } } }} />);
+  return renderToString(<Stub initialEntries={[path]} hydrationData={{ loaderData: { root: { headerLinks: [], view, identity } } }} />);
 }
 
 describe("panel navigation", () => {
@@ -40,5 +40,17 @@ describe("panel navigation", () => {
     expect(render("admin", true)).toContain('href="/admin/people"');
     expect(render("visitor", true)).not.toContain('class="button"');
     expect(render(null, true)).not.toContain('class="button"');
+  });
+
+  it("shows the name and the role label under it", () => {
+    const who = (role: unknown) => render("adherent", false, "/me", { name: "Ana Roy", role });
+    expect(who({ kind: "admin" })).toContain("<span>Admin</span>");
+    expect(who({ kind: "free" })).toContain("<span>Adhérent libre</span>");
+    const captain = who({ kind: "captain", teams: [{ format: "five", name: "Aigles" }, { format: "seven", name: "Condors" }] });
+    expect(captain).toContain("Ana Roy");
+    expect(captain).toContain("Capitaine 5 · Aigles");
+    expect(captain).toContain("Capitaine 7 · Condors");
+    expect(who(null)).toContain("<strong>Ana Roy</strong></div>");
+    expect(render("adherent", false, "/me")).not.toContain('class="who"');
   });
 });

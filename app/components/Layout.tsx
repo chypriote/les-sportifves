@@ -12,6 +12,14 @@ export function Layout({ children, public: isPublic = false }: { children: React
   const root = useRouteLoaderData<typeof rootLoader>("root");
   const links = root?.headerLinks ?? [];
   const view = root?.view ?? null;
+  const identity = root?.identity ?? null;
+  const labels = identity?.role
+    ? identity.role.kind === "admin"
+      ? [t("admin.role")]
+      : identity.role.kind === "free"
+        ? [t("nav.free")]
+        : identity.role.teams.map((x) => `${t(x.format === "five" ? "nav.captain5" : "nav.captain7")} · ${x.name}`)
+    : [];
   const hasPanel = view === "adherent" || view === "admin";
   const [open, setOpen] = useState(false);
   const group = ({ title, links }: LinkGroup) => (
@@ -41,6 +49,14 @@ export function Layout({ children, public: isPublic = false }: { children: React
           </nav>
         )}
         <LanguageSwitcher />
+        {identity && (
+          <div className="who">
+            <strong>{identity.name}</strong>
+            {labels.map((label) => (
+              <span key={label}>{label}</span>
+            ))}
+          </div>
+        )}
         {isPublic && hasPanel && (
           <Link className="button" to={panelPath(view, lang)}>
             {t("panel.go")}

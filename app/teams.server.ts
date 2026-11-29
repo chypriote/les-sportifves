@@ -203,3 +203,29 @@ export async function isSevenCaptain(d1: D1Database, personId: string): Promise<
     .where(and(eq(seasons.isCurrent, true), eq(teams.format, "seven"), eq(teams.captainId, personId)));
   return rows.length > 0;
 }
+
+export type RoleLabel =
+  | { kind: "admin" }
+  | { kind: "captain"; teams: { format: Format; name: string }[] }
+  | { kind: "free" };
+
+// What the navbar shows under a signed-in person's name. A player who is not Captain gets nothing.
+export async function roleLabel(d1: D1Database, personId: string, isAdmin: boolean): Promise<RoleLabel | null> {
+  if (isAdmin) return { kind: "admin" };
+  const db = drizzle(d1);
+  const current = eq(seasons.isCurrent, true);
+  const captained = await db
+    .select({ format: teams.format, name: teams.name })
+    .from(teams)
+    .innerJoin(seasons, eq(seasons.id, teams.seasonId))
+    .where(and(current, eq(teams.captainId, personId)))
+    .orderBy(asc(teams.format), asc(teams.name));
+  if (captained.length) return { kind: "captain", teams: captained };
+  const playing = await db
+    .select({ id: teams.id })
+    .from(teamPlayers)
+    .innerJoin(teams, eq(teams.id, teamPlayers.teamId))
+    .innerJoin(seasons, eq(seasons.id, teams.seasonId))
+    .where(and(current, eq(teamPlayers.personId, personId)));
+  return playing.length ? null : { kind: "free" };
+}
