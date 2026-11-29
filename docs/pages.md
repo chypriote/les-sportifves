@@ -168,3 +168,10 @@ Admins also see every Adherent page. `/sessions` shows them the default Invitati
   - "Prochaine séance": a card with the date, time, Field and its state.
   - Below, two tabs "Passées" and "À venir", each a list: date, time and place on the left; state pill (À venir, Joué, Annulé) and participant count on the right. The count is a people icon with the number, never the word. A cancelled session is greyed. The default tab is "Passées".
   - A row opens the Monday Session page (#141).
+
+- `/sessions/:id` Monday Session (#141). **Chosen by Nico: option A, two columns.** Mockup: https://claude.ai/artifact/RD98XNGJf9v8a2VTJM4zK4
+  - Adherent view: date, place, note, and the Participant.e.s list (first name and initial). Nothing to edit.
+  - Session Lead view, desktop: left column "Inscrit.e.s" in priority order, with an add field and, per person, a gender mark (♀ ♂), a people icon with the session count, and a remove button. Right column "Participant.e.s" with the count, a gender tally, a "Remplir" button, a "Changer le nombre" link, and the chips; the Note card sits under it. On phone the columns stack in the same order.
+  - Every person shows a gender mark. Non-binary women show ♀ and non-binary men show ♂.
+  - "Remplir" ticks 15 registered people (the Invitation count can change) and alternates women and men along the registration order, as far as the registered list allows. The Session Lead can then tick or untick by hand.
+  - Spec change needed: this balanced pick replaces spec part 9 ("first 15 by order"). The spec is not edited here; Nico to confirm in a spec ticket.
