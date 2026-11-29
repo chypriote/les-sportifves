@@ -286,3 +286,8 @@ Admins also see every Adherent page. `/sessions` shows them the default Invitati
   - A Payment imported from HelloAsso with no clear match (spec part 3) waits for an Admin. A yellow bar says how many; they show first in a yellow block: payer name and e-mail, type, amount, a person select (with a suggestion when there is one) and "Associer".
   - The pencil opens the edit form under the row: Personne, Type, Montant, Date, Tournoi (for a Tournoi Payment). Buttons on one line: "Enregistrer", "Annuler".
   - No "Nouveau" button and no delete: every Payment comes from HelloAsso.
+
+- `/admin/change-requests` Admin Change Requests (#157). **Chosen by Nico: option A, table.** Mockup: https://claude.ai/artifact/JDu6R6PFYaTkh21RkWuxok
+  - Header: pitch banner with the title "Demandes de modification". One tool line: search by name or by a word of the request, and a check icon that shows the done requests (hidden by default). Under it, "n demandes à traiter".
+  - Table: date, person, the full text of the request, an "Ouvrir la fiche" icon (tooltip, opens the person page #147) and a "Faite" button. The Admin makes the change on the person page, then marks the request done. Phone: one card per request, "Faite" left and the person icon right.
+  - Done requests, when shown, are greyed with a "Faite le …" pill and no "Faite" button.
