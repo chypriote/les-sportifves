@@ -7,6 +7,8 @@ export default [
   route("en/adherent", "routes/adherent.tsx", { id: "adherent-en" }),
   route("admin/sections/:page", "routes/admin-sections.tsx"),
   route("section-images/*", "routes/files.tsx"),
+  route("contact", "routes/contact.tsx"),
+  route("en/contact", "routes/contact.tsx", { id: "contact-en" }),
   route("sign-in", "routes/sign-in.tsx"),
   route("en/sign-in", "routes/sign-in.tsx", { id: "sign-in-en" }),
   ...["", "en/"].flatMap((p) => {

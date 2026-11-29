@@ -4,3 +4,5 @@ BETTER_AUTH_SECRET=local-development-secret-change-me-0123456789
 HELLOASSO_CLIENT_ID=
 HELLOASSO_CLIENT_SECRET=
 HELLOASSO_ORGANIZATION=
+# Cloudflare Turnstile test secret (always passes). Production: set the real secret.
+TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA

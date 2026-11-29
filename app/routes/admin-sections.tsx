@@ -113,12 +113,13 @@ function SectionForm({ section, first, last, error }: { section: Section; first:
             {field("admin.title.en", "titleEn", content.title.en)}
           </>
         )}
-        {(kind === "hero" || kind === "text" || kind === "text_image") && (
+        {(kind === "hero" || kind === "text" || kind === "text_image" || kind === "contact_form") && (
           <>
             {field("admin.text.fr", "textFr", content.text.fr, true)}
             {field("admin.text.en", "textEn", content.text.en, true)}
           </>
         )}
+        {kind === "contact_form" && field("admin.recipient", "recipient", content.recipient ?? "")}
         {kind === "video" && field("admin.video", "video", content.video ?? "")}
         {(kind === "blocks" || kind === "press" || kind === "faq") &&
           items.map((item, i) => (

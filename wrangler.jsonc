@@ -4,6 +4,8 @@
   "main": "workers/app.ts",
   "compatibility_date": "2026-11-01",
   "compatibility_flags": ["nodejs_compat"],
+  // Turnstile test site key (always passes). Production: set the real site key.
+  "vars": { "TURNSTILE_SITE_KEY": "1x00000000000000000000AA" },
   "observability": { "enabled": true },
   "d1_databases": [
     {
