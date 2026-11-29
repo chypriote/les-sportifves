@@ -17,12 +17,27 @@
   --nav-line: #1d5470;
   --nav-ink: #eaf4f2;
   --field-line: #c9d3d8;
+  --danger: #d64545;
+  --bg-public: #0b2f41;
+  --nav-active: #5fd39a;
+  --shadow-bar: 0 2px 6px rgba(8, 37, 51, 0.15);
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --z-bar: 100;
+  --z-drawer: 200;
+  --z-modal: 300;
+  --z-toast: 400;
   --head: "Barlow Condensed", "Arial Narrow", sans-serif;
   --body: "Work Sans", system-ui, sans-serif;
 }
 
 .public {
-  --bg: #0b2f41;
+  --bg: var(--bg-public);
   --surface: #124259;
   --line: #1d5470;
   --ink: #eaf4f2;
@@ -42,12 +57,12 @@
 
 body {
   margin: 0;
-  background: #f4f6f7;
+  background: var(--bg);
   font: 14px/1.5 var(--body);
 }
 
 body:has(.public) {
-  background: #0b2f41;
+  background: var(--bg-public);
 }
 
 .page {
@@ -95,6 +110,10 @@ p {
 
 /* Navbar */
 .navbar {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-bar);
+  box-shadow: var(--shadow-bar);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -113,7 +132,7 @@ p {
 }
 
 .navbar a[aria-current="page"] {
-  color: #5fd39a;
+  color: var(--nav-active);
 }
 
 .navbar .brand {
@@ -224,6 +243,21 @@ main {
   padding: 18px 12px;
   background: var(--nav);
   border-right: 1px solid var(--nav-line);
+}
+
+.admin-nav-group {
+  display: grid;
+  gap: 4px;
+  margin-bottom: 12px;
+}
+
+.admin-nav-group p {
+  margin: 0 12px 2px;
+  font: 700 11px var(--body);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--nav-ink);
+  opacity: 0.6;
 }
 
 .admin-nav a {
@@ -548,7 +582,7 @@ input[type="radio"] {
     justify-self: start;
   }
 
-  .admin-nav:not(.open) a {
+  .admin-nav:not(.open) .admin-nav-group {
     display: none;
   }
 

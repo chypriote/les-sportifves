@@ -78,8 +78,21 @@ Sizes: hero title 68px (53px on phone), section title 34px, card title 26px, bod
 | `radius.field` | 6px | Buttons, form fields |
 | `radius.card` | 8px | Cards |
 | `radius.pill` | 999px | Pills |
+| `shadow.bar` | `0 2px 6px rgba(8,37,51,.15)` | Sticky navbar only |
 
-No shadows. Cards and fields use a 1px border.
+## Spacing and layers
+
+| Token (CSS var) | Value |
+|---|---|
+| `space-1` to `space-7` | 4, 8, 12, 16, 24, 32, 48px |
+| `z-bar` | 100 (sticky navbar) |
+| `z-drawer` | 200 |
+| `z-modal` | 300 |
+| `z-toast` | 400 |
+
+`danger` (`#D64545`) is the error colour (red-bar banner, 403, field errors).
+
+No shadows, except `shadow.bar` under the sticky navbar. Cards and fields use a 1px border.
 
 ## Component tokens
 
@@ -106,7 +119,7 @@ Each maps to a semantic token.
 ## Notes
 
 - `body` and `.page` in `app.css` still hardcode `#f4f6f7` and `#0b2f41`. They do not use `bg`.
-- No spacing scale exists. Spacing is set per rule in `app.css`.
+- Existing rules in `app.css` still use literal pixel values. Use `space-*` in new rules.
 
 ## Visual theme
 
@@ -159,7 +172,7 @@ Source of each: the issue in brackets. "Built" means it exists in `app/`.
 
 **Grid:** no column grid. Page column `max-width: 1080px`. Card lists use 2 columns, 16px gap. Detail pages use 2 columns.
 
-**Base unit:** none defined. Values seen in `app.css`: 4, 6, 8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 36. Proposal: 4px base, scale 4 / 8 / 12 / 16 / 24 / 32 / 48. Needs Nico's yes.
+**Base unit:** 4px. Scale: `space-1` to `space-7` (4 / 8 / 12 / 16 / 24 / 32 / 48). Older rules still use other values.
 
 **Page padding:** 36px 28px (24px 16px on phone). Admin main: 24px.
 
@@ -169,13 +182,14 @@ Source of each: the issue in brackets. "Built" means it exists in `app/`.
 
 ## Depth
 
-Flat. No shadows. 1px borders on cards and fields. The only exception in the pages is the public sticky bar ("light shadow", #125).
+Flat. No shadows. 1px borders on cards and fields. The only exception is the sticky navbar (`shadow.bar`, #125).
 
 | Layer | z-index |
 |---|---|
 | Content | 0 |
-| Sticky navbar, drawer | not defined |
-| Modals, toasts | not defined (none designed) |
+| Sticky navbar | `z-bar` 100 |
+| Drawer | `z-drawer` 200 |
+| Modals, toasts | `z-modal` 300, `z-toast` 400 (none designed yet) |
 
 ## Responsive
 
@@ -235,13 +249,11 @@ Buttons are verbs ("Envoyer le lien de connexion"). Counts are an icon and a num
 
 1. Admin pages #146-#163 have no mockup. Admin templates below are proposals.
 2. Shoe advice Admin pages: "not designed yet".
-3. No `danger` token in `app.css` (`#D64545` chosen in #127).
-4. `app.css` still has the old shell: centred full-height hero, `h1` equal to `h2` at 34px, hardcoded `#f4f6f7` and `#0b2f41`. #38 applies the chosen shell.
-5. `panel.ts` link order does not match #126.
-6. No spacing scale, no z-index scale, no dark `danger`.
-7. "No shadows" conflicts with the sticky bar's light shadow (#125). Pick one.
-8. Foot à 7 calendar page does not exist.
-9. Team and opponent colours need a data field.
+3. `app.css` still has the old hero (centred, full height). The pitch banner and photo band are not built.
+4. The sidebar has no "Mon espace" / "Administration" switch, no Licences or calendar links, no role label (#126).
+5. No dark `danger`.
+6. Foot à 7 calendar page does not exist.
+7. Team and opponent colours need a data field.
 
 ## Proposed Admin patterns (not chosen)
 

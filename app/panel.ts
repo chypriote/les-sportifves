@@ -1,4 +1,5 @@
 import { localePath, prefixFor, type Lang } from "./i18n";
+import type { MessageKey } from "./i18n/fr";
 import type { View } from "./views.server";
 
 // Where a signed-in person starts. A Visitor has no panel.
@@ -8,25 +9,66 @@ export function panelPath(view: View | null, lang: Lang): string {
   return localePath(lang);
 }
 
-export const MEMBER_LINKS = [
-  ["/me", "record.title"],
-  ["/adherents", "adherents.title"],
-  ["/payments", "payments.title"],
-  ["/tournaments", "tournaments.title"],
-  ["/open-events", "openEvents.title"],
-  ["/sessions", "sessions.link"],
-  ["/fields", "fields.link"],
-  ["/adherent", "adherent.link"],
-] as const;
+type Link = readonly [path: string, key: MessageKey];
+export type LinkGroup = { title: MessageKey; links: readonly Link[] };
 
-export const ADMIN_LINKS = [
-  ["/admin/people", "admin.people.title"],
-  ["/admin/teams", "admin.teams.title"],
-  ["/admin/championnat", "admin.championnat.title"],
-  ["/admin/tournaments", "admin.tournaments.title"],
-  ["/admin/open-events", "admin.openEvents.title"],
-  ["/admin/opponents", "admin.opponents.title"],
-  ["/admin/payments", "admin.payments.title"],
-  ["/admin/seasons", "admin.seasons.title"],
-  ["/admin/certificates", "docs.missing.link"],
-] as const;
+// Order and groups follow #126. Links that depend on the person (Licences, calendars) are not here yet.
+export const MEMBER_GROUPS: readonly LinkGroup[] = [
+  {
+    title: "panel.group.me",
+    links: [
+      ["/me", "record.title"],
+      ["/payments", "payments.title"],
+    ],
+  },
+  {
+    title: "panel.group.club",
+    links: [
+      ["/fields", "fields.link"],
+      ["/adherents", "adherents.title"],
+      ["/adherent", "adherent.link"],
+    ],
+  },
+  {
+    title: "panel.group.also",
+    links: [
+      ["/teams", "teams.title"],
+      ["/sessions", "sessions.link"],
+      ["/tournaments", "tournaments.title"],
+      ["/open-events", "openEvents.title"],
+    ],
+  },
+];
+
+export const ADMIN_GROUPS: readonly LinkGroup[] = [
+  {
+    title: "panel.group.members",
+    links: [
+      ["/admin/people", "admin.people.title"],
+      ["/admin/payments", "admin.payments.title"],
+      ["/admin/change-requests", "changeRequests.title"],
+      ["/admin/certificates", "docs.missing.link"],
+    ],
+  },
+  {
+    title: "panel.group.events",
+    links: [
+      ["/admin/tournaments", "admin.tournaments.title"],
+      ["/admin/open-events", "admin.openEvents.title"],
+    ],
+  },
+  {
+    title: "panel.group.season",
+    links: [
+      ["/admin/teams", "admin.teams.title"],
+      ["/admin/championnat", "admin.championnat.title"],
+      ["/admin/opponents", "admin.opponents.title"],
+      ["/admin/licences", "licences.title"],
+      ["/admin/seasons", "admin.seasons.title"],
+    ],
+  },
+  {
+    title: "panel.group.site",
+    links: [["/admin/sections/home", "admin.title"]],
+  },
+];

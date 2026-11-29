@@ -50,7 +50,7 @@ Both from Google Fonts.
 
 ## Components
 
-- Navbar: `nav` background, 1px `line` bottom border, round logo 36px, links in Work Sans 600, primary button on the right.
+- Navbar: `nav` background, 1px `line` bottom border, round logo 36px, links in Work Sans 600, primary button on the right. Sticky, with a light shadow (`shadow-bar`). It is the only shadow in the app.
 - Button: `accent` background, `accent-ink` text, Work Sans 700, 6px corners, no shadow. Secondary button: transparent with a 1.5px `ink` border.
 - Card: `surface` background, 1px `line` border, 8px corners, no shadow.
 - Pill: fully rounded, Work Sans 700 11px.
