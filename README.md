@@ -43,3 +43,5 @@ A 7-a-side Captain sees the names and numbers of all Licences at `/licences`, fo
 Wait List: on a Sunday Tournament's page (`/admin/tournaments/:id`) an Admin imports form 1, which also puts the men who registered for free on the Wait List, then types how many men to invite, edits the proposal and confirms. The invitation email is printed in the `npm run dev` terminal until an email service is set up.
 
 Monday Sessions: Session Leads and Admins use `/sessions` to register people, invite the first n of the ordered list (15 unless an Admin changes the default on `/sessions`), edit the Invitation list and write the note. Adherents see the Invitation list and the note.
+
+New Season: at `/admin/seasons` an Admin creates the Draft Season (dates; the Team names are copied, no players or roles), prepares it at `/admin/seasons/draft` (pool, Teams, Championnat Interne) and publishes it. Past Seasons are listed on the same page.

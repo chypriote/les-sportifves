@@ -9,9 +9,14 @@ export const seasons = sqliteTable(
     startDate: text("start_date").notNull(),
     endDate: text("end_date").notNull(),
     isCurrent: integer("is_current", { mode: "boolean" }).notNull().default(false),
+    // The next Season while Admins prepare it; at most one. Publishing makes it current.
+    isDraft: integer("is_draft", { mode: "boolean" }).notNull().default(false),
     helloassoFormSlug: text("helloasso_form_slug"),
   },
-  (t) => [uniqueIndex("seasons_one_current").on(t.isCurrent).where(sql`${t.isCurrent} = 1`)],
+  (t) => [
+    uniqueIndex("seasons_one_current").on(t.isCurrent).where(sql`${t.isCurrent} = 1`),
+    uniqueIndex("seasons_one_draft").on(t.isDraft).where(sql`${t.isDraft} = 1`),
+  ],
 );
 
 // Emails are stored in lower case: one email belongs to one person only.

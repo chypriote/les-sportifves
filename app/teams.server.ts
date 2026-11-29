@@ -24,12 +24,18 @@ function parseName(name: string) {
   return name.trim();
 }
 
-export async function createTeam(d1: D1Database, input: { name: string; format: string }): Promise<{ id: string } | { error: TeamError }> {
+export async function createTeam(
+  d1: D1Database,
+  input: { name: string; format: string },
+  forSeasonId?: string,
+): Promise<{ id: string } | { error: TeamError }> {
   const name = parseName(input.name);
   if (!name) return { error: "teamName" };
   if (!(FORMATS as readonly string[]).includes(input.format)) return { error: "teamFormat" };
-  const seasonId = await currentSeasonId(d1);
+  const seasonId = forSeasonId ?? (await currentSeasonId(d1));
   if (!seasonId) return { error: "teamNotFound" };
+  const [season] = await drizzle(d1).select({ id: seasons.id }).from(seasons).where(and(eq(seasons.id, seasonId), or(eq(seasons.isCurrent, true), eq(seasons.isDraft, true))));
+  if (!season) return { error: "teamNotFound" };
   const id = crypto.randomUUID();
   await drizzle(d1).insert(teams).values({ id, seasonId, name, format: input.format as Format });
   return { id };
@@ -88,8 +94,8 @@ export async function getAdminTeam(d1: D1Database, id: string) {
   return { team, members, playerIds: players.map((p) => p.id) };
 }
 
-export async function listAdminTeams(d1: D1Database) {
-  const seasonId = await currentSeasonId(d1);
+export async function listAdminTeams(d1: D1Database, forSeasonId?: string) {
+  const seasonId = forSeasonId ?? (await currentSeasonId(d1));
   if (!seasonId) return [];
   return drizzle(d1).select().from(teams).where(eq(teams.seasonId, seasonId)).orderBy(asc(teams.name));
 }

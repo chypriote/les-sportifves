@@ -54,6 +54,8 @@ export default [
   route("en/me", "routes/my-record.tsx", { id: "my-record-en" }),
   route("admin/seasons", "routes/admin-seasons.tsx"),
   route("en/admin/seasons", "routes/admin-seasons.tsx", { id: "admin-seasons-en" }),
+  route("admin/seasons/draft", "routes/admin-season-draft.tsx"),
+  route("en/admin/seasons/draft", "routes/admin-season-draft.tsx", { id: "admin-season-draft-en" }),
   route("admin/payments", "routes/admin-payments.tsx"),
   route("en/admin/payments", "routes/admin-payments.tsx", { id: "admin-payments-en" }),
   route("payments", "routes/payments.tsx"),
