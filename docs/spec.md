@@ -173,7 +173,7 @@ A Monday Session has more players than places. A Session Lead registers the peop
   1. people registered but not invited at the last held Session (a cancelled Session does not count);
   2. fewest Monday Sessions attended this Season;
   3. earliest registration.
-- **Invitation**: the Session Lead invites people from the list, by default the first 15. An Admin can change the default. The Session Lead can change the number for one Session and pick or drop anyone by hand.
+- **Invitation**: the Session Lead invites people from the list, by default 15. An Admin can change the default. The "Remplir" button ticks that many people from the registered list, alternating women and men along the registration order (non-binary women count as women, non-binary men as men). When one gender runs out, the rest come from the other, in order. A person with no gender is ticked last. The Session Lead can change the number for one Session and pick or drop anyone by hand. Every person on the lists shows a gender mark (♀ ♂), and each list shows a women/men tally.
 - **Attendance**: the Invitation list is the attendance record. A Session Lead or an Admin can edit it at any time, for past Sessions too, to add a person who came without an Invitation or to remove a person who did not come.
 - **New Season**: counts restart each Season. The first Session of a Season uses the previous Season's counts and the previous Session's priority.
 - A Session holds: date, registered list, Invitation list, one free-text note, and who saved it and when. Any Session Lead can edit any Session; the last save wins.

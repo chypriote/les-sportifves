@@ -174,7 +174,7 @@ Admins also see every Adherent page. `/sessions` shows them the default Invitati
   - Session Lead view, desktop: left column "Inscrit.e.s" in priority order, with an add field and, per person, a gender mark (♀ ♂), a people icon with the session count, and a remove button. Right column "Participant.e.s" with the count, a gender tally, a "Remplir" button, a "Changer le nombre" link, and the chips; the Note card sits under it. On phone the columns stack in the same order.
   - Every person shows a gender mark. Non-binary women show ♀ and non-binary men show ♂.
   - "Remplir" ticks 15 registered people (the Invitation count can change) and alternates women and men along the registration order, as far as the registered list allows. The Session Lead can then tick or untick by hand.
-  - Spec change needed: this balanced pick replaces spec part 9 ("first 15 by order"). The spec is not edited here; Nico to confirm in a spec ticket.
+  - This balanced pick replaces the old "first 15 by order" rule. Spec part 9 says so.
 
 - `/payments` Own Payments (#142). **Chosen by Nico: option A, one card per season.** Mockup: https://claude.ai/artifact/JmEK1yPFZskKjuLKj9BijW
   - Header: pitch banner with the title only.

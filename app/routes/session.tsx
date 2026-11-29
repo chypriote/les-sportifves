@@ -62,9 +62,17 @@ export default function Session() {
   const t = useT();
   const fmt = useDates();
   const prefix = prefixFor(useLang());
-  const { session, registered, candidates, invitable, invited, note, canEdit, editable, isAdmin, defaultInvitations, adherentCounts } =
+  const { session, tally, registered, candidates, invitable, invited, note, canEdit, editable, isAdmin, defaultInvitations, adherentCounts } =
     useLoaderData<typeof loader>();
   const result = useActionData<typeof action>();
+  const mark = (side: "women" | "men" | null) =>
+    side && (
+      <span role="img" aria-label={t(side === "women" ? "sessions.woman" : "sessions.man")}>
+        {side === "women" ? "♀" : "♂"}{" "}
+      </span>
+    );
+  const tallyText = (n: { women: number; men: number }) =>
+    t("sessions.tally").replace("{women}", String(n.women)).replace("{men}", String(n.men));
   const post = (intent: string, personId: string, label: string) => (
     <Form method="post" className="inline">
       <input type="hidden" name="intent" value={intent} />
@@ -104,10 +112,12 @@ export default function Session() {
         </p>
       )}
       <h2>{t("sessions.invited")}</h2>
+      <p>{tallyText(tally.invited)}</p>
       {invited.length === 0 && <p>{t("sessions.noInvited")}</p>}
       <ul>
         {invited.map((i) => (
           <li key={"personId" in i ? i.personId : i.name}>
+            {mark(i.side)}
             {i.name} {editable && "personId" in i && post("uninvite", i.personId, t("sessions.uninvite"))}
           </li>
         ))}
@@ -138,10 +148,12 @@ export default function Session() {
       {canEdit && (
         <>
           <h2>{t("sessions.registered")}</h2>
+          <p>{tallyText(tally.registered)}</p>
           {registered.length === 0 && <p>{t("sessions.empty")}</p>}
           <ol>
             {registered.map((r) => (
               <li key={r.personId}>
+                {mark(r.side)}
                 {r.name} - {t("sessions.count")} {r.count}
                 {r.leftOut ? ` - ${t("sessions.leftOut")}` : ""}
                 {r.invited ? ` - ${t("sessions.isInvited")}` : ""} - {t("sessions.registeredAt")}{" "}
