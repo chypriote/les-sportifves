@@ -14,15 +14,15 @@ describe("Strikingly content on a new database", () => {
   it("loads the Public Page sections in the old order, without newsletter or Instagram", async () => {
     const sections = await listSections(env.DB, "public");
     expect(sections.map((s) => s.kind)).toEqual([
-      "hero", "video", "blocks", "blocks", "buttons", "text", "text", "press", "faq", "contact_form",
+      "hero", "video", "blocks", "blocks", "buttons", "text", "blocks", "press", "faq", "contact_form",
     ]);
     expect(sections.map((s) => s.position)).toEqual(sections.map((_, i) => i));
     const text = JSON.stringify(sections).toLowerCase();
     expect(text).not.toContain("newsletter");
     expect(text).not.toContain("instagram");
     expect(sections[0].content.title.fr).toBe("Parce que l'égalité s'apprend en pratiquant !");
-    expect(sections[7].content.items).toHaveLength(13);
-    expect(sections[8].content.items).toHaveLength(9);
+    expect(sections[7].content.items).toHaveLength(14);
+    expect(sections[8].content.items).toHaveLength(4);
   });
 
   it("ends the Public Page with the contact form", async () => {
