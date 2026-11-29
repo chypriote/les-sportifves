@@ -15,7 +15,8 @@ export type ShoeAdviceErrors = Partial<Record<"nameFr" | "textFr" | "picture", t
 
 const notFound = () => new Response(null, { status: 404 });
 const blank = (s: string) => (s.trim() === "" ? null : s.trim());
-const isPicture = (f: File) => f.type.startsWith("image/") && f.size > 0 && f.size <= MAX_PHOTO_BYTES;
+// SVG can carry scripts and the picture is served from our own origin.
+const isPicture = (f: File) => f.type.startsWith("image/") && f.type !== "image/svg+xml" && f.size > 0 && f.size <= MAX_PHOTO_BYTES;
 
 export async function listShoeAdvice(d1: D1Database, view: View | null) {
   requireAdminView(view);

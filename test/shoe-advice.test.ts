@@ -73,6 +73,12 @@ describe("shoe advice records", () => {
     expect(await db.select().from(shoeAdvice)).toHaveLength(0);
   });
 
+  it("refuse an SVG picture", async () => {
+    expect(await saveShoeAdvice(env.DB, env.FILES, "admin", null, { ...indoor, picture: image("image/svg+xml") })).toEqual({
+      errors: { picture: true },
+    });
+  });
+
   it("are edited; the picture stays when none is sent and is replaced when one is", async () => {
     const id = await make();
     await saveShoeAdvice(env.DB, env.FILES, "admin", id, { ...indoor, nameEn: "Indoor shoes", picture: null });
