@@ -1,6 +1,7 @@
 import type { Lang } from "./i18n";
 
-export const PAGES = ["public", "adherent"] as const;
+// "header" holds the links shown at the top of every page: only its buttons are used.
+export const PAGES = ["public", "adherent", "header"] as const;
 export type Page = (typeof PAGES)[number];
 export const KINDS = ["hero", "text", "text_image", "buttons", "blocks", "press", "faq", "video", "contact_form"] as const;
 export type Kind = (typeof KINDS)[number];
@@ -62,9 +63,9 @@ export function isKind(value: unknown): value is Kind {
   return KINDS.includes(value as Kind);
 }
 
-// Adherent Page: signed-in Adherents (Admins included). Public Page: everyone.
+// Adherent Page: signed-in Adherents (Admins included). Public Page and header: everyone.
 export function canSee(page: Page, view: "visitor" | "adherent" | "admin" | null): boolean {
-  return page === "public" || view === "adherent" || view === "admin";
+  return page !== "adherent" || view === "adherent" || view === "admin";
 }
 
 export function safeUrl(url: string): boolean {

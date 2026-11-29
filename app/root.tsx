@@ -1,5 +1,12 @@
+import { env } from "cloudflare:workers";
 import { Links, Meta, Outlet, Scripts, ScrollRestoration } from "react-router";
 import { useLang } from "./i18n";
+import { listLinkedSections } from "./sections.server";
+
+export async function loader() {
+  const sections = await listLinkedSections(env.DB, "header", env.HELLOASSO_ORGANIZATION);
+  return { headerLinks: sections.flatMap((s) => s.content.buttons) };
+}
 
 export function Layout({ children }: { children: React.ReactNode }) {
   const lang = useLang();
