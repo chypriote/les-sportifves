@@ -93,16 +93,20 @@ A Wednesday on which a 5-a-side Team has no Fixture because there are more Teams
 _Avoid_: Rest, day off
 
 **FSGT Tournament**:
-The semester-long FSGT competition where the association's 7-a-side Teams play external teams.
+The semester-long FSGT competition where the association's 7-a-side Teams play Opponents. Admins enter its Fixtures by hand from the FSGT website. Each Team has a calendar link that its Captain shares with the players.
 _Avoid_: League, championship, Tournament (alone)
 
 **Fixture**:
-One scheduled game: a date, a Field and the two teams that play.
+One scheduled game: a date, a Field and the two teams that play. An FSGT Fixture also has a kick-off time, home or away, a status (scheduled, postponed or cancelled) and, once played, a score. A postponed Fixture keeps a note such as "to be played later".
 _Avoid_: Match, game (alone)
 
 **Field**:
-A place where the association plays, for one or both Formats.
+Any place where the association plays, its own or not. A Field the association uses has one or both Formats; an away Field only has a name and an address.
 _Avoid_: Pitch, venue, stadium
+
+**Opponent**:
+An external team that an association 7-a-side Team plays in the FSGT Tournament. Admins pick one from the list or add one while entering a Fixture. Its page lists every Fixture against it, across Seasons. Admins can rename, merge and delete Opponents.
+_Avoid_: Adversary, external team, rival
 
 **Match Sheet**:
 The FSGT form a Captain fills for a game, listing the players and their Licences. Captains may list players lent from another Team.
