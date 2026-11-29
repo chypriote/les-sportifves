@@ -2,7 +2,7 @@
 
 How each part of the association app works, for each audience. The words in capitals are defined in [`GLOSSARY.md`](../GLOSSARY.md). How the app looks is not part of this spec.
 
-Each part ends with the ticket that holds the detail of its decisions. An **Open point** is a question that [Which answers close the gaps found while writing the spec?](https://github.com/chypriote/les-sportifves/issues/27) must answer.
+Each part ends with the ticket that holds the detail of its decisions.
 
 ## 1. Audiences
 
@@ -53,7 +53,7 @@ Detail: [Which platform and sign-in method do we choose?](https://github.com/chy
 
 - An Admin ends a Membership with an end date. From that date the person gets the Visitor view.
 - Admins see a pro rata, for information only: Membership Fee × days left in the Season ÷ days in the Season. The app makes no refund.
-- **Open point 3**: where the Membership Fee amount comes from.
+- The Membership Fee is the amount of the person's own Membership Fee Payment for that Season. A person with no matching Payment shows no pro rata.
 
 ### Photo and Medical Certificate
 
@@ -66,7 +66,7 @@ Detail: [Which platform and sign-in method do we choose?](https://github.com/chy
 ### What an Adherent sees of other Adherents
 
 - The Adherent list shows, for each Adherent of the current Season: first name, surname initial (more letters when two names collide), current Team, and the last 4 digits of the phone number. This is the "short form" of a name in the rest of this spec.
-- A 5-a-side Captain also sees the full phone number of the other 5-a-side Captains and of 5-a-side players. **Open point 1**: all 5-a-side players, or only the players of the Captain's own Team.
+- A 5-a-side Captain also sees the full phone number of the other 5-a-side Captains and of the players of their own Team.
 - Admins see and edit every field.
 
 ### Own record and Change Requests
@@ -79,9 +79,8 @@ Detail: [Which platform and sign-in method do we choose?](https://github.com/chy
 
 - An Admin can write Admin Notes on any person record: Adherent, former Adherent or Tournament Guest.
 - A note is one free text. The app sets its author and date. A note stays with the person across Seasons.
-- Only the author edits or deletes a note. When the author is no longer an Admin, any Admin can edit it. No edit history is kept.
+- Only the author edits or deletes a note. When the author is no longer an Admin, any Admin can edit or delete it. No edit history is kept.
 - Only Admins see Admin Notes.
-- **Open point 4**: if any Admin can also delete a note whose author is no longer an Admin.
 
 ### Payments
 
@@ -145,7 +144,7 @@ The 5-a-side Teams play each other on Wednesdays. Today there are 8 Teams and 3 
 - After publication, Admins edit by hand: change a Field, add or remove a Slot on a Wednesday, cancel a Wednesday. A cancelled Wednesday is not replayed and nothing is rebalanced.
 - Admins see per-Team counts of opponents, Fields, Slots and Byes. The app warns, and does not block, when an edit makes an imbalance.
 - Adherents see the published Fixtures.
-- **Open point 2**: if each 5-a-side Team gets a calendar link, as 7-a-side Teams do.
+- One iCal link covers all Championnat Interne Fixtures, for every 5-a-side player. It is shown to every Adherent. It has a random part and cannot be reset. There is no link per 5-a-side Team.
 
 Detail: [Should the app build the Championnat Interne schedule?](https://github.com/chypriote/les-sportifves/issues/11)
 
@@ -203,7 +202,7 @@ Detail: [How does a Session Lead record Monday Session attendance?](https://gith
   3. earliest registration.
 - The Admin edits the list and confirms. The app emails each invited man the link to form 2.
 - When a man does not pay, an Admin removes him and invites the next one by hand. There is no automatic deadline.
-- **Open point 5**: who sees the Wait List apart from Admins.
+- Only Admins see the Wait List. A man sees no state in the app; he gets the invitation email.
 
 ### Tournament Participations
 
@@ -224,7 +223,7 @@ Detail: [How do Sunday Tournament participations and their payments work?](https
 - The Association Calendar is an iCal feed that the app builds from its data: the Sunday Tournaments and the Open Events. Each event has its date, time, Field name and address, and its registration link. It shows no names and no Teams.
 - The feed is public. Any person can add it to Google Calendar or to a phone. The app does not display a calendar.
 - Monday Sessions, the Championnat Interne and the FSGT Tournament are not on the Association Calendar.
-- **Open point 6**: if the association's Google calendar stays next to this feed.
+- The association's Google calendar stops. The feed is the only association calendar. Google Calendar can subscribe to the feed by its address; Admins tell the followers of the old calendar to add it.
 
 Detail: [What do the public pages contain?](https://github.com/chypriote/les-sportifves/issues/14)
 
@@ -277,7 +276,7 @@ Detail: [How are the app's own French and English texts kept and edited?](https:
 |---|---|---|---|---|---|---|
 | Public Page, Association Calendar feed | See | See | | | | Edit |
 | Adherent Page, Field pages | — | See | | | | Edit |
-| Adherent list | — | Short form | + full phones (Open point 1) | | | All fields, edit |
+| Adherent list | — | Short form | + full phones of own Team players and of 5-a-side Captains | | | All fields, edit |
 | Own record, own Licence, own Payments | — | See; sends Change Requests | | | | Edit |
 | Change Requests | — | Creates; sees own and their state | | | | Sees all, marks done |
 | Admin Notes | — | — | — | — | — | See, write |
@@ -285,7 +284,7 @@ Detail: [How are the app's own French and English texts kept and edited?](https:
 | Photos, Medical Certificates | — | Own only | | | | Upload, see all |
 | Payments | — | Own only | | | | See, edit |
 | Teams and players | — | See, current Season | | | | Edit |
-| Championnat Interne Fixtures | — | See, once published | | | | Generate, edit |
+| Championnat Interne Fixtures | — | See, once published; the iCal link | | | | Generate, edit |
 | FSGT Fixtures, scores, Opponents | — | See | | + the Team's iCal link | | Edit |
 | Monday Sessions | — | Invitation list (short form) and note | | | Registers, invites, edits the lists and the note; sees the order and counts | Same, + cancel, + each Adherent's count |
 | Sunday Tournaments | Dates and Fields, on the feed | Who took part | | | | Edit; Wait List, Payments, Sunday Teams |
