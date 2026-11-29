@@ -229,7 +229,8 @@ Detail: [What do the public pages contain?](https://github.com/chypriote/les-spo
 
 ## 12. Fields
 
-- A Field the association uses has: name, address, one or both Formats, description, shoe advice, Google Maps link, a photo guide (ordered photos with captions) and photos of the Field. An away Field has a name and an address only.
+- A Field the association uses has: name, address, one or both Formats, description, one shoe advice, Google Maps link, a photo guide (ordered photos with captions) and photos of the Field. An away Field has a name and an address only.
+- A shoe advice is a record shared by many Fields: a name, a text and a picture. An Admin creates and edits the records and picks one for each Field. Editing a record changes it on every Field that uses it. The Field page shows it as a card.
 - Admins edit all of it. Admins set the order of the Fields by hand; every Adherent sees the Fields in that order.
 - Adherents see the Field pages. Visitors see only the name and address of a Field, on a public event.
 
@@ -261,7 +262,7 @@ Detail: [What do the public pages contain?](https://github.com/chypriote/les-spo
 
 - French is the default and has no prefix in the web address. English is under `/en/...`. A "FR | EN" switcher is in the page header. The app sets no language cookie and does not read the browser language.
 - App texts (buttons, labels, error messages) are in two files in the code. Only a developer edits them.
-- Texts that Admins type (Sections, Field description, shoe advice, photo captions): French is required, English is optional.
+- Texts that Admins type (Sections, Field description, shoe advice name and text, photo captions): French is required, English is optional.
 - When an English text is missing, the page shows the French text.
 - Team names and event names have one value, with no translation. Dates follow the page language.
 - Emails (sign-in, Sunday Tournament payment link, contact form) are in French only. Each email that an Admin triggers has a "copy text" option, so the Admin can send an English version by hand. The app stores no language per person.

@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, gt, lt, max } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
-import { fieldPhotos, fields } from "./db/schema";
+import { fieldPhotos, fields, shoeAdvice } from "./db/schema";
 import { requireAdherentView, requireAdminView, type View } from "./views.server";
 
 export type PhotoKind = "guide" | "field";
@@ -12,11 +12,10 @@ export type FieldInput = {
   sevenASide: boolean;
   descriptionFr: string;
   descriptionEn: string;
-  shoeAdviceFr: string;
-  shoeAdviceEn: string;
+  shoeAdviceId: string;
   mapsUrl: string;
 };
-export type FieldErrors = Partial<Record<"name" | "address" | "format" | "descriptionFr" | "shoeAdviceFr" | "mapsUrl", true>>;
+export type FieldErrors = Partial<Record<"name" | "address" | "format" | "descriptionFr" | "shoeAdvice" | "mapsUrl", true>>;
 
 export const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
 
@@ -31,7 +30,6 @@ export function validateField(input: FieldInput): FieldErrors {
   if (!input.isUsed) return errors;
   if (!input.fiveASide && !input.sevenASide) errors.format = true;
   if (!input.descriptionFr.trim()) errors.descriptionFr = true;
-  if (!input.shoeAdviceFr.trim()) errors.shoeAdviceFr = true;
   if (input.mapsUrl.trim() && !/^https:\/\/\S+$/.test(input.mapsUrl.trim())) errors.mapsUrl = true;
   return errors;
 }
@@ -53,7 +51,13 @@ export async function getField(d1: D1Database, view: View | null, id: string) {
     .from(fieldPhotos)
     .where(eq(fieldPhotos.fieldId, id))
     .orderBy(asc(fieldPhotos.kind), asc(fieldPhotos.position));
-  return { field, guide: photos.filter((p) => p.kind === "guide"), photos: photos.filter((p) => p.kind === "field") };
+  const [advice] = field.shoeAdviceId ? await db.select().from(shoeAdvice).where(eq(shoeAdvice.id, field.shoeAdviceId)) : [];
+  return {
+    field,
+    shoeAdvice: advice ? { ...advice, r2Key: undefined, hasPicture: advice.r2Key !== null } : null,
+    guide: photos.filter((p) => p.kind === "guide"),
+    photos: photos.filter((p) => p.kind === "field"),
+  };
 }
 
 export async function saveField(
@@ -64,6 +68,11 @@ export async function saveField(
 ): Promise<{ id: string } | { errors: FieldErrors }> {
   requireAdminView(view);
   const errors = validateField(input);
+  const db = drizzle(d1);
+  if (input.isUsed) {
+    const [advice] = await db.select({ id: shoeAdvice.id }).from(shoeAdvice).where(eq(shoeAdvice.id, input.shoeAdviceId));
+    if (!advice) errors.shoeAdvice = true;
+  }
   if (Object.keys(errors).length) return { errors };
   const used = input.isUsed;
   const values = {
@@ -74,11 +83,9 @@ export async function saveField(
     sevenASide: used && input.sevenASide,
     descriptionFr: used ? blank(input.descriptionFr) : null,
     descriptionEn: used ? blank(input.descriptionEn) : null,
-    shoeAdviceFr: used ? blank(input.shoeAdviceFr) : null,
-    shoeAdviceEn: used ? blank(input.shoeAdviceEn) : null,
+    shoeAdviceId: used ? input.shoeAdviceId : null,
     mapsUrl: used ? blank(input.mapsUrl) : null,
   };
-  const db = drizzle(d1);
   if (id === null) {
     id = crypto.randomUUID();
     const [{ last }] = await db.select({ last: max(fields.position) }).from(fields);

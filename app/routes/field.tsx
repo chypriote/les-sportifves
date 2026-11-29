@@ -17,7 +17,7 @@ export default function Field() {
   const t = useT();
   const lang = useLang();
   const prefix = prefixFor(lang);
-  const { view, field, guide, photos } = useLoaderData<typeof loader>();
+  const { view, field, shoeAdvice, guide, photos } = useLoaderData<typeof loader>();
   const figures = (list: typeof guide) => (
     <ol>
       {list.map((p) => (
@@ -46,8 +46,14 @@ export default function Field() {
       )}
       <h2>{t("fields.description")}</h2>
       <p>{localized(lang, field.descriptionFr ?? "", field.descriptionEn)}</p>
-      <h2>{t("fields.shoeAdvice")}</h2>
-      <p>{localized(lang, field.shoeAdviceFr ?? "", field.shoeAdviceEn)}</p>
+      {shoeAdvice && (
+        <section>
+          <h2>{t("fields.shoeAdvice")}</h2>
+          {shoeAdvice.hasPicture && <img src={`/shoe-advice/${shoeAdvice.id}/picture`} alt="" loading="lazy" width={240} />}
+          <h3>{localized(lang, shoeAdvice.nameFr, shoeAdvice.nameEn)}</h3>
+          <p>{localized(lang, shoeAdvice.textFr, shoeAdvice.textEn)}</p>
+        </section>
+      )}
       {guide.length > 0 && (
         <>
           <h2>{t("fields.guide")}</h2>

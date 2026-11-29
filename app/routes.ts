@@ -21,6 +21,15 @@ export default [
     ];
   }),
   route("files/:id", "routes/photo.tsx"),
+  route("shoe-advice/:id/picture", "routes/shoe-advice-picture.tsx"),
+  ...["", "en/"].flatMap((p) => {
+    const id = p ? "-en" : "";
+    return [
+      route(`${p}admin/shoe-advice`, "routes/admin-shoe-advice.tsx", { id: `admin-shoe-advice${id}` }),
+      route(`${p}admin/shoe-advice/new`, "routes/admin-shoe-advice-edit.tsx", { id: `admin-shoe-advice-new${id}` }),
+      route(`${p}admin/shoe-advice/:id`, "routes/admin-shoe-advice-edit.tsx", { id: `admin-shoe-advice-edit${id}` }),
+    ];
+  }),
   route("person-files/:kind/:id", "routes/person-file.tsx"),
   route("admin/certificates", "routes/admin-certificates.tsx"),
   route("en/admin/certificates", "routes/admin-certificates.tsx", { id: "admin-certificates-en" }),

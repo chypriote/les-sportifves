@@ -14,7 +14,8 @@ import {
   type PhotoKind,
 } from "../fields.server";
 import { formText } from "../form";
-import { langFromPath, prefixFor, useLang, useT } from "../i18n";
+import { listShoeAdvice } from "../shoe-advice.server";
+import { langFromPath, localized, prefixFor, useLang, useT } from "../i18n";
 import { currentView, signInRedirect } from "../session.server";
 import type { Route } from "./+types/field-edit";
 
@@ -27,8 +28,10 @@ async function signedInView(request: Request) {
 export async function loader({ request, params }: Route.LoaderArgs) {
   const { view } = await signedInView(request);
   if (view !== "admin") throw new Response(null, { status: 403 });
-  if (!params.id) return { field: null, guide: [], photos: [] };
-  return getField(env.DB, view, params.id);
+  const advice = await listShoeAdvice(env.DB, view);
+  const options = advice.map((a) => ({ id: a.id, nameFr: a.nameFr, nameEn: a.nameEn }));
+  if (!params.id) return { field: null, guide: [], photos: [], options };
+  return { ...(await getField(env.DB, view, params.id)), options };
 }
 
 export async function action({ request, params }: Route.ActionArgs) {
@@ -45,8 +48,7 @@ export async function action({ request, params }: Route.ActionArgs) {
       sevenASide: form.has("sevenASide"),
       descriptionFr: formText(form, "descriptionFr"),
       descriptionEn: formText(form, "descriptionEn"),
-      shoeAdviceFr: formText(form, "shoeAdviceFr"),
-      shoeAdviceEn: formText(form, "shoeAdviceEn"),
+      shoeAdviceId: formText(form, "shoeAdviceId"),
       mapsUrl: formText(form, "mapsUrl"),
     };
     const result = await saveField(env.DB, view, params.id ?? null, input);
@@ -77,7 +79,8 @@ export async function action({ request, params }: Route.ActionArgs) {
 export default function FieldEdit() {
   const t = useT();
   const prefix = prefixFor(useLang());
-  const { field, guide, photos } = useLoaderData<typeof loader>();
+  const { field, guide, photos, options } = useLoaderData<typeof loader>();
+  const lang = useLang();
   const result = useActionData<typeof action>();
   const errors: FieldErrors = (result && "errors" in result && result.errors) || {};
   const photoError = result && "photoError" in result ? result.photoError : null;
@@ -169,17 +172,17 @@ export default function FieldEdit() {
         </p>
         <p>
           <label>
-            {t("fields.shoeAdviceFr")}
-            <br />
-            <textarea name="shoeAdviceFr" defaultValue={field?.shoeAdviceFr ?? ""} {...bad("shoeAdviceFr")} />
-          </label>
-        </p>
-        <p>
-          <label>
-            {t("fields.shoeAdviceEn")}
-            <br />
-            <textarea name="shoeAdviceEn" defaultValue={field?.shoeAdviceEn ?? ""} />
-          </label>
+            {t("fields.shoeAdvice")}{" "}
+            <select name="shoeAdviceId" defaultValue={field?.shoeAdviceId ?? ""} {...bad("shoeAdvice")}>
+              <option value="" />
+              {options.map((o) => (
+                <option key={o.id} value={o.id}>
+                  {localized(lang, o.nameFr, o.nameEn)}
+                </option>
+              ))}
+            </select>
+          </label>{" "}
+          <Link to={`${prefix}/admin/shoe-advice`}>{t("shoeAdvice.manage")}</Link>
         </p>
         <p>
           <label>
