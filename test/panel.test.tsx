@@ -59,6 +59,18 @@ describe("panel navigation", () => {
     expect(render(null, true)).not.toContain('class="button"');
   });
 
+  it("shows only the links the person has access to", () => {
+    const at = (nav: unknown) => render("adherent", false, "/me", { name: "Ana", role: null, nav });
+    const none = at({ licences: false, calendarFive: false });
+    expect(none).not.toContain('href="/licences"');
+    expect(none).not.toContain('href="/championnat"');
+    expect(none).not.toContain("foot à 7");
+    const both = at({ licences: true, calendarFive: true });
+    expect(both).toContain('href="/licences"');
+    expect(both).toContain('href="/championnat"');
+    expect(both).toContain("Calendrier foot à 5");
+  });
+
   it("shows the name and the role label under it", () => {
     const who = (role: unknown) => render("adherent", false, "/me", { name: "Ana Roy", role });
     expect(who({ kind: "admin" })).toContain("<span>Admin</span>");
