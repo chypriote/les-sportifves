@@ -1,6 +1,6 @@
 import { Form, useActionData, useSearchParams } from "react-router";
-import { Heading } from "../components/Heading";
 import { Layout } from "../components/Layout";
+import { PhotoBand } from "../components/PhotoBand";
 import { env } from "cloudflare:workers";
 import { langFromPath, useLang, useT } from "../i18n";
 import { panelPath } from "../panel";
@@ -32,19 +32,20 @@ export default function SignIn() {
   const [params] = useSearchParams();
   return (
     <Layout public>
-      <Heading>{t("signIn.title")}</Heading>
-      {params.has("error") && <p role="alert">{t("signIn.badLink")}</p>}
-      {result?.status === "invalid" && <p role="alert">{t("signIn.invalidEmail")}</p>}
-      {result?.status === "sent" ? (
-        <p role="status">{t("signIn.sent")}</p>
-      ) : (
-        <Form method="post" action={lang === "en" ? "/en/sign-in" : "/sign-in"}>
-          <label>
-            {t("signIn.email")} <input type="email" name="email" required autoComplete="email" />
-          </label>{" "}
-          <button type="submit">{t("signIn.submit")}</button>
-        </Form>
-      )}
+      <PhotoBand title={t("signIn.title")}>
+        {params.has("error") && <p role="alert">{t("signIn.badLink")}</p>}
+        {result?.status === "invalid" && <p role="alert">{t("signIn.invalidEmail")}</p>}
+        {result?.status === "sent" ? (
+          <p role="status">{t("signIn.sent")}</p>
+        ) : (
+          <Form method="post" action={lang === "en" ? "/en/sign-in" : "/sign-in"}>
+            <label>
+              {t("signIn.email")} <input type="email" name="email" required autoComplete="email" />
+            </label>{" "}
+            <button type="submit">{t("signIn.submit")}</button>
+          </Form>
+        )}
+      </PhotoBand>
     </Layout>
   );
 }
