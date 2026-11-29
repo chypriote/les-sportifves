@@ -214,10 +214,14 @@ Detail: [How does a Session Lead record Monday Session attendance?](https://gith
 - The app handles no payment outside HelloAsso and no attendance check on the day.
 - A Tournament Guest is known by name and email. One email is one person, so the history stays when a Tournament Guest becomes an Adherent. A Tournament Guest has the Visitor view.
 - Adherents see who took part. Admins also see the linked Payment.
+- Form 1 asks two more things, for women and for men on the Wait List: the **level** (Débutant, Intermédiaire or Confirmé) and **who they must play with** (free text, optional). The app reads both from the form 1 answer, matched by email, and copies them to the person's Tournament Participation. Form 2 asks neither. Admins can edit both on the Participation. Only Admins see them.
 
 ### Sunday Teams
 
 - An Admin builds the Sunday Teams of the day from the Tournament Participations. Each person is in one Sunday Team. Only Admins see Sunday Teams.
+- The Admin picks 4 or 5 Sunday Teams for each Sunday Tournament. The default is 4. When the Admin goes from 5 to 4, the people of the removed team go to "Sans équipe".
+- The Admin moves people between Sunday Teams, and to and from "Sans équipe", by drag and drop. The app never builds Sunday Teams by itself.
+- Each person shows their level and their "who they must play with" text. The app keeps no number per level and shows no sum or count of levels per team: a Sunday Team has 5 or 6 people and the Admin counts by eye.
 
 Detail: [How do Sunday Tournament participations and their payments work?](https://github.com/chypriote/les-sportifves/issues/12)
 
