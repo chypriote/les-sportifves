@@ -124,7 +124,7 @@ The FSGT form a Captain fills for a game, listing the players and their Licences
 _Avoid_: Feuille de match (in code), team sheet
 
 **Sunday Tournament**:
-A one-day tournament the association runs on the first Sunday of each month, open to Adherents and Tournament Guests. Women register directly; men join the Wait List.
+A one-day tournament the association runs on the first Sunday of each month, open to Adherents and Tournament Guests. Women register directly; men join the Wait List. It is always played on the same Field.
 _Avoid_: Tournament (alone), event
 
 **Wait List**:

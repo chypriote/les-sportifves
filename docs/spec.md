@@ -190,7 +190,8 @@ Detail: [How does a Session Lead record Monday Session attendance?](https://gith
 ## 10. Sunday Tournaments
 
 - The app creates one Sunday Tournament on the first Sunday of each month of the Season. An Admin can move or cancel one.
-- Each Sunday Tournament has two HelloAsso forms, new every month. An Admin links them.
+- Every Sunday Tournament is played on the same Field. An Admin picks that Field once, in a setting, among the Fields the association uses. Upcoming Sunday Tournaments follow the setting; past ones keep the Field they had. A Sunday Tournament has no Field input. The app blocks the delete of a Field that a Sunday Tournament uses.
+- Each Sunday Tournament has two HelloAsso forms, new every month. An Admin links them by pasting the HelloAsso link of each form, not a slug. The app accepts only a link that looks like a HelloAsso form and rejects any other text; it reads the form's identity from the link.
   - Form 1, registration: women pay there; men join the Wait List there for free. Adherents and non-Adherents use the same form.
   - Form 2: the men's payment form.
 - Place limits stay in HelloAsso. The app keeps no place count.
