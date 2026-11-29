@@ -394,3 +394,67 @@ export const mondayRegistrations = sqliteTable(
   },
   (t) => [uniqueIndex("monday_registrations_session_person").on(t.sessionId, t.personId)],
 );
+
+// One per Season. publishedAt stays null while the Fixtures are a draft that only Admins see.
+export const championnatPlans = sqliteTable("championnat_plans", {
+  seasonId: text("season_id")
+    .primaryKey()
+    .references(() => seasons.id),
+  firstDate: text("first_date").notNull(),
+  lastDate: text("last_date").notNull(),
+  publishedAt: text("published_at"),
+});
+
+export const championnatSlots = sqliteTable(
+  "championnat_slots",
+  {
+    id: text("id").primaryKey(),
+    seasonId: text("season_id")
+      .notNull()
+      .references(() => seasons.id),
+    fieldId: text("field_id")
+      .notNull()
+      .references(() => fields.id),
+    startTime: text("start_time").notNull(),
+  },
+  (t) => [uniqueIndex("championnat_slots_unique").on(t.seasonId, t.fieldId, t.startTime)],
+);
+
+// kind "add" needs fieldId and startTime; "remove" needs slotId; "change" needs slotId and the new fieldId.
+export const championnatSlotChanges = sqliteTable(
+  "championnat_slot_changes",
+  {
+    id: text("id").primaryKey(),
+    seasonId: text("season_id")
+      .notNull()
+      .references(() => seasons.id),
+    date: text("date").notNull(),
+    kind: text("kind", { enum: ["add", "remove", "change"] }).notNull(),
+    slotId: text("slot_id").references(() => championnatSlots.id, { onDelete: "cascade" }),
+    fieldId: text("field_id").references(() => fields.id),
+    startTime: text("start_time"),
+  },
+  (t) => [index("championnat_slot_changes_season").on(t.seasonId, t.date)],
+);
+
+export const championnatFixtures = sqliteTable(
+  "championnat_fixtures",
+  {
+    id: text("id").primaryKey(),
+    seasonId: text("season_id")
+      .notNull()
+      .references(() => seasons.id),
+    date: text("date").notNull(),
+    fieldId: text("field_id")
+      .notNull()
+      .references(() => fields.id),
+    startTime: text("start_time").notNull(),
+    teamAId: text("team_a_id")
+      .notNull()
+      .references(() => teams.id, { onDelete: "cascade" }),
+    teamBId: text("team_b_id")
+      .notNull()
+      .references(() => teams.id, { onDelete: "cascade" }),
+  },
+  (t) => [index("championnat_fixtures_season").on(t.seasonId, t.date)],
+);
