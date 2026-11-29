@@ -4,7 +4,7 @@ import { Heading } from "../components/Heading";
 import { Layout } from "../components/Layout";
 import { langFromPath, useLang, useT } from "../i18n";
 import { FixtureList } from "../components/FixtureList";
-import { listTeamFixtures } from "../fixtures.server";
+import { listTeamFixtures, teamCalendarToken } from "../fixtures.server";
 import { formText } from "../people.server";
 import { requireAdmin } from "../session.server";
 import { getAdminTeam, removeTeam, renameTeam, setCaptain, setPlayers } from "../teams.server";
@@ -14,7 +14,12 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   await requireAdmin(request);
   const page = await getAdminTeam(env.DB, params.id);
   if (!page) throw new Response("Not found", { status: 404 });
-  return { ...page, fixtures: page.team.format === "seven" ? await listTeamFixtures(env.DB, params.id) : [] };
+  const token = await teamCalendarToken(env.DB, params.id);
+  return {
+    ...page,
+    fixtures: page.team.format === "seven" ? await listTeamFixtures(env.DB, params.id) : [],
+    calendarUrl: token ? `${new URL(request.url).origin}/calendar/team/${token}` : null,
+  };
 }
 
 export async function action({ request, params }: Route.ActionArgs) {
@@ -35,7 +40,7 @@ export async function action({ request, params }: Route.ActionArgs) {
 export default function AdminTeam() {
   const t = useT();
   const prefix = useLang() === "en" ? "/en" : "";
-  const { team, members, playerIds, fixtures } = useLoaderData<typeof loader>();
+  const { team, members, playerIds, fixtures, calendarUrl } = useLoaderData<typeof loader>();
   const result = useActionData<typeof action>();
   return (
     <Layout>
@@ -86,6 +91,11 @@ export default function AdminTeam() {
 
       {team.format === "seven" && (
         <>
+          {calendarUrl && (
+            <p>
+              {t("teams.calendar")} : <a href={calendarUrl}>{calendarUrl}</a>
+            </p>
+          )}
           <FixtureList fixtures={fixtures} editPrefix={`${prefix}/admin/fixtures`} />
           <p>
             <Link to={`${prefix}/admin/teams/${team.id}/fixtures/new`}>{t("fixtures.add")}</Link>

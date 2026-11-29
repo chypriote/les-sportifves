@@ -49,6 +49,7 @@ export default [
       route(`${p}admin/teams/:teamId/fixtures/new`, "routes/admin-fixture.tsx", { id: `admin-fixture-new${id}` }),
       route(`${p}admin/fixtures/:id`, "routes/admin-fixture.tsx", { id: `admin-fixture${id}` }),
       route(`${p}admin/opponents`, "routes/admin-opponents.tsx", { id: `admin-opponents${id}` }),
+      route(`${p}opponents/:id`, "routes/opponent.tsx", { id: `opponent${id}` }),
     ];
   }),
   route("licences", "routes/captain-licences.tsx"),
@@ -76,6 +77,7 @@ export default [
   route("open-events", "routes/open-events.tsx"),
   route("en/open-events", "routes/open-events.tsx", { id: "open-events-en" }),
   route("calendar.ics", "routes/calendar-feed.tsx"),
+  route("calendar/team/:token", "routes/team-calendar.tsx"),
   route("sessions", "routes/sessions.tsx"),
   route("en/sessions", "routes/sessions.tsx", { id: "sessions-en" }),
   route("sessions/:id", "routes/session.tsx"),

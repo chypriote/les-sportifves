@@ -1,6 +1,7 @@
-import { asc, count, eq } from "drizzle-orm";
+import { and, asc, count, eq, inArray, isNull } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
-import { FIXTURE_STATUSES, fields, fixtures, opponents, teams, type FixtureStatus } from "./db/schema";
+import { buildCalendar, type CalendarEvent } from "./calendar";
+import { FIXTURE_STATUSES, fields, fixtures, opponents, seasons, teams, type FixtureStatus } from "./db/schema";
 
 export type FixtureError =
   | "fixtureTeam"
@@ -13,6 +14,7 @@ export type FixtureError =
   | "fixtureNotFound"
   | "opponentName"
   | "opponentNotFound"
+  | "opponentMergeSame"
   | "opponentHasFixtures";
 
 // Raw form values. An empty opponentId/fieldId means "add the new one named below".
@@ -135,6 +137,7 @@ export async function listTeamFixtures(d1: D1Database, teamId: string) {
       note: fixtures.note,
       ourScore: fixtures.ourScore,
       theirScore: fixtures.theirScore,
+      opponentId: fixtures.opponentId,
       opponent: opponents.name,
       field: fields.name,
     })
@@ -172,4 +175,100 @@ export async function deleteOpponent(d1: D1Database, id: string): Promise<{ erro
   if (n > 0) return { error: "opponentHasFixtures" };
   await db.delete(opponents).where(eq(opponents.id, id));
   return {};
+}
+
+// The Fixtures move to `keepId`, then `dropId` goes, in one batch.
+export async function mergeOpponents(d1: D1Database, keepId: string, dropId: string): Promise<{ error?: FixtureError }> {
+  if (keepId === dropId) return { error: "opponentMergeSame" };
+  const db = drizzle(d1);
+  const found = await db.select({ id: opponents.id }).from(opponents).where(inArray(opponents.id, [keepId, dropId]));
+  if (found.length !== 2) return { error: "opponentNotFound" };
+  await db.batch([
+    db.update(fixtures).set({ opponentId: keepId }).where(eq(fixtures.opponentId, dropId)),
+    db.delete(opponents).where(eq(opponents.id, dropId)),
+  ]);
+  return {};
+}
+
+// Every Fixture against the Opponent, across Seasons, oldest first.
+export async function getOpponentPage(d1: D1Database, id: string) {
+  const db = drizzle(d1);
+  const [opponent] = await db.select().from(opponents).where(eq(opponents.id, id));
+  if (!opponent) return null;
+  const rows = await db
+    .select({
+      id: fixtures.id,
+      date: fixtures.date,
+      kickoff: fixtures.kickoff,
+      isHome: fixtures.isHome,
+      status: fixtures.status,
+      note: fixtures.note,
+      ourScore: fixtures.ourScore,
+      theirScore: fixtures.theirScore,
+      opponentId: fixtures.opponentId,
+      opponent: opponents.name,
+      field: fields.name,
+      team: teams.name,
+      season: seasons.name,
+    })
+    .from(fixtures)
+    .innerJoin(opponents, eq(opponents.id, fixtures.opponentId))
+    .innerJoin(fields, eq(fields.id, fixtures.fieldId))
+    .innerJoin(teams, eq(teams.id, fixtures.teamId))
+    .innerJoin(seasons, eq(seasons.id, fixtures.seasonId))
+    .where(eq(fixtures.opponentId, id))
+    .orderBy(asc(fixtures.date), asc(fixtures.kickoff));
+  return { opponent, fixtures: rows };
+}
+
+// Made on first use, so Teams that exist already need no migration. The update cannot overwrite a token.
+export async function teamCalendarToken(d1: D1Database, teamId: string): Promise<string | null> {
+  const db = drizzle(d1);
+  const [team] = await db.select({ token: teams.icalToken, format: teams.format }).from(teams).where(eq(teams.id, teamId));
+  if (!team || team.format !== "seven") return null;
+  if (team.token) return team.token;
+  await db.update(teams).set({ icalToken: crypto.randomUUID() }).where(and(eq(teams.id, teamId), isNull(teams.icalToken)));
+  const [made] = await db.select({ token: teams.icalToken }).from(teams).where(eq(teams.id, teamId));
+  return made.token;
+}
+
+const STATUS_FR = { scheduled: "", postponed: "reporté", cancelled: "annulé" } as const;
+
+// The Team's Fixtures. A postponed or cancelled one stays, marked in its title and its STATUS.
+export async function getTeamFeed(d1: D1Database, token: string): Promise<string | null> {
+  const db = drizzle(d1);
+  const [team] = await db.select({ id: teams.id, name: teams.name }).from(teams).where(eq(teams.icalToken, token));
+  if (!team) return null;
+  const rows = await db
+    .select({
+      id: fixtures.id,
+      date: fixtures.date,
+      kickoff: fixtures.kickoff,
+      isHome: fixtures.isHome,
+      status: fixtures.status,
+      note: fixtures.note,
+      opponent: opponents.name,
+      fieldName: fields.name,
+      address: fields.address,
+    })
+    .from(fixtures)
+    .innerJoin(opponents, eq(opponents.id, fixtures.opponentId))
+    .innerJoin(fields, eq(fields.id, fixtures.fieldId))
+    .where(eq(fixtures.teamId, team.id))
+    .orderBy(asc(fixtures.date), asc(fixtures.kickoff));
+  const events: CalendarEvent[] = rows.map((f) => {
+    const mark = STATUS_FR[f.status];
+    return {
+      uid: `fixture-${f.id}`,
+      name: `${team.name} contre ${f.opponent}${mark ? ` (${mark})` : ""}`,
+      date: f.date,
+      startTime: f.kickoff,
+      fieldName: f.fieldName,
+      address: f.address,
+      url: null,
+      status: f.status === "cancelled" ? "CANCELLED" : f.status === "postponed" ? "TENTATIVE" : "CONFIRMED",
+      description: [f.isHome ? "Domicile" : "Extérieur", mark, f.status === "postponed" ? f.note : null].filter(Boolean).join(" - "),
+    };
+  });
+  return buildCalendar(events);
 }

@@ -4,16 +4,22 @@ import { Heading } from "../components/Heading";
 import { Layout } from "../components/Layout";
 import { useLang, useT } from "../i18n";
 import { FixtureList } from "../components/FixtureList";
-import { listTeamFixtures } from "../fixtures.server";
+import { listTeamFixtures, teamCalendarToken } from "../fixtures.server";
 import { requireAdherent, today } from "../session.server";
 import { getTeamPage } from "../teams.server";
 import type { Route } from "./+types/team";
 
 export async function loader({ request, params }: Route.LoaderArgs) {
-  const { personId } = await requireAdherent(request);
+  const { view, personId } = await requireAdherent(request);
   const team = await getTeamPage(env.DB, today(), params.id, personId);
   if (!team) throw new Response("Not found", { status: 404 });
-  return { ...team, fixtures: team.format === "seven" ? await listTeamFixtures(env.DB, team.id) : [] };
+  const seven = team.format === "seven";
+  const token = seven && (view === "admin" || team.captain?.id === personId) ? await teamCalendarToken(env.DB, team.id) : null;
+  return {
+    ...team,
+    fixtures: seven ? await listTeamFixtures(env.DB, team.id) : [],
+    calendarUrl: token ? `${new URL(request.url).origin}/calendar/team/${token}` : null,
+  };
 }
 
 export default function Team() {
@@ -39,6 +45,11 @@ export default function Team() {
           </li>
         ))}
       </ul>
+      {team.calendarUrl && (
+        <p>
+          {t("teams.calendar")} : <a href={team.calendarUrl}>{team.calendarUrl}</a>
+        </p>
+      )}
       {team.format === "seven" && <FixtureList fixtures={team.fixtures} />}
     </Layout>
   );
