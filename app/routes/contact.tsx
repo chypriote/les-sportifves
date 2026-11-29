@@ -1,8 +1,8 @@
 import { env } from "cloudflare:workers";
 import { Link, useActionData } from "react-router";
 import { submitContact, verifyTurnstile } from "../contact.server";
-import { Heading } from "../components/Heading";
 import { Layout } from "../components/Layout";
+import { PhotoBand } from "../components/PhotoBand";
 import { prefixFor, useLang, useT } from "../i18n";
 import { mailerFor } from "../mail.server";
 import type { Route } from "./+types/contact";
@@ -23,9 +23,10 @@ export default function Contact() {
   const result = useActionData<typeof action>();
   return (
     <Layout public>
-      <Heading>{t("contact.title")}</Heading>
-      {result && <p role={result.status === "sent" ? "status" : "alert"}>{t(`contact.${result.status}`)}</p>}
-      <Link to={prefixFor(lang) || "/"}>{t("contact.back")}</Link>
+      <PhotoBand title={t("contact.title")}>
+        {result && <p role={result.status === "sent" ? "status" : "alert"}>{t(`contact.${result.status}`)}</p>}
+        <Link to={prefixFor(lang) || "/"}>{t("contact.back")}</Link>
+      </PhotoBand>
     </Layout>
   );
 }
