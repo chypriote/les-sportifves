@@ -8,6 +8,7 @@ import { listLinkedSections } from "./sections.server";
 import { currentView } from "./session.server";
 
 export const links: LinksFunction = () => [
+  { rel: "icon", type: "image/png", href: "/logo.png" },
   { rel: "preconnect", href: "https://fonts.googleapis.com" },
   { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
   {
