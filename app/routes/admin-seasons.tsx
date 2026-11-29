@@ -1,18 +1,19 @@
 import { env } from "cloudflare:workers";
-import { Form, useActionData, useLoaderData } from "react-router";
+import { Form, Link, useActionData, useLoaderData } from "react-router";
 import { Heading } from "../components/Heading";
 import { Layout } from "../components/Layout";
-import { useT } from "../i18n";
+import { useLang, useT } from "../i18n";
 import { helloAssoClientFromEnv } from "../helloasso.server";
 import { firstLoad, importPayments, listSeasonsWithForms, setFormSlug } from "../payments.server";
 import { formText } from "../people.server";
 import { requireAdmin } from "../session.server";
+import { createDraftSeason, getDraftSeason, listPastSeasons, publishDraft } from "../seasons.server";
 import type { FirstLoadResult } from "../payments.server";
 import type { Route } from "./+types/admin-seasons";
 
 export async function loader({ request }: Route.LoaderArgs) {
   await requireAdmin(request);
-  return { seasons: await listSeasonsWithForms(env.DB) };
+  return { seasons: await listSeasonsWithForms(env.DB), draft: await getDraftSeason(env.DB), past: await listPastSeasons(env.DB) };
 }
 
 export async function action({ request }: Route.ActionArgs) {
@@ -20,6 +21,14 @@ export async function action({ request }: Route.ActionArgs) {
   const form = await request.formData();
   const intent = formText(form, "intent");
   const seasonId = formText(form, "seasonId");
+  if (intent === "createDraft") {
+    const created = await createDraftSeason(env.DB, { startDate: formText(form, "startDate"), endDate: formText(form, "endDate") });
+    return "error" in created ? { error: created.error } : { error: undefined };
+  }
+  if (intent === "publish") {
+    const published = await publishDraft(env.DB);
+    return "error" in published ? { error: published.error } : { error: undefined };
+  }
   if (intent === "setForm") return setFormSlug(env.DB, seasonId, formText(form, "formSlug"));
   if (intent === "firstLoad") {
     const file = form.get("file");
@@ -40,7 +49,8 @@ export async function action({ request }: Route.ActionArgs) {
 
 export default function AdminSeasons() {
   const t = useT();
-  const { seasons } = useLoaderData<typeof loader>();
+  const prefix = useLang() === "en" ? "/en" : "";
+  const { seasons, draft, past } = useLoaderData<typeof loader>();
   const result = useActionData<typeof action>();
   const failed = result && "failed" in result ? (result.failed as FirstLoadResult["failed"]) : [];
   return (
@@ -64,6 +74,37 @@ export default function AdminSeasons() {
           </ul>
         </div>
       )}
+      <h2>{t("seasons.draft")}</h2>
+      {draft ? (
+        <>
+          <p>
+            <Link to={`${prefix}/admin/seasons/draft`}>{draft.name}</Link> ({draft.startDate} / {draft.endDate})
+          </p>
+          <Form method="post">
+            <input type="hidden" name="intent" value="publish" />
+            <button type="submit">{t("seasons.publish")}</button>
+          </Form>
+        </>
+      ) : (
+        <Form method="post">
+          <input type="hidden" name="intent" value="createDraft" />
+          <label>
+            {t("seasons.startDate")} <input type="date" name="startDate" required />
+          </label>{" "}
+          <label>
+            {t("seasons.endDate")} <input type="date" name="endDate" required />
+          </label>{" "}
+          <button type="submit">{t("seasons.create")}</button>
+        </Form>
+      )}
+      <h2>{t("seasons.past")}</h2>
+      <ul>
+        {past.map((s) => (
+          <li key={s.id}>
+            {s.name} ({s.startDate} / {s.endDate})
+          </li>
+        ))}
+      </ul>
       <h2>{t("firstLoad.title")}</h2>
       <Form method="post" encType="multipart/form-data">
         <input type="hidden" name="intent" value="firstLoad" />

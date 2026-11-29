@@ -11,13 +11,14 @@ import type { Route } from "./+types/admin-teams";
 
 export async function loader({ request }: Route.LoaderArgs) {
   await requireAdmin(request);
-  return { teams: await listAdminTeams(env.DB) };
+  const seasonId = new URL(request.url).searchParams.get("season") || undefined;
+  return { seasonId: seasonId ?? "", teams: await listAdminTeams(env.DB, seasonId) };
 }
 
 export async function action({ request }: Route.ActionArgs) {
   await requireAdmin(request);
   const form = await request.formData();
-  const created = await createTeam(env.DB, { name: formText(form, "name"), format: formText(form, "format") });
+  const created = await createTeam(env.DB, { name: formText(form, "name"), format: formText(form, "format") }, formText(form, "seasonId") || undefined);
   if ("error" in created) return { error: created.error };
   const prefix = langFromPath(new URL(request.url).pathname) === "en" ? "/en" : "";
   return redirect(`${prefix}/admin/teams/${created.id}`);
@@ -26,7 +27,7 @@ export async function action({ request }: Route.ActionArgs) {
 export default function AdminTeams() {
   const t = useT();
   const prefix = useLang() === "en" ? "/en" : "";
-  const { teams } = useLoaderData<typeof loader>();
+  const { teams, seasonId } = useLoaderData<typeof loader>();
   const result = useActionData<typeof action>();
   return (
     <Layout>
@@ -41,6 +42,7 @@ export default function AdminTeams() {
       <h2>{t("admin.teams.add")}</h2>
       {result?.error && <p role="alert">{t(`error.${result.error}`)}</p>}
       <Form method="post">
+        <input type="hidden" name="seasonId" value={seasonId} />
         <label>
           {t("teams.name")} <input name="name" required />
         </label>{" "}
