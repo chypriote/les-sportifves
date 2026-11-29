@@ -21,7 +21,7 @@ Each part ends with the ticket that holds the detail of its decisions.
 
 ## 2. Sign-in
 
-- Sign-in is by email only, with no password. The app sends one email with a link and a 6-digit code. Each is valid for 15 minutes and for one use.
+- Sign-in is by email only, with no password. The app sends one email with a link. The link is valid for 15 minutes and for one use.
 - Any person can sign in with an email address.
   - If the email belongs to an Adherent of the current Season, the person gets the Adherent view and their roles.
   - If not, the person gets the Visitor view.
