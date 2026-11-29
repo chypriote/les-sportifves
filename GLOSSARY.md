@@ -17,7 +17,7 @@ The Adherent who leads a Team. A 7-a-side Captain fills the Team's Match Sheet a
 _Avoid_: Manager, coach
 
 **Session Lead**:
-An Adherent who records Monday Session attendance. Session Leads are not Admins.
+An Adherent who registers people for Monday Sessions, invites them, and keeps the Invitation list. Session Leads are not Admins.
 _Avoid_: Moderator, organiser
 
 **Change Request**:
@@ -77,8 +77,16 @@ The size of a game: 5-a-side or 7-a-side.
 _Avoid_: Type, category
 
 **Monday Session**:
-The association's weekly open football session on Monday. Adherents attend it.
+The association's weekly open football session on Monday. Adherents register through a Session Lead, who invites some of them. It has a note and the Invitation list. Admins can cancel one.
 _Avoid_: Training, Monday game
+
+**Monday Registration**:
+A person that a Session Lead or an Admin puts on the list of people who want to play at one Monday Session. The list is ordered: people registered but not invited at the last held Monday Session first, then those who attended the fewest Monday Sessions this Season, then the earliest to register. The first Session of a Season uses the previous Season's counts.
+_Avoid_: Sign-up, booking, Wait List (that is for Sunday Tournaments)
+
+**Invitation**:
+A Monday Registration picked to play at one Monday Session. The Invitation list is also the record of who attended; a Session Lead or an Admin can edit it at any time.
+_Avoid_: Attendance, selection
 
 **Championnat Interne**:
 The association's own competition between its 5-a-side Teams: three games every Wednesday, one per Slot. No score is kept.
