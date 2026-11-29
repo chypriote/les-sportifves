@@ -12,4 +12,6 @@ if (!adminEmail) {
 const target = process.argv.includes("--remote") ? "--remote" : "--local";
 const file = join(mkdtempSync(join(tmpdir(), "seed-")), "seed.sql");
 writeFileSync(file, seedSql(adminEmail, new Date()));
-execFileSync("npx", ["wrangler", "d1", "execute", "DB", target, "--file", file], { stdio: "inherit" });
+// On Windows npx is npx.cmd, which needs a shell.
+const windows = process.platform === "win32";
+execFileSync("npx", ["wrangler", "d1", "execute", "DB", target, "--file", windows ? `"${file}"` : file], { stdio: "inherit", shell: windows });
