@@ -64,7 +64,7 @@ export default function Session() {
     useLoaderData<typeof loader>();
   const result = useActionData<typeof action>();
   const post = (intent: string, personId: string, label: string) => (
-    <Form method="post" style={{ display: "inline" }}>
+    <Form method="post" className="inline">
       <input type="hidden" name="intent" value={intent} />
       <input type="hidden" name="personId" value={personId} />
       <button type="submit">{label}</button>

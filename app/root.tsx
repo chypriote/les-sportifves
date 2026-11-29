@@ -1,7 +1,19 @@
 import { env } from "cloudflare:workers";
+import type { LinksFunction } from "react-router";
 import { Links, Meta, Outlet, Scripts, ScrollRestoration } from "react-router";
+import appCss from "./app.css?url";
 import { useLang } from "./i18n";
 import { listLinkedSections } from "./sections.server";
+
+export const links: LinksFunction = () => [
+  { rel: "preconnect", href: "https://fonts.googleapis.com" },
+  { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
+  {
+    rel: "stylesheet",
+    href: "https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@900&family=Work+Sans:wght@400..700&display=swap",
+  },
+  { rel: "stylesheet", href: appCss },
+];
 
 export async function loader() {
   const sections = await listLinkedSections(env.DB, "header", env.HELLOASSO_ORGANIZATION);
