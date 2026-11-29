@@ -26,7 +26,7 @@ export default function SignIn() {
   const result = useActionData<typeof action>();
   const [params] = useSearchParams();
   return (
-    <Layout>
+    <Layout public>
       <Heading>{t("signIn.title")}</Heading>
       {params.has("error") && <p role="alert">{t("signIn.badLink")}</p>}
       {result?.status === "invalid" && <p role="alert">{t("signIn.invalidEmail")}</p>}

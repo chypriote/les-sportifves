@@ -22,7 +22,7 @@ export default function Contact() {
   const lang = useLang();
   const result = useActionData<typeof action>();
   return (
-    <Layout>
+    <Layout public>
       <Heading>{t("contact.title")}</Heading>
       {result && <p role={result.status === "sent" ? "status" : "alert"}>{t(`contact.${result.status}`)}</p>}
       <Link to={prefixFor(lang) || "/"}>{t("contact.back")}</Link>

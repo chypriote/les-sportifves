@@ -18,7 +18,7 @@ export default function Home() {
   const lang = useLang();
   const { view, sections, turnstileSiteKey } = useLoaderData<typeof loader>();
   return (
-    <Layout>
+    <Layout public>
       <Heading>{t("home.title")}</Heading>
       {sections.map((section) => (
         <SectionView key={section.id} section={section} lang={lang} turnstileSiteKey={turnstileSiteKey} />

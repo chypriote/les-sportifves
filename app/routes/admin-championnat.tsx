@@ -127,7 +127,7 @@ export default function AdminChampionnat() {
         {plan.slots.map((s) => (
           <li key={s.id}>
             {s.startTime} {fieldName(s.fieldId)}{" "}
-            <Form method="post" style={{ display: "inline" }}>
+            <Form method="post" className="inline">
               {hidden}
               <input type="hidden" name="intent" value="removeSlot" />
               <input type="hidden" name="id" value={s.id} />
@@ -157,7 +157,7 @@ export default function AdminChampionnat() {
               {c.date} - {t(`admin.championnat.kind.${c.kind}`)}: {slot ? `${slot.startTime} ${fieldName(slot.fieldId)}` : ""}
               {c.kind === "add" ? `${c.startTime} ${fieldName(c.fieldId)}` : ""}
               {c.kind === "change" ? ` -> ${fieldName(c.fieldId)}` : ""}{" "}
-              <Form method="post" style={{ display: "inline" }}>
+              <Form method="post" className="inline">
                 {hidden}
                 <input type="hidden" name="intent" value="removeChange" />
                 <input type="hidden" name="id" value={c.id} />
@@ -277,7 +277,7 @@ export default function AdminChampionnat() {
                       {published && (
                         <>
                           {" "}
-                          <Form method="post" style={{ display: "inline" }}>
+                          <Form method="post" className="inline">
                             {hidden}
                             <input type="hidden" name="intent" value="changeField" />
                             <input type="hidden" name="id" value={g.id} />
@@ -290,7 +290,7 @@ export default function AdminChampionnat() {
                             </select>{" "}
                             <button type="submit">{t("admin.championnat.changeField")}</button>
                           </Form>{" "}
-                          <Form method="post" style={{ display: "inline" }}>
+                          <Form method="post" className="inline">
                             {hidden}
                             <input type="hidden" name="intent" value="removeFixture" />
                             <input type="hidden" name="id" value={g.id} />

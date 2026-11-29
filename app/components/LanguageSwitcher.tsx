@@ -10,7 +10,7 @@ export function LanguageSwitcher() {
   const current = useLang();
   const t = useT();
   return (
-    <nav aria-label={t("lang.label")}>
+    <nav className="lang" aria-label={t("lang.label")}>
       {LANGS.map(({ lang, label }, i) => (
         <span key={lang}>
           {i > 0 && " | "}

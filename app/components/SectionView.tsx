@@ -13,7 +13,7 @@ function Items({ section, lang }: { section: Section; lang: Lang }) {
         {items.map((item, i) => (
           <details key={i}>
             <summary>{pick(lang, item.title)}</summary>
-            <p style={{ whiteSpace: "pre-line" }}>{pick(lang, item.text)}</p>
+            <p>{pick(lang, item.text)}</p>
           </details>
         ))}
       </>
@@ -23,7 +23,7 @@ function Items({ section, lang }: { section: Section; lang: Lang }) {
     <>
       {item.image && <img src={imageSrc(item.image)} alt={section.kind === "press" ? pick(lang, item.title) : ""} />}
       <h3>{pick(lang, item.title)}</h3>
-      {pick(lang, item.text) && <p style={{ whiteSpace: "pre-line" }}>{pick(lang, item.text)}</p>}
+      {pick(lang, item.text) && <p>{pick(lang, item.text)}</p>}
     </>
   );
   return (
@@ -40,13 +40,13 @@ export function SectionView({ section, lang, turnstileSiteKey }: { section: Sect
   const { kind, content } = section;
   const title = pick(lang, content.title);
   const text = pick(lang, content.text);
-  const image = content.image && (kind === "hero" || kind === "text_image") ? imageSrc(content.image) : null;
+  const image = kind === "hero" ? (content.image ? imageSrc(content.image) : "/header-photo.jpg") : kind === "text_image" && content.image ? imageSrc(content.image) : null;
   const video = kind === "video" ? videoId(content.video ?? "") : null;
   return (
-    <section>
+    <section className={kind === "hero" ? "hero" : undefined}>
       {title && <h2>{title}</h2>}
-      {image && <img src={image} alt={title} />}
-      {text && <p style={{ whiteSpace: "pre-line" }}>{text}</p>}
+      {image && <img src={image} alt={kind === "hero" ? "" : title} />}
+      {text && <p>{text}</p>}
       {video && (
         <iframe
           src={`https://www.youtube-nocookie.com/embed/${video}`}
@@ -83,7 +83,7 @@ export function SectionView({ section, lang, turnstileSiteKey }: { section: Sect
       )}
       {(kind === "blocks" || kind === "press" || kind === "faq") && <Items section={section} lang={lang} />}
       {content.buttons.map((button, i) => (
-        <a key={i} href={button.url}>
+        <a key={i} className="button" href={button.url}>
           {pick(lang, button.label)}
         </a>
       ))}
