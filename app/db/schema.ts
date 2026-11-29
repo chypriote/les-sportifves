@@ -362,6 +362,9 @@ export const mondaySessions = sqliteTable(
       .references(() => seasons.id),
     date: text("date").notNull(),
     cancelled: integer("cancelled", { mode: "boolean" }).notNull().default(false),
+    note: text("note"),
+    noteSavedBy: text("note_saved_by").references(() => people.id),
+    noteSavedAt: text("note_saved_at"),
   },
   (t) => [uniqueIndex("monday_sessions_season_date").on(t.seasonId, t.date)],
 );
@@ -458,3 +461,23 @@ export const championnatFixtures = sqliteTable(
   },
   (t) => [index("championnat_fixtures_season").on(t.seasonId, t.date)],
 );
+
+// The Invitation list of a Monday Session is also its attendance record. The person need not be registered.
+export const mondayInvitations = sqliteTable(
+  "monday_invitations",
+  {
+    id: text("id").primaryKey(),
+    sessionId: text("session_id")
+      .notNull()
+      .references(() => mondaySessions.id, { onDelete: "cascade" }),
+    personId: text("person_id")
+      .notNull()
+      .references(() => people.id),
+  },
+  (t) => [uniqueIndex("monday_invitations_session_person").on(t.sessionId, t.personId)],
+);
+
+export const settings = sqliteTable("settings", {
+  key: text("key").primaryKey(),
+  value: text("value").notNull(),
+});

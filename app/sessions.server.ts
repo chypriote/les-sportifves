@@ -1,10 +1,21 @@
-import { and, asc, eq, gt, inArray, isNull, or } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray, isNull, lt, or } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import { shortNames } from "./adherents";
-import { memberships, mondayRegistrations, mondaySessions, people, seasons, sessionLeads } from "./db/schema";
+import {
+  memberships,
+  mondayInvitations,
+  mondayRegistrations,
+  mondaySessions,
+  people,
+  seasons,
+  sessionLeads,
+  settings,
+} from "./db/schema";
 import { mondaysBetween } from "./sessions";
 
-export type SessionError = "notAdherent" | "sessionCancelled" | "noMembership";
+export type SessionError = "notAdherent" | "sessionCancelled" | "noMembership" | "invitationCount";
+
+const DEFAULT_INVITATIONS = 15;
 
 const currentMembership = (today: string) => or(isNull(memberships.endDate), gt(memberships.endDate, today));
 
@@ -119,24 +130,168 @@ export async function listRegistered(d1: D1Database, sessionId: string) {
     .orderBy(asc(mondayRegistrations.createdAt), asc(mondayRegistrations.id));
 }
 
-export async function getSessionPage(d1: D1Database, sessionId: string, today: string) {
+export async function getDefaultInvitations(d1: D1Database): Promise<number> {
+  const [row] = await drizzle(d1).select().from(settings).where(eq(settings.key, "defaultInvitations"));
+  return row ? Number(row.value) : DEFAULT_INVITATIONS;
+}
+
+export async function setDefaultInvitations(d1: D1Database, count: number): Promise<{ error?: "invitationCount" }> {
+  if (!Number.isInteger(count) || count < 1) return { error: "invitationCount" };
+  await drizzle(d1)
+    .insert(settings)
+    .values({ key: "defaultInvitations", value: String(count) })
+    .onConflictDoUpdate({ target: settings.key, set: { value: String(count) } });
+  return {};
+}
+
+// Invitations count as attended Sessions. The counts of a Session are those of the Sessions before it,
+// in its Season, or in the Season of the last held Session when this is the Season's first Session.
+async function countsBefore(d1: D1Database, seasonId: string, date: string, lastHeld?: { seasonId: string }) {
+  const countSeason = lastHeld?.seasonId ?? seasonId;
+  const rows = await drizzle(d1)
+    .select({ personId: mondayInvitations.personId })
+    .from(mondayInvitations)
+    .innerJoin(mondaySessions, eq(mondaySessions.id, mondayInvitations.sessionId))
+    .where(and(eq(mondaySessions.seasonId, countSeason), eq(mondaySessions.cancelled, false), lt(mondaySessions.date, date)));
+  const counts = new Map<string, number>();
+  for (const r of rows) counts.set(r.personId, (counts.get(r.personId) ?? 0) + 1);
+  return counts;
+}
+
+// leftOut: registered but not invited at the last held Session, which comes first in the order.
+export async function orderedRegistered(d1: D1Database, sessionId: string) {
+  const db = drizzle(d1);
+  const [session] = await db
+    .select({ date: mondaySessions.date, seasonId: mondaySessions.seasonId })
+    .from(mondaySessions)
+    .where(eq(mondaySessions.id, sessionId));
+  if (!session) return [];
+  const [lastHeld] = await db
+    .select({ id: mondaySessions.id, seasonId: mondaySessions.seasonId })
+    .from(mondaySessions)
+    .where(and(eq(mondaySessions.cancelled, false), lt(mondaySessions.date, session.date)))
+    .orderBy(desc(mondaySessions.date))
+    .limit(1);
+  const counts = await countsBefore(d1, session.seasonId, session.date, lastHeld);
+  const leftOutIds = new Set<string>();
+  if (lastHeld) {
+    const [registeredThen, invitedThen] = await Promise.all([
+      db.select({ personId: mondayRegistrations.personId }).from(mondayRegistrations).where(eq(mondayRegistrations.sessionId, lastHeld.id)),
+      db.select({ personId: mondayInvitations.personId }).from(mondayInvitations).where(eq(mondayInvitations.sessionId, lastHeld.id)),
+    ]);
+    const invited = new Set(invitedThen.map((r) => r.personId));
+    for (const r of registeredThen) if (!invited.has(r.personId)) leftOutIds.add(r.personId);
+  }
+  const rows = (await listRegistered(d1, sessionId)).map((r) => ({
+    ...r,
+    leftOut: leftOutIds.has(r.personId),
+    count: counts.get(r.personId) ?? 0,
+  }));
+  // listRegistered is already earliest registration first, and the sort is stable.
+  return rows.sort((a, b) => Number(b.leftOut) - Number(a.leftOut) || a.count - b.count);
+}
+
+async function editableSession(d1: D1Database, sessionId: string) {
+  const session = await getSession(d1, sessionId);
+  if (!session?.isCurrent) throw new Response("Not found", { status: 404 });
+  return session;
+}
+
+// Replaces the Invitation list with the first n of the registered list.
+export async function inviteFirst(d1: D1Database, sessionId: string, n: number): Promise<{ error?: SessionError }> {
+  const session = await editableSession(d1, sessionId);
+  if (session.cancelled) return { error: "sessionCancelled" };
+  const first = (await orderedRegistered(d1, sessionId)).slice(0, Math.max(0, n));
+  const db = drizzle(d1);
+  await db.delete(mondayInvitations).where(eq(mondayInvitations.sessionId, sessionId));
+  if (first.length)
+    await db.insert(mondayInvitations).values(first.map((r) => ({ id: crypto.randomUUID(), sessionId, personId: r.personId })));
+  return {};
+}
+
+export async function addInvitation(
+  d1: D1Database,
+  sessionId: string,
+  personId: string,
+  today: string,
+): Promise<{ error?: SessionError }> {
+  const session = await editableSession(d1, sessionId);
+  if (session.cancelled) return { error: "sessionCancelled" };
+  const [adherent] = await currentAdherentIds(d1, today, personId);
+  if (!adherent) return { error: "notAdherent" };
+  await drizzle(d1)
+    .insert(mondayInvitations)
+    .values({ id: crypto.randomUUID(), sessionId, personId })
+    .onConflictDoNothing();
+  return {};
+}
+
+export async function removeInvitation(d1: D1Database, sessionId: string, personId: string): Promise<{ error?: SessionError }> {
+  await editableSession(d1, sessionId);
+  await drizzle(d1)
+    .delete(mondayInvitations)
+    .where(and(eq(mondayInvitations.sessionId, sessionId), eq(mondayInvitations.personId, personId)));
+  return {};
+}
+
+export async function saveNote(d1: D1Database, sessionId: string, personId: string, note: string) {
+  await editableSession(d1, sessionId);
+  await drizzle(d1)
+    .update(mondaySessions)
+    .set({ note, noteSavedBy: personId, noteSavedAt: new Date().toISOString() })
+    .where(eq(mondaySessions.id, sessionId));
+}
+
+type Viewer = { canEdit: boolean; isAdmin: boolean };
+
+export async function getSessionPage(d1: D1Database, sessionId: string, today: string, viewer: Viewer) {
   const session = await getSession(d1, sessionId);
   if (!session?.isCurrent) return null;
   const db = drizzle(d1);
-  const registered = await listRegistered(d1, sessionId);
+  const [row] = await db
+    .select({ note: mondaySessions.note, noteSavedBy: mondaySessions.noteSavedBy, noteSavedAt: mondaySessions.noteSavedAt, seasonId: mondaySessions.seasonId })
+    .from(mondaySessions)
+    .where(eq(mondaySessions.id, sessionId));
+  const invitations = await db
+    .select({ personId: mondayInvitations.personId })
+    .from(mondayInvitations)
+    .where(eq(mondayInvitations.sessionId, sessionId));
+  const registered = viewer.canEdit ? await orderedRegistered(d1, sessionId) : [];
   const adherentIds = (await currentAdherentIds(d1, today)).map((r) => r.id);
-  const everyone = await db
-    .select({ id: people.id, firstName: people.firstName, surname: people.surname })
-    .from(people)
-    .where(inArray(people.id, [...new Set([...adherentIds, ...registered.map((r) => r.personId)])]));
+  const wanted = [
+    ...new Set([...adherentIds, ...registered.map((r) => r.personId), ...invitations.map((r) => r.personId), ...(row.noteSavedBy ? [row.noteSavedBy] : [])]),
+  ];
+  const everyone = wanted.length
+    ? await db.select({ id: people.id, firstName: people.firstName, surname: people.surname }).from(people).where(inArray(people.id, wanted))
+    : [];
   const names = shortNames(everyone);
-  const registeredIds = registered.map((r) => r.personId);
-  return {
+  const nameOf = (id: string) => names.get(id) ?? id;
+  const invitedIds = new Set(invitations.map((r) => r.personId));
+  const registeredIds = new Set(registered.map((r) => r.personId));
+  const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name);
+  const adherents = everyone.filter((p) => adherentIds.includes(p.id));
+  const page = {
     session,
-    registered: registered.map((r) => ({ ...r, name: names.get(r.personId) ?? r.personId })),
-    candidates: everyone
-      .filter((p) => adherentIds.includes(p.id) && !registeredIds.includes(p.id))
-      .sort((a, b) => a.firstName.localeCompare(b.firstName) || a.surname.localeCompare(b.surname))
-      .map((p) => ({ id: p.id, name: names.get(p.id)! })),
+    note: row.note ? { text: row.note, savedBy: row.noteSavedBy ? nameOf(row.noteSavedBy) : "", savedAt: row.noteSavedAt ?? "" } : null,
+    invited: invitations
+      .map((r) => ({ personId: r.personId, name: nameOf(r.personId) }))
+      .sort(byName)
+      .map((r) => (viewer.canEdit ? r : { name: r.name })),
+    canEdit: viewer.canEdit,
+    registered: registered.map((r) => ({ ...r, name: nameOf(r.personId), invited: invitedIds.has(r.personId) })),
+    candidates: adherents
+      .filter((p) => !registeredIds.has(p.id))
+      .map((p) => ({ id: p.id, name: nameOf(p.id) }))
+      .sort((a, b) => a.name.localeCompare(b.name)),
+    invitable: adherents
+      .filter((p) => !invitedIds.has(p.id))
+      .map((p) => ({ id: p.id, name: nameOf(p.id) }))
+      .sort((a, b) => a.name.localeCompare(b.name)),
+  };
+  if (!viewer.isAdmin) return { ...page, adherentCounts: undefined };
+  const counts = await countsBefore(d1, row.seasonId, "9999-12-31");
+  return {
+    ...page,
+    adherentCounts: adherents.map((p) => ({ personId: p.id, name: nameOf(p.id), count: counts.get(p.id) ?? 0 })).sort(byName),
   };
 }

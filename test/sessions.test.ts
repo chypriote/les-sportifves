@@ -189,14 +189,19 @@ describe("Monday Session pages", () => {
     await registerAdherent(env.DB, sessionId, "ada", TODAY);
   });
 
-  it("show the registered list to Session Leads and Admins only", async () => {
+  it("show the registered list to Session Leads and Admins only, and the Sessions to every Adherent", async () => {
     const out = (await call(sessionLoader, "/sessions/x", "", { id: sessionId })) as Response;
     expect(out.status).toBe(302);
     expect(out.headers.get("location")).toBe("/sign-in");
-    for (const email of ["nobody@example.org", "ada@example.org", "gone@example.org"]) {
+    for (const email of ["nobody@example.org", "gone@example.org"]) {
       const cookie = await cookieFor(email);
       expect(((await call(sessionLoader, "/sessions/x", cookie, { id: sessionId })) as Response).status).toBe(403);
       expect(((await call(sessionsLoader, "/sessions", cookie, {})) as Response).status).toBe(403);
+    }
+    const adaCookie = await cookieFor("ada@example.org");
+    expect(await call(sessionLoader, "/sessions/x", adaCookie, { id: sessionId })).toMatchObject({ registered: [], canEdit: false });
+    for (const email of ["nobody@example.org", "ada@example.org", "gone@example.org"]) {
+      const cookie = await cookieFor(email);
       const add = form({ intent: "add", personId: "bob" });
       expect(((await call(sessionAction, "/sessions/x", cookie, { id: sessionId }, add)) as Response).status).toBe(403);
     }
@@ -213,7 +218,9 @@ describe("Monday Session pages", () => {
     await db.delete(sessionLeads);
     await db.insert(sessionLeads).values({ personId: "bob", seasonId: "s2" });
     const cookie = await cookieFor("bob@example.org");
-    expect(((await call(sessionLoader, "/sessions/x", cookie, { id: sessionId })) as Response).status).toBe(403);
+    expect(await call(sessionLoader, "/sessions/x", cookie, { id: sessionId })).toMatchObject({ registered: [], canEdit: false });
+    const add = form({ intent: "add", personId: "ada" });
+    expect(((await call(sessionAction, "/sessions/x", cookie, { id: sessionId }, add)) as Response).status).toBe(403);
   });
 
   it("let a Session Lead add and remove Adherents, and offer only current Adherents", async () => {

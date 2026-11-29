@@ -4,15 +4,28 @@ import { Heading } from "../components/Heading";
 import { Layout } from "../components/Layout";
 import { prefixFor, useLang, useT } from "../i18n";
 import { formText } from "../people.server";
-import { requireSessionAccess, today } from "../session.server";
-import { cancelSession, getSessionPage, registerAdherent, unregister } from "../sessions.server";
+import { requireAdherent, requireSessionAccess, today } from "../session.server";
+import {
+  addInvitation,
+  cancelSession,
+  getDefaultInvitations,
+  getSessionPage,
+  inviteFirst,
+  isSessionLead,
+  registerAdherent,
+  removeInvitation,
+  saveNote,
+  unregister,
+} from "../sessions.server";
 import type { Route } from "./+types/session";
 
 export async function loader({ request, params }: Route.LoaderArgs) {
-  const access = await requireSessionAccess(request);
-  const page = await getSessionPage(env.DB, params.id, today());
+  const { view, personId } = await requireAdherent(request);
+  const isAdmin = view === "admin";
+  const canEdit = isAdmin || (await isSessionLead(env.DB, personId, today()));
+  const page = await getSessionPage(env.DB, params.id, today(), { canEdit, isAdmin });
   if (!page) throw new Response("Not found", { status: 404 });
-  return { ...page, isAdmin: access.isAdmin };
+  return { ...page, isAdmin, defaultInvitations: await getDefaultInvitations(env.DB) };
 }
 
 export async function action({ request, params }: Route.ActionArgs) {
@@ -22,6 +35,18 @@ export async function action({ request, params }: Route.ActionArgs) {
   if (intent === "add") return registerAdherent(env.DB, params.id, formText(form, "personId"), today());
   if (intent === "remove") {
     await unregister(env.DB, params.id, formText(form, "personId"));
+    return {};
+  }
+  if (intent === "inviteFirst") {
+    const typed = Number(formText(form, "count"));
+    const count = formText(form, "count") === "" ? await getDefaultInvitations(env.DB) : typed;
+    if (!Number.isInteger(count) || count < 0) return { error: "invitationCount" as const };
+    return inviteFirst(env.DB, params.id, count);
+  }
+  if (intent === "invite") return addInvitation(env.DB, params.id, formText(form, "personId"), today());
+  if (intent === "uninvite") return removeInvitation(env.DB, params.id, formText(form, "personId"));
+  if (intent === "saveNote") {
+    await saveNote(env.DB, params.id, access.personId, formText(form, "note"));
     return {};
   }
   if (intent === "cancel") {
@@ -35,8 +60,16 @@ export async function action({ request, params }: Route.ActionArgs) {
 export default function Session() {
   const t = useT();
   const prefix = prefixFor(useLang());
-  const { session, registered, candidates, isAdmin } = useLoaderData<typeof loader>();
+  const { session, registered, candidates, invitable, invited, note, canEdit, isAdmin, defaultInvitations, adherentCounts } =
+    useLoaderData<typeof loader>();
   const result = useActionData<typeof action>();
+  const post = (intent: string, personId: string, label: string) => (
+    <Form method="post" style={{ display: "inline" }}>
+      <input type="hidden" name="intent" value={intent} />
+      <input type="hidden" name="personId" value={personId} />
+      <button type="submit">{label}</button>
+    </Form>
+  );
   return (
     <Layout>
       <p>
@@ -53,32 +86,93 @@ export default function Session() {
           <button type="submit">{t("sessions.cancel")}</button>
         </Form>
       )}
-      <h2>{t("sessions.registered")}</h2>
-      {registered.length === 0 && <p>{t("sessions.empty")}</p>}
-      <ol>
-        {registered.map((r) => (
-          <li key={r.personId}>
-            {r.name} - {t("sessions.registeredAt")} <time dateTime={r.createdAt}>{r.createdAt.slice(0, 16).replace("T", " ")}</time>{" "}
-            <Form method="post" style={{ display: "inline" }}>
-              <input type="hidden" name="intent" value="remove" />
-              <input type="hidden" name="personId" value={r.personId} />
-              <button type="submit">{t("sessions.remove")}</button>
-            </Form>
+      <h2>{t("sessions.note")}</h2>
+      {canEdit ? (
+        <Form method="post">
+          <input type="hidden" name="intent" value="saveNote" />
+          <textarea name="note" defaultValue={note?.text ?? ""} aria-label={t("sessions.note")} rows={4} />{" "}
+          <button type="submit">{t("sessions.saveNote")}</button>
+        </Form>
+      ) : (
+        <p>{note?.text ?? t("sessions.noNote")}</p>
+      )}
+      {note && (
+        <p>
+          {t("sessions.savedBy")} {note.savedBy}, <time dateTime={note.savedAt}>{note.savedAt.slice(0, 16).replace("T", " ")}</time>
+        </p>
+      )}
+      <h2>{t("sessions.invited")}</h2>
+      {invited.length === 0 && <p>{t("sessions.noInvited")}</p>}
+      <ul>
+        {invited.map((i) => (
+          <li key={"personId" in i ? i.personId : i.name}>
+            {i.name} {"personId" in i && post("uninvite", i.personId, t("sessions.uninvite"))}
           </li>
         ))}
-      </ol>
-      {!session.cancelled && (
-        <Form method="post">
-          <input type="hidden" name="intent" value="add" />
-          <select name="personId" aria-label={t("sessions.add")}>
-            {candidates.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
+      </ul>
+      {canEdit && !session.cancelled && (
+        <>
+          <Form method="post">
+            <input type="hidden" name="intent" value="inviteFirst" />
+            <label>
+              {t("sessions.inviteFirst")}{" "}
+              <input type="number" name="count" min={0} placeholder={String(defaultInvitations)} />
+            </label>{" "}
+            <button type="submit">{t("sessions.invite")}</button>
+          </Form>
+          <Form method="post">
+            <input type="hidden" name="intent" value="invite" />
+            <select name="personId" aria-label={t("sessions.inviteOne")}>
+              {invitable.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>{" "}
+            <button type="submit">{t("sessions.inviteOne")}</button>
+          </Form>
+        </>
+      )}
+      {canEdit && (
+        <>
+          <h2>{t("sessions.registered")}</h2>
+          {registered.length === 0 && <p>{t("sessions.empty")}</p>}
+          <ol>
+            {registered.map((r) => (
+              <li key={r.personId}>
+                {r.name} - {t("sessions.count")} {r.count}
+                {r.leftOut ? ` - ${t("sessions.leftOut")}` : ""}
+                {r.invited ? ` - ${t("sessions.isInvited")}` : ""} - {t("sessions.registeredAt")}{" "}
+                <time dateTime={r.createdAt}>{r.createdAt.slice(0, 16).replace("T", " ")}</time> {post("remove", r.personId, t("sessions.remove"))}
+              </li>
             ))}
-          </select>{" "}
-          <button type="submit">{t("sessions.add")}</button>
-        </Form>
+          </ol>
+          {!session.cancelled && (
+            <Form method="post">
+              <input type="hidden" name="intent" value="add" />
+              <select name="personId" aria-label={t("sessions.add")}>
+                {candidates.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>{" "}
+              <button type="submit">{t("sessions.add")}</button>
+            </Form>
+          )}
+        </>
+      )}
+      {adherentCounts && (
+        <>
+          <h2>{t("sessions.counts")}</h2>
+          <ul>
+            {adherentCounts.map((c) => (
+              <li key={c.personId}>
+                {c.name}: {c.count}
+              </li>
+            ))}
+          </ul>
+        </>
       )}
     </Layout>
   );

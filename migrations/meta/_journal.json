@@ -120,6 +120,13 @@
       "when": 1795923433597,
       "tag": "0016_fearless_nomad",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "6",
+      "when": 1795923685232,
+      "tag": "0017_tiresome_scalphunter",
+      "breakpoints": true
     }
   ]
 }
