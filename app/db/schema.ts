@@ -129,6 +129,8 @@ export const fields = sqliteTable("fields", {
   shoeAdviceFr: text("shoe_advice_fr"),
   shoeAdviceEn: text("shoe_advice_en"),
   mapsUrl: text("maps_url"),
+  // Set by hand by Admins; everyone sees the Fields in this order.
+  position: integer("position").notNull().default(0),
 });
 
 // kind "guide" is the ordered photo guide (how to get there); "field" is photos of the Field. Files live in R2 under r2Key.

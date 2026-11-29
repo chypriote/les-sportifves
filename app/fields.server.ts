@@ -38,7 +38,7 @@ export function validateField(input: FieldInput): FieldErrors {
 
 export async function listFields(d1: D1Database, view: View | null) {
   requireAdherentView(view);
-  const rows = await drizzle(d1).select().from(fields).orderBy(asc(fields.name));
+  const rows = await drizzle(d1).select().from(fields).orderBy(asc(fields.position), asc(fields.name));
   // Away Fields have no page; only Admins list them, to edit them.
   return view === "admin" ? rows : rows.filter((f) => f.isUsed);
 }
@@ -81,12 +81,19 @@ export async function saveField(
   const db = drizzle(d1);
   if (id === null) {
     id = crypto.randomUUID();
-    await db.insert(fields).values({ id, ...values });
+    const [{ last }] = await db.select({ last: max(fields.position) }).from(fields);
+    await db.insert(fields).values({ id, ...values, position: (last ?? 0) + 1 });
   } else {
     const [row] = await db.update(fields).set(values).where(eq(fields.id, id)).returning({ id: fields.id });
     if (!row) throw notFound();
   }
   return { id };
+}
+
+export async function reorderFields(d1: D1Database, view: View | null, ids: string[]) {
+  requireAdminView(view);
+  if (ids.length === 0) return;
+  await d1.batch(ids.map((id, i) => d1.prepare("UPDATE fields SET position = ? WHERE id = ?").bind(i + 1, id)));
 }
 
 export type PhotoInput = { kind: PhotoKind; file: File; captionFr: string; captionEn: string };

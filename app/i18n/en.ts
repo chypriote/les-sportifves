@@ -73,6 +73,7 @@ export const en: Partial<Record<MessageKey, string>> = {
   "fields.edit": "Edit",
   "fields.back": "Back to fields",
   "fields.away": "Away field",
+  "fields.move": "Move the field",
   "fields.empty": "No fields.",
   "fields.name": "Name",
   "fields.address": "Address",
