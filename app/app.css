@@ -994,6 +994,8 @@ input[type="radio"] {
 
   .public .events li.has-image:nth-child(even) img {
     order: 0;
+  }
+}
 
 /* Page header: green pitch with field lines (halfway line and centre circle). */
 .pitch-banner {
