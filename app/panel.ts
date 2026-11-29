@@ -1,4 +1,4 @@
-import { localePath, prefixFor, type Lang } from "./i18n";
+import { langFromPath, localePath, prefixFor, type Lang } from "./i18n";
 import type { MessageKey } from "./i18n/fr";
 import type { View } from "./views.server";
 
@@ -7,6 +7,14 @@ export function panelPath(view: View | null, lang: Lang): string {
   if (view === "admin") return `${prefixFor(lang)}/admin/people`;
   if (view === "adherent") return `${prefixFor(lang)}/me`;
   return localePath(lang);
+}
+
+export type Space = "me" | "admin";
+
+// The sidebar shows the Administration space under /admin, Mon espace elsewhere.
+export function spaceFor(pathname: string): Space {
+  const rest = langFromPath(pathname) === "en" ? pathname.slice("/en".length) : pathname;
+  return rest === "/admin" || rest.startsWith("/admin/") ? "admin" : "me";
 }
 
 type Link = readonly [path: string, key: MessageKey];

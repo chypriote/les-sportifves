@@ -23,6 +23,7 @@ export const en: Partial<Record<MessageKey, string>> = {
   "signOut": "Sign out",
   "panel.go": "Go to my panel",
   "panel.menu": "Menu",
+  "panel.space.me": "My space",
   "panel.group.me": "Me",
   "panel.group.club": "The club",
   "panel.group.also": "Also",
