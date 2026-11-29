@@ -169,6 +169,20 @@
       "when": 1795924682940,
       "tag": "0023_square_grey_gargoyle",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "6",
+      "when": 1795925682940,
+      "tag": "0024_strikingly_current",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "6",
+      "when": 1795926682940,
+      "tag": "0025_header_links",
+      "breakpoints": true
     }
   ]
 }

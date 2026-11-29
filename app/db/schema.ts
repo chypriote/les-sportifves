@@ -269,7 +269,7 @@ export const sections = sqliteTable(
   "sections",
   {
     id: text("id").primaryKey(),
-    page: text("page", { enum: ["public", "adherent"] }).notNull(),
+    page: text("page", { enum: ["public", "adherent", "header"] }).notNull(),
     position: integer("position").notNull(),
     kind: text("kind", { enum: ["hero", "text", "text_image", "buttons", "blocks", "press", "faq", "video", "contact_form"] }).notNull(),
     content: text("content").notNull(),

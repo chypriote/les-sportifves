@@ -147,6 +147,7 @@ export const fr = {
   "admin.title": "Sections",
   "admin.page.public": "Page publique",
   "admin.page.adherent": "Page adhérent",
+  "admin.page.header": "Liens d'en-tête",
   "admin.add": "Ajouter une section",
   "admin.kind.hero": "Bandeau d'accueil",
   "admin.kind.text": "Texte",

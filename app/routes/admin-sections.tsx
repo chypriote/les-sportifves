@@ -198,7 +198,8 @@ export default function AdminSections() {
     <Layout>
       <Heading>{t("admin.title")}</Heading>
       <p>
-        <Link to="/">{t("admin.page.public")}</Link> | <Link to="/adherent">{t("admin.page.adherent")}</Link>
+        <Link to="/">{t("admin.page.public")}</Link> | <Link to="/adherent">{t("admin.page.adherent")}</Link> |{" "}
+        <Link to="/admin/sections/header">{t("admin.page.header")}</Link>
       </p>
       <h2>{t(`admin.page.${page}`)}</h2>
       {sections.map((section, i) => (
