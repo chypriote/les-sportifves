@@ -305,3 +305,11 @@ Admins also see every Adherent page. `/sessions` shows them the default Invitati
   - Table sorted by surname: name, Team, e-mail with a copy icon (the Adherent sends the certificate by e-mail), the certificate state as a pill (yellow "Aucun", grey "Expiré le …"), an upload icon with a tooltip. Phone: one card per person.
   - The upload icon opens a form under the row (a card under the card on phone): the file and "Valide jusqu'au" (the Admin types the validity date, spec part 3). Buttons on one line: "Enregistrer", "Annuler". After saving, the person leaves the list.
   - No reminder button: the spec has none.
+
+- `/admin/seasons` Admin Seasons (#160). **Chosen by Nico: option C, three titled blocks.** Mockup: https://claude.ai/artifact/RyiY77S7DwSRntg3x9yL59
+  - Header: pitch banner with the title "Saisons" and a "Nouvelle saison" button (an icon on phone).
+  - Block "Brouillon", only when a Draft Season exists: a yellow card with the Season name, a "Brouillon" pill, its dates, a line saying only Admins see it, and the button "Ouvrir le brouillon" (page #161).
+  - Block "Saison en cours": a green card with the Season name, an "En cours" pill, its dates, the HelloAsso membership form link (copy icon and pencil), the number of Adherents and the last import (date, number of Payments, number to link, as #156).
+  - Block "Saisons passées": one line per Season (newest first) with the number of Adherents, a link icon (green when the form is linked, yellow when not) and a ›.
+  - The pencil opens the form inside the card: Début, Fin, "Formulaire d'adhésion HelloAsso" (the Admin pastes the link, as #153), "Enregistrer", "Annuler".
+  - "Nouvelle saison" opens a page with "‹ Saisons": Début and Fin, a note on what the draft copies (Team names and Fields) and does not copy (players, Captains, Session Leads), "Créer le brouillon", "Annuler". Only one draft at a time: the button is greyed when one exists.
