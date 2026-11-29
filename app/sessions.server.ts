@@ -12,7 +12,7 @@ import {
   settings,
 } from "./db/schema";
 import { activeMembership } from "./memberships.server";
-import { mondaysBetween } from "./sessions";
+import { mondaysBetween, pickBalanced, sideOf, tallySides } from "./sessions";
 
 export type SessionError = "notAdherent" | "sessionCancelled" | "noMembership" | "invitationCount";
 
@@ -182,8 +182,14 @@ export async function orderedRegistered(d1: D1Database, sessionId: string) {
     const invited = new Set(invitedThen.map((r) => r.personId));
     for (const r of registeredThen) if (!invited.has(r.personId)) leftOutIds.add(r.personId);
   }
-  const rows = (await listRegistered(d1, sessionId)).map((r) => ({
+  const registered = await listRegistered(d1, sessionId);
+  const genders = registered.length
+    ? await db.select({ id: people.id, gender: people.gender }).from(people).where(inArray(people.id, registered.map((r) => r.personId)))
+    : [];
+  const sideById = new Map(genders.map((g) => [g.id, sideOf(g.gender)]));
+  const rows = registered.map((r) => ({
     ...r,
+    side: sideById.get(r.personId) ?? null,
     leftOut: leftOutIds.has(r.personId),
     count: counts.get(r.personId) ?? 0,
   }));
@@ -197,11 +203,11 @@ async function editableSession(d1: D1Database, sessionId: string) {
   return session;
 }
 
-// Replaces the Invitation list with the first n of the registered list.
+// Replaces the Invitation list with n people of the registered list, alternating women and men.
 export async function inviteFirst(d1: D1Database, sessionId: string, n: number): Promise<{ error?: SessionError }> {
   const session = await editableSession(d1, sessionId);
   if (session.cancelled) return { error: "sessionCancelled" };
-  const first = (await orderedRegistered(d1, sessionId)).slice(0, Math.max(0, n));
+  const first = pickBalanced(await orderedRegistered(d1, sessionId), Math.max(0, n));
   const db = drizzle(d1);
   await db.delete(mondayInvitations).where(eq(mondayInvitations.sessionId, sessionId));
   if (first.length)
@@ -263,10 +269,12 @@ export async function getSessionPage(d1: D1Database, sessionId: string, today: s
     ...new Set([...adherentIds, ...registered.map((r) => r.personId), ...invitations.map((r) => r.personId), ...(row.noteSavedBy ? [row.noteSavedBy] : [])]),
   ];
   const everyone = wanted.length
-    ? await db.select({ id: people.id, firstName: people.firstName, surname: people.surname }).from(people).where(inArray(people.id, wanted))
+    ? await db.select({ id: people.id, firstName: people.firstName, surname: people.surname, gender: people.gender }).from(people).where(inArray(people.id, wanted))
     : [];
   const names = shortNames(everyone);
   const nameOf = (id: string) => names.get(id) ?? id;
+  const sideById = new Map(everyone.map((p) => [p.id, sideOf(p.gender)]));
+  const sideOfId = (id: string) => sideById.get(id) ?? null;
   const invitedIds = new Set(invitations.map((r) => r.personId));
   const registeredIds = new Set(registered.map((r) => r.personId));
   const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name);
@@ -275,9 +283,13 @@ export async function getSessionPage(d1: D1Database, sessionId: string, today: s
     session,
     note: row.note ? { text: row.note, savedBy: row.noteSavedBy ? nameOf(row.noteSavedBy) : "", savedAt: row.noteSavedAt ?? "" } : null,
     invited: invitations
-      .map((r) => ({ personId: r.personId, name: nameOf(r.personId) }))
+      .map((r) => ({ personId: r.personId, name: nameOf(r.personId), side: sideOfId(r.personId) }))
       .sort(byName)
-      .map((r) => (viewer.canEdit ? r : { name: r.name })),
+      .map((r) => (viewer.canEdit ? r : { name: r.name, side: r.side })),
+    tally: {
+      invited: tallySides(invitations.map((r) => sideOfId(r.personId))),
+      registered: tallySides(registered.map((r) => r.side)),
+    },
     canEdit: viewer.canEdit,
     editable: viewer.canEdit && session.isCurrent,
     registered: registered.map((r) => ({ ...r, name: nameOf(r.personId), invited: invitedIds.has(r.personId) })),

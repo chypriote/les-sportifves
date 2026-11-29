@@ -25,6 +25,7 @@ import {
   inviteFirst,
   orderedRegistered,
   removeInvitation,
+  getSessionPage,
   saveNote,
   setDefaultInvitations,
 } from "../app/sessions.server";
@@ -146,6 +147,60 @@ describe("Invitations", () => {
     expect((await db.select().from(mondayInvitations)).map((r) => r.personId).sort()).toEqual(["ada", "bob"]);
     await inviteFirst(env.DB, "a", 99);
     expect(await db.select().from(mondayInvitations)).toHaveLength(5);
+  });
+
+  describe("balanced by gender", () => {
+    const setGenders = async (genders: Record<string, "woman" | "man" | "non_binary_woman" | "non_binary_man" | null>) => {
+      for (const [id, gender] of Object.entries(genders)) await db.update(people).set({ gender }).where(eq(people.id, id));
+    };
+    const invitedIds = async () => (await db.select().from(mondayInvitations)).map((r) => r.personId).sort();
+
+    it("alternate women and men along the registration order, starting with the first person's gender", async () => {
+      await setGenders({ ada: "woman", bob: "non_binary_woman", cy: "woman", di: "man", ed: "non_binary_man" });
+      await inviteFirst(env.DB, "a", 4);
+      expect(await invitedIds()).toEqual(["ada", "bob", "di", "ed"]);
+    });
+
+    it("start with a man when a man registered first", async () => {
+      await setGenders({ ada: "man", bob: "woman", cy: "woman", di: "woman", ed: "man" });
+      await inviteFirst(env.DB, "a", 3);
+      expect(await invitedIds()).toEqual(["ada", "bob", "ed"]);
+    });
+
+    it("take the rest from the other gender, in order, when one runs out", async () => {
+      await setGenders({ ada: "woman", bob: "woman", cy: "woman", di: "woman", ed: "man" });
+      await inviteFirst(env.DB, "a", 4);
+      expect(await invitedIds()).toEqual(["ada", "bob", "cy", "ed"]);
+    });
+
+    it("tick people with no gender last", async () => {
+      await setGenders({ ada: null, bob: "woman", cy: "man", di: null, ed: "woman" });
+      await inviteFirst(env.DB, "a", 3);
+      expect(await invitedIds()).toEqual(["bob", "cy", "ed"]);
+      await inviteFirst(env.DB, "a", 5);
+      expect(await invitedIds()).toEqual(names);
+    });
+
+    it("show a gender mark on every person and a tally on each list", async () => {
+      await setGenders({ ada: "woman", bob: "non_binary_man", cy: "man", di: null, ed: "non_binary_woman" });
+      await inviteFirst(env.DB, "a", 2);
+      const page = await getSessionPage(env.DB, "a", TODAY, { canEdit: true, isAdmin: false });
+      expect(page!.registered.map((r) => [r.personId, r.side])).toEqual([
+        ["ada", "women"],
+        ["bob", "men"],
+        ["cy", "men"],
+        ["di", null],
+        ["ed", "women"],
+      ]);
+      expect(page!.invited.map((i) => [i.name, i.side])).toEqual([
+        ["ada X", "women"],
+        ["bob X", "men"],
+      ]);
+      expect(page!.tally).toEqual({ registered: { women: 2, men: 2 }, invited: { women: 1, men: 1 } });
+      const adherentPage = await getSessionPage(env.DB, "a", TODAY, { canEdit: false, isAdmin: false });
+      expect(adherentPage!.invited.map((i) => i.side)).toEqual(["women", "men"]);
+      expect(adherentPage!.tally.invited).toEqual({ women: 1, men: 1 });
+    });
   });
 
   it("are picked and dropped by hand, and can add a person who was not registered", async () => {
