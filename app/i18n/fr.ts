@@ -268,6 +268,12 @@ export const fr = {
   "error.playerNoMembership": "Chaque joueur doit avoir une adhésion pour cette saison.",
   "mail.signIn.body":
     "Bonjour,\n\nPour vous connecter, ouvrez ce lien (valable {minutes} minutes, une seule fois) :\n\n{url}\n\nSi vous n'avez rien demandé, ignorez ce message.",
+  "firstLoad.title": "Premier chargement depuis un export HelloAsso",
+  "firstLoad.file": "Fichier d'export (CSV)",
+  "firstLoad.run": "Charger le fichier",
+  "firstLoad.failed": "Lignes non chargées (les autres l'ont été)",
+  "firstLoad.line": "Ligne",
+  "error.noFile": "Choisissez un fichier.",
 };
 
 export type MessageKey = keyof typeof fr;

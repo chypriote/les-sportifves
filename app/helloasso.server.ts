@@ -89,3 +89,88 @@ export function helloAssoClientFromEnv(env: Cloudflare.Env): HelloAssoClient | n
     organizationSlug: HELLOASSO_ORGANIZATION,
   });
 }
+
+// Parses a CSV text; the delimiter is the one used most in the header line (HelloAsso exports use ";").
+export function parseCsv(text: string): string[][] {
+  const src = text.replace(/^﻿/, "");
+  const header = src.split(/\r?\n/, 1)[0];
+  const delimiter = (header.match(/;/g)?.length ?? 0) >= (header.match(/,/g)?.length ?? 0) ? ";" : ",";
+  const rows: string[][] = [];
+  let row: string[] = [];
+  let cell = "";
+  let quoted = false;
+  for (let i = 0; i < src.length; i++) {
+    const c = src[i];
+    if (quoted) {
+      if (c === '"' && src[i + 1] === '"') {
+        cell += '"';
+        i++;
+      } else if (c === '"') quoted = false;
+      else cell += c;
+    } else if (c === '"') quoted = true;
+    else if (c === delimiter) {
+      row.push(cell);
+      cell = "";
+    } else if (c === "\n" || c === "\r") {
+      if (c === "\r" && src[i + 1] === "\n") i++;
+      row.push(cell);
+      cell = "";
+      rows.push(row);
+      row = [];
+    } else cell += c;
+  }
+  if (cell || row.length) rows.push([...row, cell]);
+  return rows.filter((r) => r.some((c) => c.trim()));
+}
+
+const normalize = (s: string) =>
+  s
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+
+const COLUMNS = {
+  id: ["numero de paiement", "reference paiement", "id paiement", "payment id"],
+  amount: ["montant", "montant total", "montant du paiement", "amount"],
+  date: ["date du paiement", "date paiement", "date", "payment date"],
+  email: ["email payeur", "e mail payeur", "email du payeur", "payer email", "email"],
+  firstName: ["prenom payeur", "prenom du payeur", "payer first name", "prenom"],
+  lastName: ["nom payeur", "nom du payeur", "payer last name", "nom"],
+};
+
+export type ExportRow = { line: number; payment: HelloAssoPayment } | { line: number; reason: string };
+
+// One result per data row; a row that cannot be read is reported with its line and does not stop the others.
+export function paymentsFromExport(text: string): ExportRow[] {
+  const [header, ...rows] = parseCsv(text);
+  if (!header) return [];
+  const names = header.map(normalize);
+  const at = (candidates: string[]) => names.findIndex((n) => candidates.includes(n));
+  const index = Object.fromEntries(Object.entries(COLUMNS).map(([k, v]) => [k, at(v)])) as Record<keyof typeof COLUMNS, number>;
+  const team = names.findIndex((n) => TEAM_FIELD.test(n));
+  const missing = (Object.keys(index) as (keyof typeof COLUMNS)[]).find((k) => index[k] < 0);
+  if (missing) return rows.map((_, i) => ({ line: i + 2, reason: `column:${missing}` }));
+  return rows.map((cells, i) => {
+    const line = i + 2;
+    const get = (k: keyof typeof COLUMNS) => (cells[index[k]] ?? "").trim();
+    const amount = get("amount").replace(/[\s€ ]/g, "").replace(",", ".");
+    const cents = /^\d+(\.\d{1,2})?$/.test(amount) ? Math.round(Number(amount) * 100) : null;
+    const date = get("date").match(/^(\d{4}-\d{2}-\d{2})|^(\d{2})\/(\d{2})\/(\d{4})/);
+    const iso = date ? (date[1] ?? `${date[4]}-${date[3]}-${date[2]}`) : null;
+    if (!get("id")) return { line, reason: "id" };
+    if (cents === null) return { line, reason: "amount" };
+    if (!iso || Number.isNaN(Date.parse(iso))) return { line, reason: "date" };
+    return {
+      line,
+      payment: {
+        id: get("id"),
+        amountCents: cents,
+        date: iso,
+        payer: { firstName: get("firstName"), lastName: get("lastName"), email: get("email").toLowerCase() },
+        teamPreference: (team >= 0 ? cells[team]?.trim() : "") || null,
+      },
+    };
+  });
+}
