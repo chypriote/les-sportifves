@@ -106,6 +106,13 @@
       "when": 1795923113013,
       "tag": "0014_curly_gladiator",
       "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "6",
+      "when": 1795923248991,
+      "tag": "0015_strikingly_content",
+      "breakpoints": true
     }
   ]
 }
