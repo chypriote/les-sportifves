@@ -137,5 +137,6 @@ Admins also see every Adherent page. `/sessions` shows them the default Invitati
   - One card per Wednesday, in date order. Each card lists the Fixtures, then a "Repos" line with the resting Teams (Team jersey and name). A cancelled Wednesday shows its reason instead. The card grows if a Wednesday has more slots or other Fields.
   - Fixtures follow each other by Field, then by hour: all games at one Field are together, in time order (for example "Gymnase X" 20h and 21h, then "Stadium Y" 20h15). The Field name is a link to its Field page. It keeps the muted text colour and shows the underline only on hover.
   - Each Fixture row: time and Field on the left; the two Teams balanced on each side of "vs" (first Team right-aligned, second left-aligned). The viewer's own Team is underlined. Team names are larger on the Fixture rows than on the "Repos" line.
+  - On phone, each Fixture has its time and Field on one centred line, and the two Teams below it, balanced around "vs".
   - The page shows Fixtures, not results: the app keeps no score here (spec part 7). The iCal link and "Copier le lien" are on one line.
   - Header: green pitch banner, as on the Teams list.
