@@ -178,10 +178,10 @@ Admins also see every Adherent page. `/sessions` shows them the default Invitati
 
 - `/open-events` Open Events (#139). **Chosen by Nico: option C, next, upcoming, past.** Mockup: https://claude.ai/artifact/Byb58XUJeha1hqYvfybJrZ
   - Header: pitch banner with the title only.
-  - "Prochain événement": a large card with a date badge (day and month), name, time, Field (link, muted, underline on hover) and description.
-  - "À venir": one card per event, a line with date and name, then time and Field.
+  - "Prochain événement": a large card with a date badge (day and month), name, time, address (plain text, for Adherents only) and description.
+  - "À venir": one card per event, a line with date and name, then time and address.
   - "Passés": one greyed line each.
-  - The sign-up link "S'inscrire" shows only when the event has a registration link. It is small, right-aligned and in the same style on every row, including the next event.
+  - Links: an event has any number of links, each with a label. They show at the bottom of its card, in the Admin's order, in the same style on every row, including the next event (spec part 11). This replaces the single "S'inscrire" link.
 
 - `/sessions` Monday Sessions (#140). **Chosen by Nico: option A, next session and list.** Mockup: https://claude.ai/artifact/9dM7VNbULack6dYyQWcS2L
   - Header: pitch banner with the title only.
@@ -290,9 +290,9 @@ Admins also see every Adherent page. `/sessions` shows them the default Invitati
 
 - `/admin/open-events` Admin Open Events (#155). **Chosen by Nico: option B, cards with edit in place.** Mockup: https://claude.ai/artifact/4xjaQma5SNJm9bzFqLja4X
   - Header: pitch banner with the title "Événements ouverts" and a "Nouvel événement" button (an icon on phone). One tool line: search by name and an archive icon that shows past events (hidden by default).
-  - One card per event, nearest first: name, date, time, address, a link icon (green when there is a registration link, grey when not) and a pencil. The next event is green with a "Prochain" pill. A past event is greyed with a "Passé" pill.
-  - The pencil opens the form inside the card, with a close cross. "Nouvel événement" opens an empty form at the top of the list. Fields: Nom, Date, Heure, Adresse, Description, "Lien d'inscription · facultatif" (the Admin pastes the HelloAsso link). Buttons on one line: "Enregistrer" ("Créer l'événement" for a new one), "Annuler", and a red "Supprimer" (an icon on phone) that asks for a confirmation saying the event leaves the calendar.
-  - Nico, 2026-11-29: no Field choice. The Admin types the address, which goes as typed into the calendar feed. The spec (part 11) says "Field name and address": issue to follow.
+  - One card per event, nearest first: name, date, time, address, a link icon with the number of links (grey when none) and a pencil. The next event is green with a "Prochain" pill. A past event is greyed with a "Passé" pill.
+  - The pencil opens the form inside the card, with a close cross. "Nouvel événement" opens an empty form at the top of the list. Fields: Nom, Date, Heure, Adresse, Description, and "Liens": one line per link with a label, a URL, a grip to drag the order and a trash icon, and a dashed "Ajouter un lien" below. Buttons on one line: "Enregistrer" ("Créer l'événement" for a new one), "Annuler", and a red "Supprimer" (an icon on phone) that asks for a confirmation saying the event leaves the calendar.
+  - Nico, 2026-11-29: no Field choice. The Admin types the address, as one required text with no check (spec part 11). The address is not on the calendar feed; Adherents see it on `/open-events`. The links go at the end of the event description in the feed.
 
 - `/admin/payments` Admin Payments (#156). **Chosen by Nico: option A, one table, unmatched payments on top.** Mockup: https://claude.ai/artifact/5L34FfxH5EX4BsEwjcQFan
   - Header: pitch banner with the title "Paiements", then a Season select and, on the right, the number of Payments and their total.
