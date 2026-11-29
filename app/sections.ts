@@ -2,16 +2,21 @@ import type { Lang } from "./i18n";
 
 export const PAGES = ["public", "adherent"] as const;
 export type Page = (typeof PAGES)[number];
-export const KINDS = ["hero", "text", "text_image", "buttons"] as const;
+export const KINDS = ["hero", "text", "text_image", "buttons", "blocks", "press", "faq", "video"] as const;
 export type Kind = (typeof KINDS)[number];
 
 export type Localized = { fr: string; en: string };
 export type ButtonContent = { label: Localized; url: string };
+// One block, press quote or FAQ entry. title is the block title, the outlet or the question; text the body, the quote or the answer.
+export type Item = { title: Localized; text: Localized; url: string; image: string | null };
+// items and video are absent from Sections saved before these kinds existed.
 export type Content = {
   title: Localized;
   text: Localized;
   image: string | null;
   buttons: ButtonContent[];
+  items?: Item[];
+  video?: string;
 };
 export type Section = { id: string; page: Page; position: number; kind: Kind; content: Content };
 
@@ -44,12 +49,37 @@ export function safeUrl(url: string): boolean {
   return /^(https?:\/\/|mailto:|\/(?!\/)|#)/i.test(url);
 }
 
+export function videoId(url: string): string | null {
+  const match = url
+    .trim()
+    .match(/^https:\/\/(?:(?:www\.|m\.)?youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/)|youtu\.be\/)([\w-]{11})(?:[&?#\/]|$)/);
+  return match ? match[1] : null;
+}
+
+export function imagesOf(content: Content): string[] {
+  return [content.image, ...(content.items ?? []).map((item) => item.image)].filter((key): key is string => !!key);
+}
+
+const ITEM_FIELDS = ["itemTitleFr", "itemTitleEn", "itemTextFr", "itemTextEn", "itemUrl", "itemImageKey"];
+
+// Indexes of the item rows of the edit form that are not empty. An uploaded file counts as filled.
+export function itemRows(form: FormData): number[] {
+  const rows: number[] = [];
+  for (let i = 0; [...ITEM_FIELDS, "itemImage"].some((name) => form.has(`${name}${i}`)); i++) {
+    const upload = form.get(`itemImage${i}`);
+    const filled =
+      ITEM_FIELDS.some((name) => String(form.get(`${name}${i}`) ?? "").trim()) || (upload instanceof File && upload.size > 0);
+    if (filled) rows.push(i);
+  }
+  return rows;
+}
+
 export type ParseResult = { content: Content } | { error: string };
 
 // Reads the edit form of a Section. French is required where a text is; English never is.
 export function parseContent(kind: Kind, form: FormData, previous: Content): ParseResult {
   const str = (name: string) => String(form.get(name) ?? "").trim();
-  const loc = (name: string): Localized => ({ fr: str(`${name}Fr`), en: str(`${name}En`) });
+  const loc = (name: string, row = ""): Localized => ({ fr: str(`${name}Fr${row}`), en: str(`${name}En${row}`) });
   const content: Content = { ...emptyContent(), image: previous.image };
   if (kind === "hero") {
     content.title = loc("title");
@@ -59,6 +89,27 @@ export function parseContent(kind: Kind, form: FormData, previous: Content): Par
     content.title = loc("title");
     content.text = loc("text");
     if (!content.text.fr) return { error: "textFr" };
+  } else if (kind === "video") {
+    content.title = loc("title");
+    content.video = str("video");
+    if (!videoId(content.video)) return { error: "video" };
+  } else if (kind === "blocks" || kind === "press" || kind === "faq") {
+    content.title = loc("title");
+    const kept = new Set(imagesOf(previous));
+    content.items = [];
+    for (const i of itemRows(form)) {
+      const item: Item = { title: loc("itemTitle", String(i)), text: loc("itemText", String(i)), url: str(`itemUrl${i}`), image: null };
+      if (!item.title.fr) return { error: "itemTitleFr" };
+      if (kind === "faq" && !item.text.fr) return { error: "itemTextFr" };
+      if (kind === "press" && !safeUrl(item.url)) return { error: "itemUrl" };
+      if (kind !== "press") item.url = "";
+      if (kind !== "faq") {
+        const key = str(`itemImageKey${i}`);
+        if (kept.has(key)) item.image = key;
+      }
+      content.items.push(item);
+    }
+    if (content.items.length === 0) return { error: "items" };
   } else {
     for (let i = 0; form.has(`buttonLabelFr${i}`); i++) {
       const label = { fr: str(`buttonLabelFr${i}`), en: str(`buttonLabelEn${i}`) };
