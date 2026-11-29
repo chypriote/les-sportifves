@@ -112,6 +112,14 @@ _Avoid_: League, championship, Tournament (alone)
 One scheduled game: a date, a Field and the two teams that play. An FSGT Fixture also has a kick-off time, home or away, a status (scheduled, postponed or cancelled) and, once played, a score. A postponed Fixture keeps a note such as "to be played later". An FSGT Fixture also has a Journée number, and a forfeit records which team forfeited. A past Fixture can have no Field and no kick-off time.
 _Avoid_: Match, game (alone)
 
+**Other Game**:
+A game of an FSGT Tournament between two clubs that are not the association's Teams. It is read-only, shown in grey on the calendar, and replaced at each update from the FSGT website. A club name matches an Opponent through its FSGT Alias, else stays plain text. It is not a Fixture.
+_Avoid_: Fixture (it has no association Team), external game
+
+**FSGT Ranking**:
+The FSGT table of a Tournament (rank, Team, points, played, won, drawn, lost, forfeits, goals for and against, difference), read at each update and never computed by the app.
+_Avoid_: Standings
+
 **Field**:
 Any place where the association plays, its own or not. A Field the association uses has one or both Formats; an away Field only has a name, an address and an optional shoe advice.
 _Avoid_: Pitch, venue, stadium
