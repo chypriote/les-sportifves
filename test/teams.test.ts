@@ -1,0 +1,205 @@
+import { applyD1Migrations } from "cloudflare:test";
+import { env } from "cloudflare:workers";
+import { eq } from "drizzle-orm";
+import { drizzle } from "drizzle-orm/d1";
+import { beforeEach, describe, expect, it } from "vitest";
+import { createAuth } from "../app/auth.server";
+import { memberships, people, seasons, session, teamPlayers, teams, user, verification } from "../app/db/schema";
+import { loader as adherentsLoader } from "../app/routes/adherents";
+import { action as adminTeamAction } from "../app/routes/admin-team";
+import { action as adminTeamsAction, loader as adminTeamsLoader } from "../app/routes/admin-teams";
+import { loader as teamLoader } from "../app/routes/team";
+import { loader as teamsLoader } from "../app/routes/teams";
+import { createTeam, removeTeam, renameTeam, setCaptain, setPlayers } from "../app/teams.server";
+
+const ORIGIN = "https://example.test";
+const db = drizzle(env.DB);
+const mailbox: string[] = [];
+
+async function cookieFor(email: string) {
+  const auth = createAuth(env, ORIGIN, {
+    async send(m) {
+      mailbox.push(m.text);
+    },
+  });
+  await auth.api.signInMagicLink({
+    headers: new Headers({ origin: ORIGIN }),
+    body: { email, callbackURL: "/", errorCallbackURL: "/sign-in" },
+  });
+  const url = mailbox.at(-1)!.match(/https?:\/\/\S+/)![0];
+  const res = await auth.handler(new Request(url, { headers: { origin: ORIGIN } }));
+  return res.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ");
+}
+
+async function call(fn: unknown, path: string, email: string | null, params: Record<string, string> = {}, form?: Record<string, string | string[]>) {
+  const headers: Record<string, string> = email ? { cookie: await cookieFor(email) } : {};
+  let body: FormData | undefined;
+  if (form) {
+    body = new FormData();
+    for (const [k, v] of Object.entries(form)) for (const x of [v].flat()) body.append(k, x);
+  }
+  const request = new Request(ORIGIN + path, { method: body ? "POST" : "GET", headers, body });
+  try {
+    return await (fn as (a: never) => unknown)({ request, params, context: {} } as never);
+  } catch (e) {
+    return e as Response;
+  }
+}
+
+beforeEach(async () => {
+  await applyD1Migrations(env.DB, env.TEST_MIGRATIONS);
+  for (const table of [teamPlayers, teams, memberships, people, seasons, session, verification, user]) await db.delete(table);
+  await db.insert(seasons).values([
+    { id: "2026-27", name: "2026-27", startDate: "2026-09-01", endDate: "2027-06-30", isCurrent: true },
+    { id: "2025-26", name: "2025-26", startDate: "2025-09-01", endDate: "2026-06-30" },
+  ]);
+  const person = (id: string, last: string) => ({ id, firstName: id, surname: last, email: `${id}@example.org`, phone: `06 00 00 ${id.length}${id.length} 99` });
+  await db.insert(people).values([
+    { ...person("cap5a", "Alpha"), phone: "0611111111" },
+    { ...person("cap5b", "Bravo"), phone: "0622222222" },
+    { ...person("cap7", "Seven"), phone: "0677777777" },
+    { ...person("p5a", "One"), phone: "0633333333" },
+    { ...person("p5b", "Two"), phone: "0644444444" },
+    { ...person("p7", "Three"), phone: "0655555555" },
+    { ...person("free", "Lance"), phone: "0699999999" },
+    { id: "outsider", firstName: "Out", surname: "Sider", email: "outsider@example.org", phone: "0688888888" },
+    { id: "boss", firstName: "Boss", surname: "Bureau", email: "boss@example.org", isAdmin: true },
+  ]);
+  await db.insert(memberships).values(
+    ["cap5a", "cap5b", "cap7", "p5a", "p5b", "p7", "free"].map((id) => ({ id: `m-${id}`, personId: id, seasonId: "2026-27" })),
+  );
+  await db.insert(memberships).values({ id: "m-old", personId: "outsider", seasonId: "2025-26" });
+  await db.insert(teams).values([
+    { id: "t5a", seasonId: "2026-27", name: "Aigles", format: "five", captainId: "cap5a" },
+    { id: "t5b", seasonId: "2026-27", name: "Bisons", format: "five", captainId: "cap5b" },
+    { id: "t7", seasonId: "2026-27", name: "Condors", format: "seven", captainId: "cap7" },
+  ]);
+  await db.insert(teamPlayers).values([
+    { teamId: "t5a", personId: "p5a" },
+    { teamId: "t5b", personId: "p5b" },
+    { teamId: "t7", personId: "p7" },
+  ]);
+});
+
+describe("Team management", () => {
+  it("creates, renames and removes a Team", async () => {
+    const created = await createTeam(env.DB, { name: "  Dauphins ", format: "five" });
+    const id = (created as { id: string }).id;
+    expect((await db.select().from(teams)).find((t) => t.id === id)).toMatchObject({ name: "Dauphins", format: "five", seasonId: "2026-27", captainId: null });
+    expect(await renameTeam(env.DB, id, "Orques")).toEqual({});
+    expect((await db.select().from(teams)).find((t) => t.id === id)?.name).toBe("Orques");
+    await setPlayers(env.DB, id, ["free"]);
+    await removeTeam(env.DB, id);
+    expect((await db.select().from(teams)).some((t) => t.id === id)).toBe(false);
+    expect((await db.select().from(teamPlayers)).some((p) => p.teamId === id)).toBe(false);
+  });
+
+  it("refuses a Team with no name or an unknown Format", async () => {
+    expect(await createTeam(env.DB, { name: " ", format: "five" })).toEqual({ error: "teamName" });
+    expect(await createTeam(env.DB, { name: "X", format: "nine" })).toEqual({ error: "teamFormat" });
+    expect(await renameTeam(env.DB, "t7", "")).toEqual({ error: "teamName" });
+  });
+
+  it("needs a Membership for the Season to be Captain or player", async () => {
+    expect(await setCaptain(env.DB, "t7", "outsider")).toEqual({ error: "captainNoMembership" });
+    expect(await setCaptain(env.DB, "t7", "free")).toEqual({});
+    expect((await db.select().from(teams)).find((t) => t.id === "t7")?.captainId).toBe("free");
+    expect(await setPlayers(env.DB, "t7", ["p7", "outsider"])).toEqual({ error: "playerNoMembership" });
+    expect(await setPlayers(env.DB, "t7", ["p7", "free", "free"])).toEqual({});
+    expect((await db.select().from(teamPlayers)).filter((p) => p.teamId === "t7").map((p) => p.personId).sort()).toEqual(["free", "p7"]);
+  });
+
+  it("is for Admins only", async () => {
+    expect(((await call(adminTeamsLoader, "/admin/teams", null)) as Response).status).toBe(302);
+    expect(((await call(adminTeamsLoader, "/admin/teams", "p5a@example.org")) as Response).status).toBe(403);
+    const denied = (await call(adminTeamsAction, "/admin/teams", "cap5a@example.org", {}, { name: "Hack", format: "five" })) as Response;
+    expect(denied.status).toBe(403);
+    const denied2 = (await call(adminTeamAction, "/admin/teams/t7", "cap7@example.org", { id: "t7" }, { intent: "remove" })) as Response;
+    expect(denied2.status).toBe(403);
+    expect(await db.select().from(teams)).toHaveLength(3);
+    const data = (await call(adminTeamsLoader, "/admin/teams", "boss@example.org")) as { teams: unknown[] };
+    expect(data.teams).toHaveLength(3);
+    const created = (await call(adminTeamsAction, "/admin/teams", "boss@example.org", {}, { name: "Nouveaux", format: "seven" })) as Response;
+    expect(created.status).toBe(302);
+    expect(await db.select().from(teams)).toHaveLength(4);
+  });
+});
+
+describe("Teams for Adherents", () => {
+  it("shows all Teams of the current Season with their players in short form", async () => {
+    const data = (await call(teamsLoader, "/teams", "free@example.org")) as { teams: { name: string; captain: { name: string }; players: { name: string }[] }[] };
+    expect(data.teams.map((t) => t.name)).toEqual(["Aigles", "Bisons", "Condors"]);
+    expect(data.teams[0].captain.name).toBe("cap5a A.");
+    expect(data.teams[0].players.map((p) => p.name)).toEqual(["p5a O."]);
+    const json = JSON.stringify(data);
+    for (const secret of ["0611111111", "0633333333", "Alpha", "p5a@example.org"]) expect(json).not.toContain(secret);
+  });
+
+  it("turns away Visitors", async () => {
+    expect(((await call(teamsLoader, "/teams", null)) as Response).status).toBe(302);
+    expect(((await call(teamsLoader, "/teams", "outsider@example.org")) as Response).status).toBe(403);
+    expect(((await call(teamLoader, "/teams/t5a", "outsider@example.org", { id: "t5a" })) as Response).status).toBe(403);
+  });
+
+  it("has a page per Team, and a 404 for an unknown Team", async () => {
+    const page = (await call(teamLoader, "/teams/t7", "free@example.org", { id: "t7" })) as { name: string; format: string; players: { name: string }[] };
+    expect(page).toMatchObject({ name: "Condors", format: "seven" });
+    expect(page.players.map((p) => p.name)).toEqual(["p7 T."]);
+    expect(((await call(teamLoader, "/teams/nope", "free@example.org", { id: "nope" })) as Response).status).toBe(404);
+  });
+
+  it("shows each Adherent's current Team in the Adherent list", async () => {
+    const data = (await call(adherentsLoader, "/adherents", "free@example.org")) as { rows: { id: string; teams: string[] }[] };
+    const teamsOf = (id: string) => data.rows.find((r) => r.id === id)?.teams;
+    expect(teamsOf("p5a")).toEqual(["Aigles"]);
+    expect(teamsOf("cap7")).toEqual(["Condors"]);
+    expect(teamsOf("free")).toEqual([]);
+    const admin = (await call(adherentsLoader, "/adherents", "boss@example.org")) as { rows: { id: string; teams: string[] }[] };
+    expect(admin.rows.find((r) => r.id === "p5b")?.teams).toEqual(["Bisons"]);
+  });
+});
+
+describe("Captain phone rule", () => {
+  const phonesIn = (data: { rows: { id: string; phone: string | null }[] }) =>
+    data.rows.filter((r) => r.phone).map((r) => r.id).sort();
+
+  it("gives a 5-a-side Captain the other 5-a-side Captains and the players of their own Team, and nobody else", async () => {
+    const data = (await call(adherentsLoader, "/adherents", "cap5a@example.org")) as { rows: { id: string; phone: string | null }[] };
+    expect(phonesIn(data)).toEqual(["cap5b", "p5a"]);
+    expect(data.rows.find((r) => r.id === "cap5b")?.phone).toBe("0622222222");
+    expect(data.rows.find((r) => r.id === "p5a")?.phone).toBe("0633333333");
+    const json = JSON.stringify(data);
+    for (const secret of ["0644444444", "0677777777", "0655555555", "0699999999"]) expect(json).not.toContain(secret);
+  });
+
+  it("gives a plain Adherent and a 7-a-side Captain no full phone", async () => {
+    for (const email of ["free@example.org", "p5a@example.org", "cap7@example.org"]) {
+      const data = (await call(adherentsLoader, "/adherents", email)) as { rows: { phone: string | null }[] };
+      expect(JSON.stringify(data)).not.toMatch(/0[67]\d{8}/);
+      expect(data.rows.every((r) => r.phone === null)).toBe(true);
+    }
+  });
+
+  it("shows the same numbers on the Team pages", async () => {
+    const own = (await call(teamLoader, "/teams/t5a", "cap5a@example.org", { id: "t5a" })) as { captain: { phone: string | null }; players: { phone: string | null }[] };
+    expect(own.players.map((p) => p.phone)).toEqual(["0633333333"]);
+    const other = (await call(teamLoader, "/teams/t5b", "cap5a@example.org", { id: "t5b" })) as { captain: { phone: string | null }; players: { phone: string | null }[] };
+    expect(other.captain.phone).toBe("0622222222");
+    expect(other.players.map((p) => p.phone)).toEqual([null]);
+    const seven = (await call(teamLoader, "/teams/t7", "cap5a@example.org", { id: "t7" })) as { captain: { phone: string | null }; players: { phone: string | null }[] };
+    expect(JSON.stringify(seven)).not.toMatch(/0[67]\d{8}/);
+    const plain = (await call(teamLoader, "/teams/t5a", "free@example.org", { id: "t5a" })) as unknown;
+    expect(JSON.stringify(plain)).not.toMatch(/0[67]\d{8}/);
+  });
+
+  it("follows the Captain assignment and ignores other Seasons and Formats", async () => {
+    await setCaptain(env.DB, "t5a", "free");
+    const before = (await call(adherentsLoader, "/adherents", "cap5a@example.org")) as { rows: { phone: string | null }[] };
+    expect(before.rows.every((r) => r.phone === null)).toBe(true);
+    const after = (await call(adherentsLoader, "/adherents", "free@example.org")) as { rows: { id: string; phone: string | null }[] };
+    expect(phonesIn(after)).toEqual(["cap5b", "p5a"]);
+    await db.update(teams).set({ seasonId: "2025-26" }).where(eq(teams.id, "t5a"));
+    const old = (await call(adherentsLoader, "/adherents", "free@example.org")) as { rows: { phone: string | null }[] };
+    expect(old.rows.every((r) => r.phone === null)).toBe(true);
+  });
+});

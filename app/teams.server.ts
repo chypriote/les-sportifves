@@ -1,0 +1,190 @@
+import { and, asc, eq, gt, inArray, isNull, or } from "drizzle-orm";
+import { drizzle } from "drizzle-orm/d1";
+import { shortNames } from "./adherents";
+import { FORMATS, memberships, people, seasons, teamPlayers, teams, type Format } from "./db/schema";
+
+export type TeamError = "teamName" | "teamFormat" | "teamNotFound" | "captainNoMembership" | "playerNoMembership";
+
+const active = (today: string) => or(isNull(memberships.endDate), gt(memberships.endDate, today));
+
+async function currentSeasonId(d1: D1Database) {
+  const [s] = await drizzle(d1).select({ id: seasons.id }).from(seasons).where(eq(seasons.isCurrent, true));
+  return s?.id ?? null;
+}
+
+async function hasMembership(d1: D1Database, personId: string, seasonId: string) {
+  const rows = await drizzle(d1)
+    .select({ id: memberships.id })
+    .from(memberships)
+    .where(and(eq(memberships.personId, personId), eq(memberships.seasonId, seasonId)));
+  return rows.length > 0;
+}
+
+function parseName(name: string) {
+  return name.trim();
+}
+
+export async function createTeam(d1: D1Database, input: { name: string; format: string }): Promise<{ id: string } | { error: TeamError }> {
+  const name = parseName(input.name);
+  if (!name) return { error: "teamName" };
+  if (!(FORMATS as readonly string[]).includes(input.format)) return { error: "teamFormat" };
+  const seasonId = await currentSeasonId(d1);
+  if (!seasonId) return { error: "teamNotFound" };
+  const id = crypto.randomUUID();
+  await drizzle(d1).insert(teams).values({ id, seasonId, name, format: input.format as Format });
+  return { id };
+}
+
+export async function renameTeam(d1: D1Database, id: string, name: string): Promise<{ error?: TeamError }> {
+  const clean = parseName(name);
+  if (!clean) return { error: "teamName" };
+  await drizzle(d1).update(teams).set({ name: clean }).where(eq(teams.id, id));
+  return {};
+}
+
+export async function removeTeam(d1: D1Database, id: string) {
+  const db = drizzle(d1);
+  await db.delete(teamPlayers).where(eq(teamPlayers.teamId, id));
+  await db.delete(teams).where(eq(teams.id, id));
+}
+
+export async function setCaptain(d1: D1Database, teamId: string, personId: string | null): Promise<{ error?: TeamError }> {
+  const [team] = await drizzle(d1).select().from(teams).where(eq(teams.id, teamId));
+  if (!team) return { error: "teamNotFound" };
+  if (personId && !(await hasMembership(d1, personId, team.seasonId))) return { error: "captainNoMembership" };
+  await drizzle(d1).update(teams).set({ captainId: personId }).where(eq(teams.id, teamId));
+  return {};
+}
+
+export async function setPlayers(d1: D1Database, teamId: string, personIds: string[]): Promise<{ error?: TeamError }> {
+  const db = drizzle(d1);
+  const [team] = await db.select().from(teams).where(eq(teams.id, teamId));
+  if (!team) return { error: "teamNotFound" };
+  const ids = [...new Set(personIds)];
+  if (ids.length) {
+    const ok = await db
+      .select({ id: memberships.personId })
+      .from(memberships)
+      .where(and(eq(memberships.seasonId, team.seasonId), inArray(memberships.personId, ids)));
+    if (ok.length !== ids.length) return { error: "playerNoMembership" };
+  }
+  await db.delete(teamPlayers).where(eq(teamPlayers.teamId, teamId));
+  if (ids.length) await db.insert(teamPlayers).values(ids.map((personId) => ({ teamId, personId })));
+  return {};
+}
+
+// Everything the admin Team page needs: the Team, its players, and the people who could join it.
+export async function getAdminTeam(d1: D1Database, id: string) {
+  const db = drizzle(d1);
+  const [team] = await db.select().from(teams).where(eq(teams.id, id));
+  if (!team) return null;
+  const members = await db
+    .select({ id: people.id, firstName: people.firstName, surname: people.surname })
+    .from(memberships)
+    .innerJoin(people, eq(people.id, memberships.personId))
+    .where(eq(memberships.seasonId, team.seasonId))
+    .orderBy(asc(people.firstName), asc(people.surname));
+  const players = await db.select({ id: teamPlayers.personId }).from(teamPlayers).where(eq(teamPlayers.teamId, id));
+  return { team, members, playerIds: players.map((p) => p.id) };
+}
+
+export async function listAdminTeams(d1: D1Database) {
+  const seasonId = await currentSeasonId(d1);
+  if (!seasonId) return [];
+  return drizzle(d1).select().from(teams).where(eq(teams.seasonId, seasonId)).orderBy(asc(teams.name));
+}
+
+// Who the viewer may see the full phone number of: a 5-a-side Captain gets the other 5-a-side
+// Captains and the players of their own 5-a-side Teams, and nobody else.
+export async function phonesVisibleTo(d1: D1Database, viewerId: string): Promise<Set<string>> {
+  const db = drizzle(d1);
+  const fiveTeams = await db
+    .select({ id: teams.id, captainId: teams.captainId })
+    .from(teams)
+    .innerJoin(seasons, eq(seasons.id, teams.seasonId))
+    .where(and(eq(seasons.isCurrent, true), eq(teams.format, "five")));
+  const own = fiveTeams.filter((t) => t.captainId === viewerId).map((t) => t.id);
+  if (!own.length) return new Set();
+  const visible = new Set<string>();
+  for (const t of fiveTeams) if (t.captainId) visible.add(t.captainId);
+  const players = await db.select({ id: teamPlayers.personId }).from(teamPlayers).where(inArray(teamPlayers.teamId, own));
+  for (const p of players) visible.add(p.id);
+  visible.delete(viewerId);
+  return visible;
+}
+
+// Teams of the current Season with their players and Captain, in short form. A person counts only
+// while their Membership is active. Phone numbers are given only for the ids in `phoneOf`.
+async function currentTeams(d1: D1Database, today: string) {
+  const db = drizzle(d1);
+  const list = await db
+    .select({ id: teams.id, name: teams.name, format: teams.format, captainId: teams.captainId, seasonId: teams.seasonId })
+    .from(teams)
+    .innerJoin(seasons, eq(seasons.id, teams.seasonId))
+    .where(eq(seasons.isCurrent, true))
+    .orderBy(asc(teams.name));
+  const members = await db
+    .select({ person: people })
+    .from(memberships)
+    .innerJoin(seasons, eq(seasons.id, memberships.seasonId))
+    .innerJoin(people, eq(people.id, memberships.personId))
+    .where(and(eq(seasons.isCurrent, true), active(today)));
+  const byId = new Map(members.map((m) => [m.person.id, m.person]));
+  const names = shortNames(members.map((m) => m.person));
+  const links = await db.select().from(teamPlayers);
+  return { list, byId, names, links };
+}
+
+export type TeamSummary = {
+  id: string;
+  name: string;
+  format: Format;
+  captain: { id: string; name: string } | null;
+  players: { id: string; name: string }[];
+};
+
+function summarise(c: Awaited<ReturnType<typeof currentTeams>>): TeamSummary[] {
+  const person = (id: string | null) => (id && c.byId.has(id) ? { id, name: c.names.get(id)! } : null);
+  return c.list.map((t) => ({
+    id: t.id,
+    name: t.name,
+    format: t.format,
+    captain: person(t.captainId),
+    players: c.links
+      .filter((l) => l.teamId === t.id)
+      .map((l) => person(l.personId))
+      .filter((p) => p !== null)
+      .sort((a, b) => a.name.localeCompare(b.name)),
+  }));
+}
+
+export async function listTeams(d1: D1Database, today: string) {
+  return summarise(await currentTeams(d1, today));
+}
+
+// Full phone numbers only for the people `viewerId` may see them of.
+export async function getTeamPage(d1: D1Database, today: string, id: string, viewerId: string) {
+  const c = await currentTeams(d1, today);
+  const team = summarise(c).find((t) => t.id === id);
+  if (!team) return null;
+  const visible = await phonesVisibleTo(d1, viewerId);
+  const withPhone = <P extends { id: string }>(p: P) => ({ ...p, phone: visible.has(p.id) ? (c.byId.get(p.id)!.phone ?? null) : null });
+  return { ...team, captain: team.captain && withPhone(team.captain), players: team.players.map(withPhone) };
+}
+
+// The names of the current Teams of each person (as player or Captain).
+export async function teamNamesByPerson(d1: D1Database, today: string): Promise<Map<string, string[]>> {
+  const c = await currentTeams(d1, today);
+  const result = new Map<string, string[]>();
+  const add = (personId: string | null, name: string) => {
+    if (!personId) return;
+    result.set(personId, [...(result.get(personId) ?? []), name]);
+  };
+  for (const t of c.list) add(t.captainId, t.name);
+  for (const l of c.links) {
+    const t = c.list.find((x) => x.id === l.teamId);
+    if (t && t.captainId !== l.personId) add(l.personId, t.name);
+  }
+  return result;
+}
+

@@ -9,9 +9,9 @@ import type { Route } from "./+types/adherents";
 
 // An Admin gets every field; an Adherent gets the short form only, so nothing else leaves the server.
 export async function loader({ request }: Route.LoaderArgs) {
-  const { view } = await requireAdherent(request);
+  const { view, personId } = await requireAdherent(request);
   if (view === "admin") return { full: true as const, rows: await listFull(env.DB, today()) };
-  return { full: false as const, rows: await listShortForm(env.DB, today()) };
+  return { full: false as const, rows: await listShortForm(env.DB, today(), personId) };
 }
 
 export default function Adherents() {
@@ -28,7 +28,7 @@ export default function Adherents() {
                 <Link to={`${prefix}/admin/people/${p.id}`}>
                   {p.firstName} {p.surname}
                 </Link>
-                {[p.email, p.phone, p.gender && t(`gender.${p.gender}`), p.birthDate, p.teamPreference]
+                {[p.email, p.phone, p.gender && t(`gender.${p.gender}`), p.birthDate, p.teamPreference, p.teams.join(", ")]
                   .filter(Boolean)
                   .map((v) => ` - ${v}`)}
               </li>
@@ -36,7 +36,8 @@ export default function Adherents() {
           : data.rows.map((p) => (
               <li key={p.id}>
                 {p.name}
-                {p.phoneLast4 ? ` - ${t("adherents.phoneEnd")} ${p.phoneLast4}` : ""}
+                {p.teams.length ? ` - ${p.teams.join(", ")}` : ""}
+                {p.phone ? ` - ${p.phone}` : p.phoneLast4 ? ` - ${t("adherents.phoneEnd")} ${p.phoneLast4}` : ""}
               </li>
             ))}
       </ul>
