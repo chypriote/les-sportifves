@@ -37,12 +37,14 @@ export default function Home() {
               <Link to={lang === "en" ? "/en/admin/people" : "/admin/people"}>{t("admin.people.title")}</Link>{" "}
               <Link to={lang === "en" ? "/en/admin/payments" : "/admin/payments"}>{t("admin.payments.title")}</Link>{" "}
               <Link to={lang === "en" ? "/en/admin/seasons" : "/admin/seasons"}>{t("admin.seasons.title")}</Link>{" "}
-              <Link to={`${prefixFor(lang)}/admin/certificates`}>{t("docs.missing.link")}</Link>
+              <Link to={`${prefixFor(lang)}/admin/certificates`}>{t("docs.missing.link")}</Link>{" "}
+              <Link to={`${prefixFor(lang)}/admin/tournaments`}>{t("admin.tournaments.title")}</Link>
             </p>
           )}
           {view !== "visitor" && (
             <p>
-              <Link to={lang === "en" ? "/en/payments" : "/payments"}>{t("payments.title")}</Link>
+              <Link to={lang === "en" ? "/en/payments" : "/payments"}>{t("payments.title")}</Link>{" "}
+              <Link to={`${prefixFor(lang)}/tournaments`}>{t("tournaments.title")}</Link>
             </p>
           )}
           {view !== "visitor" && <Link to={`${prefixFor(lang)}/fields`}>{t("fields.link")}</Link>}

@@ -49,5 +49,11 @@ export default [
   route("en/payments", "routes/payments.tsx", { id: "payments-en" }),
   route("admin/change-requests", "routes/admin-change-requests.tsx"),
   route("en/admin/change-requests", "routes/admin-change-requests.tsx", { id: "admin-change-requests-en" }),
+  route("admin/tournaments", "routes/admin-tournaments.tsx"),
+  route("en/admin/tournaments", "routes/admin-tournaments.tsx", { id: "admin-tournaments-en" }),
+  route("admin/tournaments/:id", "routes/admin-tournament.tsx"),
+  route("en/admin/tournaments/:id", "routes/admin-tournament.tsx", { id: "admin-tournament-en" }),
+  route("tournaments", "routes/tournaments.tsx"),
+  route("en/tournaments", "routes/tournaments.tsx", { id: "tournaments-en" }),
   route("api/auth/*", "routes/auth-api.tsx"),
 ] satisfies RouteConfig;

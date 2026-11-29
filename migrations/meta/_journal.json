@@ -71,6 +71,13 @@
       "when": 1795922375864,
       "tag": "0009_wild_paibok",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1795922493432,
+      "tag": "0010_exotic_manta",
+      "breakpoints": true
     }
   ]
 }
