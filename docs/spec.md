@@ -47,6 +47,7 @@ Detail: [Which platform and sign-in method do we choose?](https://github.com/chy
 - The app imports the Membership Fee Payments of that form from HelloAsso and creates the Memberships at once. It matches a Payment to a person by email. A row with no clear match waits for an Admin.
 - Admins can add, edit or end a Membership by hand.
 - The Team Preference is free text from the HelloAsso form. The app copies it to the Membership. Admins can edit it.
+- Régularité is how often a 5-a-side player can come on Wednesdays (Championnat Interne): "Tout le temps", "Régulièrement" or "De temps en temps". It is a question in the HelloAsso membership form. The app copies the answer to the Membership, for each Season. Admins can edit it. A Membership with no answer has none. It is only a help for Admins to balance Teams: no rule uses it. Admins see it in the Draft Season pool and Teams (5-a-side only) and on the person record; an Adherent sees their own and changes it with a Change Request.
 - First load: the association imports its HelloAsso export files. Past Seasons are loaded on a best-effort basis.
 
 ### How a Membership ends
@@ -93,7 +94,7 @@ Detail: [How do Adherents enter the app and renew each Season?](https://github.c
 
 - "Create new Season" makes a Draft Season with a start date and an end date. It copies the Team names and the Fields of the current Season. Team players, Captains and Session Leads are not copied.
 - Only Admins see the Draft Season.
-- Every person with a Membership in the Draft Season is in a pool. The pool shows each person with their Teams of the previous Season, a "Captain last Season" mark and their Team Preference.
+- Every person with a Membership in the Draft Season is in a pool. The pool shows each person with their Teams of the previous Season, a "Captain last Season" mark, their Team Preference and, for 5-a-side, their Régularité.
 - In the Draft Season, Admins assign players to Teams, assign Captains and Session Leads, generate the Championnat Interne Fixtures and load Licences.
 - "Publish" makes the Draft Season the current Season. From then, a person with no Membership in it gets the Visitor view. Until publish, a person who paid early for the Draft Season and has no Membership in the current Season has the Visitor view.
 

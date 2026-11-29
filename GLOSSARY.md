@@ -54,6 +54,10 @@ _Avoid_: Subscription, registration, adhesion
 What an Adherent asks for at registration about where to play: a Team, or players to play with. Admins read it when they form Teams.
 _Avoid_: Wish, request
 
+**Régularité**:
+How often a 5-a-side player can come on Wednesdays: "Tout le temps", "Régulièrement" or "De temps en temps". The Adherent answers in the HelloAsso membership form, for one Season. Admins read it when they form 5-a-side Teams.
+_Avoid_: Attendance rate, assiduité
+
 **Medical Certificate**:
 The document that shows an Adherent may play football, for one Season, with a validity date.
 _Avoid_: Certificat médical (in code), health form
