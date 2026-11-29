@@ -154,14 +154,21 @@ Detail: [Should the app build the Championnat Interne schedule?](https://github.
 
 The 7-a-side Teams play Opponents in the FSGT Tournament.
 
-- Admins type the Fixtures by hand from the FSGT website. There is no import. Fixtures belong to a Season.
+- Each FSGT Tournament is one FSGT group of the FSGT website: an Admin creates it with its FSGT group number, a typed label (prefilled from the page heading, for example "Hiver 2026-27 · Mixte Réel A") and its Season. It starts unpublished; Adherents see only published Tournaments, Admins see all.
+- Update: an Admin presses "Mettre à jour" on a Tournament and the app fetches the FSGT page itself. There is no paste. Nothing updates by itself. A failed fetch shows an error and keeps the old data and its date. If the FSGT site refuses the app's request, the build stops and asks Nico.
+- The import keeps only games where one side is an association 7-a-side Team, and creates or updates their Fixtures. Games between two other clubs are dropped. A Fixture is the same game when it has the same Team, Opponent and home or away within the Tournament. It sets date, kick-off time, Field, home or away, Journée number and score. The first team on the line is the home team. It overwrites a typed score, never clears a score, and never sets postponed or cancelled: Admins do that by hand. A date moved by FSGT only updates the date. An EXEMPT line is a rest week for that Team.
+- Forfeit: FSGT marks it with "F" next to the forfeiting side (for example "0F - 5"). The Fixture stores which team forfeited and shows "Forfait" naming it, with the score home first.
+- FSGT Aliases: a team or Field on the live page has an FSGT id; the archive pages give names only. The relation table maps aliases to a Team, an Opponent or a Field, many aliases to one record, shared by all Tournaments, and Admins edit it on the calendar page. An unknown id whose name is a known alias joins that record without a question. Any other unknown alias is asked once. If every line is readable and known, the import runs at once; otherwise the app shows only the unclear lines, asks, then imports.
+- Backfill: a Tournament with "Saison passée" on is read from the archive page (`archive_cal.php?g=<id>`, dates written `09-10-2025`, names only, no Field, no time). On the first update the Admin ticks which names are the association's Teams. Those become archived past Teams (no Season, no players, not listed), or join an existing Team. Every other name becomes an archived Opponent, or joins an existing one. The import then runs without a preview. Admins run it once per Tournament, for any past Tournament on the archive pages.
+- Fixtures belong to a Tournament, and the Tournament to a Season.
 - A Fixture has: date, kick-off time, the association's Team, the Opponent, home or away, Field, status (scheduled, postponed or cancelled) and, once played, a score.
 - Opponents: the Admin picks one from the list or adds one while entering a Fixture. Admins can rename, archive and delete Opponents. An Opponent page lists every Fixture against it, across Seasons; Adherents see it.
 - Archive: an Admin archives an Opponent that is no longer played, and can unarchive it. An archived Opponent is hidden from the Opponent lists and from the Fixture form's picker, and shown in the Admin list only on request. Its Fixtures stay where they are, with the Opponent name linking to its page. Its page still opens by link, with an "Archived" mark, for the same audiences; Admins see an Unarchive button there. To enter a Fixture against an archived Opponent, an Admin unarchives it first. Delete is allowed only when the Opponent has no Fixture. There is no merge and no bulk move of Fixtures.
 - An away Field has a name and an address only.
-- Admins type the score after the game. Captains do not edit Fixtures.
+- The import fills the score; Admins can also type it. Captains do not edit Fixtures.
 - Changes: an Admin edits the Fixture in place. A cancelled Fixture stays in the list with a "cancelled" mark. A postponed Fixture stays with a "postponed" mark and a note. When FSGT sets the new date, the Admin sets it on the same Fixture and puts the status back to scheduled. The app sends no email about changes.
 - Each 7-a-side Team has one iCal link, shown to its Captains and to Admins. A Captain shares it with the players. The link has a random part and cannot be reset.
+- Page "Calendrier foot à 7": one card per Journée of a Tournament, with date, time, Field name, the two teams, the score when played and "Repos" for a rest week. It has a Tournament selector, opening on the latest published Tournament that has a game of the viewer's Team, else the latest. A filter lists "Toutes les équipes" and the association's 7-a-side Teams; the viewer's own Team is underlined. "Mis à jour le" shows the date of the last import or edit. Any signed-in Adherent can open the page; the sidebar link shows only for 7-a-side players and Admins. Admins also create Tournaments, press "Mettre à jour", switch "Publié", and edit the relation table on the same page. A Tournament with no data shows "Pas encore de calendrier".
 - The Match Sheet stays on paper. The app only gives the 7-a-side Captain the Licence names and numbers (part 5).
 
 Detail: [How do Admins enter the 7-a-side FSGT Fixtures each semester?](https://github.com/chypriote/les-sportifves/issues/22)
@@ -335,6 +342,7 @@ Detail: [Which platform and sign-in method do we choose?](https://github.com/chy
 - Adherents who register themselves for a Monday Session.
 - A Captain who asks an Admin for access to Licences.
 - A reset of a Team's iCal link.
+- The full FSGT calendar with other clubs' games, and a ranking.
 - The move of the code to a GitHub organisation of the association.
 
 ## 18. To check before the build
