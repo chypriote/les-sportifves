@@ -161,3 +161,10 @@ Admins also see every Adherent page. `/sessions` shows them the default Invitati
   - "À venir": one card per event, a line with date and name, then time and Field.
   - "Passés": one greyed line each.
   - The sign-up link "S'inscrire" shows only when the event has a registration link. It is small, right-aligned and in the same style on every row, including the next event.
+
+- `/sessions` Monday Sessions (#140). **Chosen by Nico: option A, next session and list.** Mockup: https://claude.ai/artifact/9dM7VNbULack6dYyQWcS2L
+  - Header: pitch banner with the title only.
+  - Admins only: a strip "Invitations par défaut" with the default Invitation count (15) and a "Modifier" link. Other people do not see it.
+  - "Prochaine séance": a card with the date, time, Field and its state.
+  - Below, two tabs "Passées" and "À venir", each a list: date, time and place on the left; state pill (À venir, Joué, Annulé) and participant count on the right. The count is a people icon with the number, never the word. A cancelled session is greyed. The default tab is "Passées".
+  - A row opens the Monday Session page (#141).
