@@ -13,7 +13,7 @@ A person who can see every detail and edit the association's data. The Admin rol
 _Avoid_: Bureau (in the app), moderator
 
 **Captain**:
-The Adherent who leads a Team. A 7-a-side Captain fills the Team's Match Sheet and sees the Licences of all Adherents.
+An Adherent who leads a Team and plays in it. A 7-a-side Team can have two Captains with the same rights; a 5-a-side Team has one. A person can be Captain of several Teams. A 7-a-side Captain fills the Team's Match Sheet and sees the Licences of all Adherents.
 _Avoid_: Manager, coach
 
 **Session Lead**:

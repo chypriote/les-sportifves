@@ -10,7 +10,7 @@ Each part ends with the ticket that holds the detail of its decisions.
 |---|---|
 | Visitor | Any person who is not an Adherent of the current Season and not an Admin, signed in or not. Former Adherents and Tournament Guests are Visitors. |
 | Adherent | A person with a Membership for the current Season. |
-| Captain | The Adherent who leads a Team. The rights of a 5-a-side Captain and a 7-a-side Captain differ. |
+| Captain | An Adherent who leads a Team and plays in it. A 7-a-side Team can have a second Captain with the same rights. The rights of a 5-a-side Captain and a 7-a-side Captain differ. A person can be Captain of more than one Team and has the rights of each. |
 | Session Lead | An Adherent who runs the Monday Session lists. |
 | Admin | A member of the Bureau. Sees and edits all data. |
 
@@ -124,7 +124,8 @@ Detail: [How do Admins import the FSGT Licence CSV?](https://github.com/chypriot
 
 ## 6. Teams
 
-- A Team has a name, one Format and a Captain. Its players are Adherents of the Season.
+- A Team has a name, one Format and Captains. A 5-a-side Team has one Captain. A 7-a-side Team has one or two Captains, and the second has every right of the first.
+- Its players are Adherents of the Season. Every Captain of a Team is one of its players. When an Admin removes a Captain from the players, the person stops being Captain of that Team.
 - Admins create Teams and assign their players and Captains.
 - Adherents see all Teams and their players for the current Season. A Team page shows the Team's Fixtures.
 
@@ -158,7 +159,7 @@ The 7-a-side Teams play Opponents in the FSGT Tournament.
 - An away Field has a name and an address only.
 - Admins type the score after the game. Captains do not edit Fixtures.
 - Changes: an Admin edits the Fixture in place. A cancelled Fixture stays in the list with a "cancelled" mark. A postponed Fixture stays with a "postponed" mark and a note. When FSGT sets the new date, the Admin sets it on the same Fixture and puts the status back to scheduled. The app sends no email about changes.
-- Each 7-a-side Team has one iCal link, shown to its Captain and to Admins. The Captain shares it with the players. The link has a random part and cannot be reset.
+- Each 7-a-side Team has one iCal link, shown to its Captains and to Admins. A Captain shares it with the players. The link has a random part and cannot be reset.
 - The Match Sheet stays on paper. The app only gives the 7-a-side Captain the Licence names and numbers (part 5).
 
 Detail: [How do Admins enter the 7-a-side FSGT Fixtures each semester?](https://github.com/chypriote/les-sportifves/issues/22)
