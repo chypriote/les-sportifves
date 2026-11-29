@@ -3,6 +3,7 @@ import { drizzle } from "drizzle-orm/d1";
 import { shortNames } from "./adherents";
 import { FORMATS, memberships, people, seasons, teamPlayers, teams, type Format } from "./db/schema";
 import { activeMembership } from "./memberships.server";
+import type { NavAccess } from "./panel";
 
 export type TeamError = "teamName" | "teamFormat" | "teamNotFound" | "captainNoMembership" | "playerNoMembership";
 
@@ -228,4 +229,25 @@ export async function roleLabel(d1: D1Database, personId: string, isAdmin: boole
     .innerJoin(seasons, eq(seasons.id, teams.seasonId))
     .where(and(current, eq(teamPlayers.personId, personId)));
   return playing.length ? null : { kind: "free" };
+}
+
+// Which sidebar links a person gets. Admins see every calendar; Licences are for 7-a-side Captains.
+export async function navAccess(d1: D1Database, personId: string, isAdmin: boolean): Promise<NavAccess> {
+  const db = drizzle(d1);
+  const current = eq(seasons.isCurrent, true);
+  const captained = await db
+    .select({ format: teams.format })
+    .from(teams)
+    .innerJoin(seasons, eq(seasons.id, teams.seasonId))
+    .where(and(current, eq(teams.captainId, personId)));
+  const playing = await db
+    .select({ format: teams.format })
+    .from(teamPlayers)
+    .innerJoin(teams, eq(teams.id, teamPlayers.teamId))
+    .innerJoin(seasons, eq(seasons.id, teams.seasonId))
+    .where(and(current, eq(teamPlayers.personId, personId)));
+  return {
+    licences: captained.some((t) => t.format === "seven"),
+    calendarFive: isAdmin || [...captained, ...playing].some((t) => t.format === "five"),
+  };
 }

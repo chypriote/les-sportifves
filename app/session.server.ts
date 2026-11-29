@@ -6,7 +6,8 @@ import { mailerFor } from "./mail.server";
 import { drizzle } from "drizzle-orm/d1";
 import { eq } from "drizzle-orm";
 import { people } from "./db/schema";
-import { isSevenCaptain, roleLabel, type RoleLabel } from "./teams.server";
+import type { NavAccess } from "./panel";
+import { isSevenCaptain, navAccess, roleLabel, type RoleLabel } from "./teams.server";
 import { isSessionLead } from "./sessions.server";
 import { viewerByEmail, type View } from "./views.server";
 
@@ -30,13 +31,18 @@ export async function currentView(request: Request): Promise<View | null> {
   return (await currentViewer(request))?.view ?? null;
 }
 
-// The name and role label the navbar shows. Only Adherents and Admins have one.
-export async function currentIdentity(request: Request): Promise<{ name: string; role: RoleLabel | null } | null> {
+// The name, role label and sidebar links the shell shows. Only Adherents and Admins have one.
+export async function currentIdentity(request: Request): Promise<{ name: string; role: RoleLabel | null; nav: NavAccess } | null> {
   const viewer = await currentViewer(request);
   if (!viewer?.personId || viewer.view === "visitor") return null;
   const [person] = await drizzle(env.DB).select({ firstName: people.firstName, surname: people.surname }).from(people).where(eq(people.id, viewer.personId));
   if (!person) return null;
-  return { name: `${person.firstName} ${person.surname}`, role: await roleLabel(env.DB, viewer.personId, viewer.view === "admin") };
+  const isAdmin = viewer.view === "admin";
+  return {
+    name: `${person.firstName} ${person.surname}`,
+    role: await roleLabel(env.DB, viewer.personId, isAdmin),
+    nav: await navAccess(env.DB, viewer.personId, isAdmin),
+  };
 }
 
 // Adherents and Admins only; a signed-out person goes to sign-in, a Visitor gets a 403.

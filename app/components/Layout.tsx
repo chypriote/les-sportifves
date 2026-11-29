@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { Link, NavLink, useLocation, useRouteLoaderData } from "react-router";
 import { localePath, prefixFor, useLang, useT } from "../i18n";
-import { ADMIN_GROUPS, MEMBER_GROUPS, panelPath, spaceFor, type LinkGroup, type Space } from "../panel";
+import { ADMIN_GROUPS, memberGroups, panelPath, spaceFor, type LinkGroup, type Space } from "../panel";
 import { pick } from "../sections";
 import type { loader as rootLoader } from "../root";
 import { LanguageSwitcher } from "./LanguageSwitcher";
@@ -84,7 +84,7 @@ export function Layout({ children, public: isPublic = false }: { children: React
           {open && <button type="button" className="drawer-backdrop" aria-label={t("panel.menu")} onClick={() => setOpen(false)} />}
           <nav className={open ? "admin-nav open" : "admin-nav"}>
             {view === "admin" && <div className="drawer-switch">{switcher}</div>}
-            {(view === "admin" && space === "admin" ? ADMIN_GROUPS : MEMBER_GROUPS).map(group)}
+            {(view === "admin" && space === "admin" ? ADMIN_GROUPS : memberGroups(identity?.nav ?? null)).map(group)}
           </nav>
           <main>{children}</main>
         </div>

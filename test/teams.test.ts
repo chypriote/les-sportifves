@@ -10,7 +10,7 @@ import { action as adminTeamAction } from "../app/routes/admin-team";
 import { action as adminTeamsAction, loader as adminTeamsLoader } from "../app/routes/admin-teams";
 import { loader as teamLoader } from "../app/routes/team";
 import { loader as teamsLoader } from "../app/routes/teams";
-import { createTeam, removeTeam, renameTeam, roleLabel, setCaptain, setPlayers } from "../app/teams.server";
+import { createTeam, removeTeam, navAccess, renameTeam, roleLabel, setCaptain, setPlayers } from "../app/teams.server";
 
 const ORIGIN = "https://example.test";
 const db = drizzle(env.DB);
@@ -201,6 +201,16 @@ describe("Captain phone rule", () => {
     await db.update(teams).set({ seasonId: "2025-26" }).where(eq(teams.id, "t5a"));
     const old = (await call(adherentsLoader, "/adherents", "free@example.org")) as { rows: { phone: string | null }[] };
     expect(old.rows.every((r) => r.phone === null)).toBe(true);
+  });
+});
+
+describe("sidebar links", () => {
+  it("gives each person the links they have access to", async () => {
+    expect(await navAccess(env.DB, "boss", true)).toEqual({ licences: false, calendarFive: true });
+    expect(await navAccess(env.DB, "cap5a", false)).toEqual({ licences: false, calendarFive: true });
+    expect(await navAccess(env.DB, "cap7", false)).toEqual({ licences: true, calendarFive: false });
+    expect(await navAccess(env.DB, "p5a", false)).toEqual({ licences: false, calendarFive: true });
+    expect(await navAccess(env.DB, "free", false)).toEqual({ licences: false, calendarFive: false });
   });
 });
 

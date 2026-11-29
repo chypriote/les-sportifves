@@ -19,6 +19,7 @@ export const fr = {
   "panel.space.me": "Mon espace",
   "panel.space.admin": "Administration",
   "panel.group.me": "Moi",
+  "calendar5.link": "Calendrier foot à 5",
   "panel.group.club": "Le club",
   "panel.group.also": "Aussi",
   "panel.group.members": "Membres",

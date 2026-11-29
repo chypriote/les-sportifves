@@ -20,33 +20,40 @@ export function spaceFor(pathname: string): Space {
 type Link = readonly [path: string, key: MessageKey];
 export type LinkGroup = { title: MessageKey; links: readonly Link[] };
 
-// Order and groups follow #126. Links that depend on the person (Licences, calendars) are not here yet.
-export const MEMBER_GROUPS: readonly LinkGroup[] = [
-  {
-    title: "panel.group.me",
-    links: [
-      ["/me", "record.title"],
-      ["/payments", "payments.title"],
-    ],
-  },
-  {
-    title: "panel.group.club",
-    links: [
-      ["/fields", "fields.link"],
-      ["/adherents", "adherents.title"],
-      ["/adherent", "adherent.link"],
-    ],
-  },
-  {
-    title: "panel.group.also",
-    links: [
-      ["/teams", "teams.title"],
-      ["/sessions", "sessions.link"],
-      ["/tournaments", "tournaments.title"],
-      ["/open-events", "openEvents.title"],
-    ],
-  },
-];
+// What the signed-in person may open. The foot à 7 calendar has no page yet, so it has no link.
+export type NavAccess = { licences: boolean; calendarFive: boolean };
+
+// Order and groups follow #126.
+export function memberGroups(access: NavAccess | null): readonly LinkGroup[] {
+  return [
+    {
+      title: "panel.group.me",
+      links: [
+        ["/me", "record.title"],
+        ["/payments", "payments.title"],
+        ...(access?.licences ? ([["/licences", "licences.title"]] as const) : []),
+      ],
+    },
+    {
+      title: "panel.group.club",
+      links: [
+        ...(access?.calendarFive ? ([["/championnat", "calendar5.link"]] as const) : []),
+        ["/fields", "fields.link"],
+        ["/adherents", "adherents.title"],
+        ["/adherent", "adherent.link"],
+      ],
+    },
+    {
+      title: "panel.group.also",
+      links: [
+        ["/teams", "teams.title"],
+        ["/sessions", "sessions.link"],
+        ["/tournaments", "tournaments.title"],
+        ["/open-events", "openEvents.title"],
+      ],
+    },
+  ];
+}
 
 export const ADMIN_GROUPS: readonly LinkGroup[] = [
   {
