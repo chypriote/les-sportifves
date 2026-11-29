@@ -154,3 +154,10 @@ Admins also see every Adherent page. `/sessions` shows them the default Invitati
   - "Dernier tournoi": a card with its date, Field and the participants as name chips (first name and surname initial).
   - "Avant": older tournaments folded, one line each with the date and the participant count; a click shows the names.
   - The Wait List is not on this page. Only Admins see it (spec part 10); it is on the Admin tournament page (#154). Issue #138 listed it; this page follows the spec.
+
+- `/open-events` Open Events (#139). **Chosen by Nico: option C, next, upcoming, past.** Mockup: https://claude.ai/artifact/Byb58XUJeha1hqYvfybJrZ
+  - Header: pitch banner with the title only.
+  - "Prochain événement": a large card with a date badge (day and month), name, time, Field (link, muted, underline on hover) and description.
+  - "À venir": one card per event, a line with date and name, then time and Field.
+  - "Passés": one greyed line each.
+  - The sign-up link "S'inscrire" shows only when the event has a registration link. It is small, right-aligned and in the same style on every row, including the next event.
