@@ -27,7 +27,21 @@ French is at `/`, English at `/en`. App texts are in `app/i18n/fr.ts` and `app/i
 
 Sign-in is by magic link. Emails (sign-in, contact form, Wait List invitation) go through the Cloudflare Email Sending binding `EMAIL` (`wrangler.jsonc`). The sender address is the `MAIL_FROM` setting (`wrangler secret put MAIL_FROM`, an address on a domain onboarded in Email Sending). Without `MAIL_FROM`, emails are printed in the server log: the `npm run dev` terminal locally, the Worker logs on Cloudflare (dashboard, or `npx wrangler tail`).
 
-Deploy: `scripts/deploy.sh` creates the D1 database and the R2 bucket if missing, builds, applies the migrations, makes the first Admin if there is none (needs `ADMIN_EMAIL`), deploys, and sets `BETTER_AUTH_SECRET` and the Turnstile test secret if missing. Cloudflare runs it on every push to `master` (Workers Builds, deploy command `bash scripts/deploy.sh`; build variable `ADMIN_EMAIL`). The workflow `.github/workflows/deploy.yml` runs the same script by hand (GitHub secrets `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `ADMIN_EMAIL`); use one of the two, not both. The app answers on `https://les-sportifves.<account subdomain>.workers.dev`. The free Workers plan is enough until the CPU limit (10 ms per request) or the sending of real emails needs more.
+Deploy: Cloudflare Workers Builds deploys on every push to `master`. Its settings: build command `npm run build`, deploy command `npm run deploy` (applies the D1 migrations, then deploys). The app answers on `https://les-sportifves.<account subdomain>.workers.dev`.
+
+First setup, once, from this folder (PowerShell). The D1 id is not a secret; put it in `wrangler.jsonc` (`database_id`) and push.
+
+```sh
+npx wrangler login
+npx wrangler r2 bucket create les-sportifves-files
+npx wrangler d1 create les-sportifves
+npx wrangler d1 migrations apply DB --remote
+$env:ADMIN_EMAIL = "you@example.org"; npm run db:seed -- --remote
+npx wrangler secret put BETTER_AUTH_SECRET
+npx wrangler secret put TURNSTILE_SECRET_KEY
+```
+
+`BETTER_AUTH_SECRET`: a long random value (`node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`). `TURNSTILE_SECRET_KEY`: the test value in `.dev.vars.example` until the real pair exists.
 
 Sections: an Admin edits the pages at `/admin/sections/public` and `/admin/sections/adherent`. Images go to the R2 binding `FILES` (simulated locally by `npm run dev`; create the bucket `les-sportifves-files` in Cloudflare before deploying).
 

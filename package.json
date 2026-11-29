@@ -8,6 +8,7 @@
   "scripts": {
     "dev": "npm run db:migrate && react-router dev",
     "build": "react-router build",
+    "deploy": "wrangler d1 migrations apply DB --remote && wrangler deploy",
     "typegen": "wrangler types && react-router typegen",
     "typecheck": "npm run typegen && tsc --noEmit",
     "lint": "eslint .",
