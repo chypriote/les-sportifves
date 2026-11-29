@@ -144,11 +144,11 @@ A 5-a-side group that an Admin forms for one Sunday Tournament from its Tourname
 _Avoid_: Team (alone), squad
 
 **Open Event**:
-A one-off event open to anybody, such as an open day. It is not a Monday Session or a Sunday Tournament.
+A one-off event open to anybody, such as an open day. It has a typed address, not a Field, and a list of links. It is not a Monday Session or a Sunday Tournament.
 _Avoid_: Event (alone), open session
 
 **Association Calendar**:
-The public calendar of the association: its Sunday Tournaments and Open Events, with their Fields.
+The public calendar of the association: its Sunday Tournaments, with their Field, and its Open Events.
 _Avoid_: Calendar (alone), agenda
 
 **Level**:

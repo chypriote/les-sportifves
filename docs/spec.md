@@ -227,8 +227,10 @@ Detail: [How do Sunday Tournament participations and their payments work?](https
 
 ## 11. Open Events and the Association Calendar
 
-- Admins create and edit Open Events.
-- The Association Calendar is an iCal feed that the app builds from its data: the Sunday Tournaments and the Open Events. Each event has its date, time, Field name and address, and its registration link. It shows no names and no Teams.
+- Admins create and edit Open Events. An Open Event has a name, a date, a time, a description, an address and a list of links.
+- The address is one required free text that an Admin types. An Open Event has no Field. The app does no check and shows the text as typed. Only Adherents see it; it is not on the feed.
+- The links have no limit. Each has a label and a URL. An Admin adds, removes and orders them. They show at the bottom of the event card.
+- The Association Calendar is an iCal feed that the app builds from its data: the Sunday Tournaments and the Open Events. A Sunday Tournament has its date, time, Field name and address, and its registration link. An Open Event has its name, date, time and description, with its links at the end of the description, one per line, as "label : URL"; it has no location. The feed shows no names of people and no Teams.
 - The feed is public. Any person can add it to Google Calendar or to a phone. The app does not display a calendar.
 - Monday Sessions, the Championnat Interne and the FSGT Tournament are not on the Association Calendar.
 - The association's Google calendar stops. The feed is the only association calendar. Google Calendar can subscribe to the feed by its address; Admins tell the followers of the old calendar to add it.
@@ -241,7 +243,7 @@ Detail: [What do the public pages contain?](https://github.com/chypriote/les-spo
 - A shoe advice is a record shared by many Fields, away Fields included: a name, a text and a picture. Only the French name is required. An Admin creates, edits and deletes the records and picks one for each Field, or none. Editing a record changes it on every Field that uses it. The Field page shows it as a card; an Adherent sees the card and cannot edit it.
 - An Admin can delete a shoe advice that Fields use. The confirm step lists those Fields. After the delete, they have no shoe advice.
 - Admins edit all of it. Admins set the order of the Fields by hand; every Adherent sees the Fields in that order.
-- Adherents see the Field pages. Visitors see only the name and address of a Field, on a public event.
+- Adherents see the Field pages. Visitors see only the name and address of a Field, on a Sunday Tournament.
 
 Detail: [What do the public pages contain?](https://github.com/chypriote/les-sportifves/issues/14)
 
