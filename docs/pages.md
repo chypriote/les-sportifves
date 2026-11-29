@@ -213,3 +213,10 @@ Admins also see every Adherent page. `/sessions` shows them the default Invitati
   - Foot à 5: the association's internal rules (Google Doc from Nico), groups A to G: Ensemble sur le terrain, Règles de base, Règles de parité, Règles communes, Fautes et discipline, then the rules of each ground type (futsal, five). The closing line sits at the end of the card. The unbalanced-match rule is a highlighted row.
   - Foot à 7: no letters or numbers. One card "Documents FSGT" with one row per PDF (icon, name, "Ouvrir le PDF" button), because the FSGT may publish several documents. Admins see "Ajouter un document" and "Retirer" under the card.
   - Admins edit the rules in "Modifier les sections". The build is #207.
+
+- `/admin/people` Admin people list (#146). **Chosen by Nico: option A, table with creation on its own page.** Mockup: https://claude.ai/artifact/VaKfrfQpxDnqxV3xY5DDyT
+  - First Admin list: it sets the pattern for the other Admin lists. Header: pitch banner with the title "Personnes"; the button "Nouvelle personne" sits on the right.
+  - One tool line: search by name or e-mail, an "Équipe" filter, and an archive icon that shows the Anciens. Anciens are not in the list by default.
+  - Table sorted by surname: name, Team, e-mail, and a warning icon when the Medical Certificate is missing. On phone, one card per person.
+  - Roles and status are icons left of the name, no text: shield (Admin), yellow "C" armband (Capitaine 5 or 7), whistle (Référent.e séance), archive (Ancien.ne). Each icon has a tooltip with the role name only, not what the role does.
+  - "Nouvelle personne" opens a form page with a "‹ Personnes" link: first name, surname, e-mail, phone, birth date, gender, payer e-mails. One e-mail belongs to one person (spec part 1): a duplicate shows a red-bar banner naming the person who has it, and the typed values stay. After creating, the Admin lands on the person page (#147).
