@@ -64,6 +64,13 @@
       "when": 1795922245601,
       "tag": "0008_nappy_la_nuit",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1795922375864,
+      "tag": "0009_wild_paibok",
+      "breakpoints": true
     }
   ]
 }

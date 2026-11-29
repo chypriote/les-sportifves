@@ -29,6 +29,14 @@ export default [
   route("en/admin/people", "routes/admin-people.tsx", { id: "admin-people-en" }),
   route("admin/people/:id", "routes/admin-person.tsx"),
   route("en/admin/people/:id", "routes/admin-person.tsx", { id: "admin-person-en" }),
+  ...["", "en/"].flatMap((p) => {
+    const id = p ? "-en" : "";
+    return [
+      route(`${p}admin/licences`, "routes/admin-licences.tsx", { id: `admin-licences${id}` }),
+      route(`${p}admin/licences/new`, "routes/admin-licence.tsx", { id: `admin-licence-new${id}` }),
+      route(`${p}admin/licences/:number`, "routes/admin-licence.tsx", { id: `admin-licence${id}` }),
+    ];
+  }),
   route("adherents", "routes/adherents.tsx"),
   route("en/adherents", "routes/adherents.tsx", { id: "adherents-en" }),
   route("me", "routes/my-record.tsx"),

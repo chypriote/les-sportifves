@@ -3,7 +3,7 @@ import { drizzle } from "drizzle-orm/d1";
 import { phoneLast4, shortNames } from "./adherents";
 import { memberships, people, seasons } from "./db/schema";
 
-function currentAdherents(d1: D1Database, today: string) {
+export function currentAdherents(d1: D1Database, today: string) {
   return drizzle(d1)
     .select({ person: people, teamPreference: memberships.teamPreference })
     .from(memberships)
