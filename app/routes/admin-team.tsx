@@ -3,6 +3,8 @@ import { Form, Link, redirect, useActionData, useLoaderData } from "react-router
 import { Heading } from "../components/Heading";
 import { Layout } from "../components/Layout";
 import { langFromPath, useLang, useT } from "../i18n";
+import { FixtureList } from "../components/FixtureList";
+import { listTeamFixtures } from "../fixtures.server";
 import { formText } from "../people.server";
 import { requireAdmin } from "../session.server";
 import { getAdminTeam, removeTeam, renameTeam, setCaptain, setPlayers } from "../teams.server";
@@ -12,7 +14,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   await requireAdmin(request);
   const page = await getAdminTeam(env.DB, params.id);
   if (!page) throw new Response("Not found", { status: 404 });
-  return page;
+  return { ...page, fixtures: page.team.format === "seven" ? await listTeamFixtures(env.DB, params.id) : [] };
 }
 
 export async function action({ request, params }: Route.ActionArgs) {
@@ -33,7 +35,7 @@ export async function action({ request, params }: Route.ActionArgs) {
 export default function AdminTeam() {
   const t = useT();
   const prefix = useLang() === "en" ? "/en" : "";
-  const { team, members, playerIds } = useLoaderData<typeof loader>();
+  const { team, members, playerIds, fixtures } = useLoaderData<typeof loader>();
   const result = useActionData<typeof action>();
   return (
     <Layout>
@@ -81,6 +83,15 @@ export default function AdminTeam() {
         </ul>
         <button type="submit">{t("save")}</button>
       </Form>
+
+      {team.format === "seven" && (
+        <>
+          <FixtureList fixtures={fixtures} editPrefix={`${prefix}/admin/fixtures`} />
+          <p>
+            <Link to={`${prefix}/admin/teams/${team.id}/fixtures/new`}>{t("fixtures.add")}</Link>
+          </p>
+        </>
+      )}
 
       <Form method="post">
         <input type="hidden" name="intent" value="remove" />

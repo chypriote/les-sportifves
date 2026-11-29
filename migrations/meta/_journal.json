@@ -148,6 +148,13 @@
       "when": 1795924150498,
       "tag": "0020_dry_starbolt",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "6",
+      "when": 1795924297980,
+      "tag": "0021_slimy_dakota_north",
+      "breakpoints": true
     }
   ]
 }

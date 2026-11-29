@@ -1,0 +1,175 @@
+import { asc, count, eq } from "drizzle-orm";
+import { drizzle } from "drizzle-orm/d1";
+import { FIXTURE_STATUSES, fields, fixtures, opponents, teams, type FixtureStatus } from "./db/schema";
+
+export type FixtureError =
+  | "fixtureTeam"
+  | "fixtureDate"
+  | "fixtureKickoff"
+  | "fixtureOpponent"
+  | "fixtureField"
+  | "fixtureStatus"
+  | "fixtureScore"
+  | "fixtureNotFound"
+  | "opponentName"
+  | "opponentNotFound"
+  | "opponentHasFixtures";
+
+// Raw form values. An empty opponentId/fieldId means "add the new one named below".
+export type FixtureInput = {
+  date: string;
+  kickoff: string;
+  opponentId: string;
+  newOpponent: string;
+  isHome: boolean;
+  fieldId: string;
+  newFieldName: string;
+  newFieldAddress: string;
+  status: string;
+  note: string;
+  ourScore: string;
+  theirScore: string;
+};
+
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
+const blank = (s: string) => (s.trim() === "" ? null : s.trim());
+
+function parseScore(ours: string, theirs: string): { ours: number | null; theirs: number | null } | null {
+  if (!ours.trim() && !theirs.trim()) return { ours: null, theirs: null };
+  if (!/^\d{1,3}$/.test(ours.trim()) || !/^\d{1,3}$/.test(theirs.trim())) return null;
+  return { ours: Number(ours), theirs: Number(theirs) };
+}
+
+async function resolveOpponent(d1: D1Database, input: FixtureInput): Promise<string | FixtureError> {
+  const db = drizzle(d1);
+  if (input.opponentId) {
+    const [o] = await db.select({ id: opponents.id }).from(opponents).where(eq(opponents.id, input.opponentId));
+    return o ? o.id : "fixtureOpponent";
+  }
+  const name = input.newOpponent.trim();
+  if (!name) return "fixtureOpponent";
+  const [same] = await db.select({ id: opponents.id }).from(opponents).where(eq(opponents.name, name));
+  if (same) return same.id;
+  const id = crypto.randomUUID();
+  await db.insert(opponents).values({ id, name });
+  return id;
+}
+
+async function resolveField(d1: D1Database, input: FixtureInput): Promise<string | FixtureError> {
+  const db = drizzle(d1);
+  if (input.fieldId) {
+    const [f] = await db.select({ id: fields.id }).from(fields).where(eq(fields.id, input.fieldId));
+    return f ? f.id : "fixtureField";
+  }
+  const name = input.newFieldName.trim();
+  const address = input.newFieldAddress.trim();
+  if (!name || !address) return "fixtureField";
+  const id = crypto.randomUUID();
+  await db.insert(fields).values({ id, name, address, isUsed: false });
+  return id;
+}
+
+// Validates everything before it creates the Opponent or the away Field, so a refused Fixture leaves nothing behind.
+async function toValues(d1: D1Database, input: FixtureInput) {
+  const fail = (error: FixtureError) => ({ error });
+  if (!DATE.test(input.date) || Number.isNaN(Date.parse(input.date))) return fail("fixtureDate");
+  if (!TIME.test(input.kickoff)) return fail("fixtureKickoff");
+  if (!(FIXTURE_STATUSES as readonly string[]).includes(input.status)) return fail("fixtureStatus");
+  const score = parseScore(input.ourScore, input.theirScore);
+  if (!score) return fail("fixtureScore");
+  if (!input.opponentId && !input.newOpponent.trim()) return fail("fixtureOpponent");
+  if (!input.fieldId && !(input.newFieldName.trim() && input.newFieldAddress.trim())) return fail("fixtureField");
+  const opponentId = await resolveOpponent(d1, input);
+  if (opponentId === "fixtureOpponent") return fail(opponentId);
+  const fieldId = await resolveField(d1, input);
+  if (fieldId === "fixtureField") return fail(fieldId);
+  return {
+    values: {
+      opponentId,
+      fieldId,
+      date: input.date,
+      kickoff: input.kickoff,
+      isHome: input.isHome,
+      status: input.status as FixtureStatus,
+      note: blank(input.note),
+      ourScore: score.ours,
+      theirScore: score.theirs,
+    },
+  };
+}
+
+export async function createFixture(d1: D1Database, teamId: string, input: FixtureInput): Promise<{ id: string } | { error: FixtureError }> {
+  const [team] = await drizzle(d1).select().from(teams).where(eq(teams.id, teamId));
+  if (!team || team.format !== "seven") return { error: "fixtureTeam" };
+  const parsed = await toValues(d1, input);
+  if ("error" in parsed) return { error: parsed.error };
+  const id = crypto.randomUUID();
+  await drizzle(d1).insert(fixtures).values({ id, seasonId: team.seasonId, teamId, ...parsed.values });
+  return { id };
+}
+
+export async function updateFixture(d1: D1Database, id: string, input: FixtureInput): Promise<{ error?: FixtureError }> {
+  const [fixture] = await drizzle(d1).select({ id: fixtures.id }).from(fixtures).where(eq(fixtures.id, id));
+  if (!fixture) return { error: "fixtureNotFound" };
+  const parsed = await toValues(d1, input);
+  if ("error" in parsed) return { error: parsed.error };
+  await drizzle(d1).update(fixtures).set(parsed.values).where(eq(fixtures.id, id));
+  return {};
+}
+
+export async function getFixture(d1: D1Database, id: string) {
+  const [fixture] = await drizzle(d1).select().from(fixtures).where(eq(fixtures.id, id));
+  return fixture ?? null;
+}
+
+// A cancelled or postponed Fixture stays in the list; the page marks it with its status.
+export async function listTeamFixtures(d1: D1Database, teamId: string) {
+  return drizzle(d1)
+    .select({
+      id: fixtures.id,
+      date: fixtures.date,
+      kickoff: fixtures.kickoff,
+      isHome: fixtures.isHome,
+      status: fixtures.status,
+      note: fixtures.note,
+      ourScore: fixtures.ourScore,
+      theirScore: fixtures.theirScore,
+      opponent: opponents.name,
+      field: fields.name,
+    })
+    .from(fixtures)
+    .innerJoin(opponents, eq(opponents.id, fixtures.opponentId))
+    .innerJoin(fields, eq(fields.id, fixtures.fieldId))
+    .where(eq(fixtures.teamId, teamId))
+    .orderBy(asc(fixtures.date), asc(fixtures.kickoff));
+}
+
+export async function listOpponents(d1: D1Database) {
+  const db = drizzle(d1);
+  const rows = await db.select().from(opponents).orderBy(asc(opponents.name));
+  const counts = await db.select({ id: fixtures.opponentId, n: count() }).from(fixtures).groupBy(fixtures.opponentId);
+  const byId = new Map(counts.map((c) => [c.id, c.n]));
+  return rows.map((o) => ({ ...o, fixtureCount: byId.get(o.id) ?? 0 }));
+}
+
+export async function listAwayAndUsedFields(d1: D1Database) {
+  return drizzle(d1).select({ id: fields.id, name: fields.name, isUsed: fields.isUsed }).from(fields).orderBy(asc(fields.name));
+}
+
+export async function renameOpponent(d1: D1Database, id: string, name: string): Promise<{ error?: FixtureError }> {
+  const clean = name.trim();
+  if (!clean) return { error: "opponentName" };
+  const [row] = await drizzle(d1).update(opponents).set({ name: clean }).where(eq(opponents.id, id)).returning({ id: opponents.id });
+  return row ? {} : { error: "opponentNotFound" };
+}
+
+export async function deleteOpponent(d1: D1Database, id: string): Promise<{ error?: FixtureError }> {
+  const db = drizzle(d1);
+  const [o] = await db.select({ id: opponents.id }).from(opponents).where(eq(opponents.id, id));
+  if (!o) return { error: "opponentNotFound" };
+  const [{ n }] = await db.select({ n: count() }).from(fixtures).where(eq(fixtures.opponentId, id));
+  if (n > 0) return { error: "opponentHasFixtures" };
+  await db.delete(opponents).where(eq(opponents.id, id));
+  return {};
+}

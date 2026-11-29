@@ -46,6 +46,9 @@ export default [
       route(`${p}teams/:id`, "routes/team.tsx", { id: `team${id}` }),
       route(`${p}admin/teams`, "routes/admin-teams.tsx", { id: `admin-teams${id}` }),
       route(`${p}admin/teams/:id`, "routes/admin-team.tsx", { id: `admin-team${id}` }),
+      route(`${p}admin/teams/:teamId/fixtures/new`, "routes/admin-fixture.tsx", { id: `admin-fixture-new${id}` }),
+      route(`${p}admin/fixtures/:id`, "routes/admin-fixture.tsx", { id: `admin-fixture${id}` }),
+      route(`${p}admin/opponents`, "routes/admin-opponents.tsx", { id: `admin-opponents${id}` }),
     ];
   }),
   route("licences", "routes/captain-licences.tsx"),

@@ -3,6 +3,8 @@ import { Link, useLoaderData } from "react-router";
 import { Heading } from "../components/Heading";
 import { Layout } from "../components/Layout";
 import { useLang, useT } from "../i18n";
+import { FixtureList } from "../components/FixtureList";
+import { listTeamFixtures } from "../fixtures.server";
 import { requireAdherent, today } from "../session.server";
 import { getTeamPage } from "../teams.server";
 import type { Route } from "./+types/team";
@@ -11,7 +13,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   const { personId } = await requireAdherent(request);
   const team = await getTeamPage(env.DB, today(), params.id, personId);
   if (!team) throw new Response("Not found", { status: 404 });
-  return team;
+  return { ...team, fixtures: team.format === "seven" ? await listTeamFixtures(env.DB, team.id) : [] };
 }
 
 export default function Team() {
@@ -37,6 +39,7 @@ export default function Team() {
           </li>
         ))}
       </ul>
+      {team.format === "seven" && <FixtureList fixtures={team.fixtures} />}
     </Layout>
   );
 }
