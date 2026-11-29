@@ -23,6 +23,9 @@ export default function Home() {
       {sections.map((section) => (
         <SectionView key={section.id} section={section} lang={lang} turnstileSiteKey={turnstileSiteKey} />
       ))}
+      <p>
+        <a href="/calendar.ics">{t("calendar.link")}</a>
+      </p>
       {view ? (
         <>
           <p>{t(`view.${view}`)}</p>
@@ -38,13 +41,15 @@ export default function Home() {
               <Link to={lang === "en" ? "/en/admin/payments" : "/admin/payments"}>{t("admin.payments.title")}</Link>{" "}
               <Link to={lang === "en" ? "/en/admin/seasons" : "/admin/seasons"}>{t("admin.seasons.title")}</Link>{" "}
               <Link to={`${prefixFor(lang)}/admin/certificates`}>{t("docs.missing.link")}</Link>{" "}
-              <Link to={`${prefixFor(lang)}/admin/tournaments`}>{t("admin.tournaments.title")}</Link>
+              <Link to={`${prefixFor(lang)}/admin/tournaments`}>{t("admin.tournaments.title")}</Link>{" "}
+              <Link to={`${prefixFor(lang)}/admin/open-events`}>{t("admin.openEvents.title")}</Link>
             </p>
           )}
           {view !== "visitor" && (
             <p>
               <Link to={lang === "en" ? "/en/payments" : "/payments"}>{t("payments.title")}</Link>{" "}
-              <Link to={`${prefixFor(lang)}/tournaments`}>{t("tournaments.title")}</Link>
+              <Link to={`${prefixFor(lang)}/tournaments`}>{t("tournaments.title")}</Link>{" "}
+              <Link to={`${prefixFor(lang)}/open-events`}>{t("openEvents.title")}</Link>
             </p>
           )}
           {view !== "visitor" && <Link to={`${prefixFor(lang)}/fields`}>{t("fields.link")}</Link>}

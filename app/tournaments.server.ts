@@ -4,9 +4,10 @@ import type { HelloAssoClient, HelloAssoPayment } from "./helloasso.server";
 import { fields, payments, people, seasons, sundayTournaments, tournamentParticipations } from "./db/schema";
 import { peopleWithEmail } from "./payments.server";
 import { createPerson } from "./people.server";
+import { isTime } from "./calendar";
 import { firstSundays } from "./tournaments";
 
-export type TournamentError = "tournament" | "season" | "date" | "field" | "status" | "formSlug" | "person" | "participation";
+export type TournamentError = "tournament" | "season" | "date" | "field" | "status" | "formSlug" | "time" | "person" | "participation";
 export type TournamentImportResult = { created: number; guests: number; skipped: number; ambiguous: number };
 
 const SLUG = /^[a-z0-9][a-z0-9-]*$/;
@@ -41,7 +42,7 @@ async function getTournament(d1: D1Database, id: string) {
 export async function updateTournament(
   d1: D1Database,
   id: string,
-  v: { date: string; fieldId: string | null; status: string; registrationFormSlug: string; paymentFormSlug: string },
+  v: { date: string; fieldId: string | null; status: string; startTime?: string; registrationFormSlug: string; paymentFormSlug: string },
 ): Promise<{ error?: TournamentError }> {
   if (!(await getTournament(d1, id))) return { error: "tournament" };
   if (!DATE.test(v.date) || Number.isNaN(Date.parse(v.date))) return { error: "date" };
@@ -50,6 +51,8 @@ export async function updateTournament(
     const [field] = await drizzle(d1).select({ id: fields.id }).from(fields).where(eq(fields.id, v.fieldId));
     if (!field) return { error: "field" };
   }
+  const startTime = v.startTime?.trim();
+  if (startTime && !isTime(startTime)) return { error: "time" };
   const slugs = [v.registrationFormSlug, v.paymentFormSlug].map((s) => s.trim().toLowerCase());
   if (slugs.some((s) => s && !SLUG.test(s))) return { error: "formSlug" };
   await drizzle(d1)
@@ -58,6 +61,7 @@ export async function updateTournament(
       date: v.date,
       fieldId: v.fieldId || null,
       status: v.status,
+      ...(startTime === undefined ? {} : { startTime: startTime || null }),
       registrationFormSlug: slugs[0] || null,
       paymentFormSlug: slugs[1] || null,
     })
@@ -155,6 +159,7 @@ export async function listTournaments(d1: D1Database, seasonId: string) {
       id: sundayTournaments.id,
       date: sundayTournaments.date,
       status: sundayTournaments.status,
+      startTime: sundayTournaments.startTime,
       fieldId: sundayTournaments.fieldId,
       fieldName: fields.name,
       registrationFormSlug: sundayTournaments.registrationFormSlug,

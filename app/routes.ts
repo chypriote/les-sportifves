@@ -66,5 +66,10 @@ export default [
   route("en/admin/tournaments/:id", "routes/admin-tournament.tsx", { id: "admin-tournament-en" }),
   route("tournaments", "routes/tournaments.tsx"),
   route("en/tournaments", "routes/tournaments.tsx", { id: "tournaments-en" }),
+  route("admin/open-events", "routes/admin-open-events.tsx"),
+  route("en/admin/open-events", "routes/admin-open-events.tsx", { id: "admin-open-events-en" }),
+  route("open-events", "routes/open-events.tsx"),
+  route("en/open-events", "routes/open-events.tsx", { id: "open-events-en" }),
+  route("calendar.ics", "routes/calendar-feed.tsx"),
   route("api/auth/*", "routes/auth-api.tsx"),
 ] satisfies RouteConfig;
