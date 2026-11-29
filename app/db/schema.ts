@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+import { index, integer, primaryKey, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 
 export const seasons = sqliteTable(
   "seasons",
@@ -538,3 +538,21 @@ export const fixtures = sqliteTable(
   },
   (t) => [index("fixtures_team").on(t.teamId), index("fixtures_opponent").on(t.opponentId)],
 );
+
+// A Wednesday an Admin cancelled after publication. It is not replayed and nothing is rebalanced.
+export const championnatCancelledDays = sqliteTable(
+  "championnat_cancelled_days",
+  {
+    seasonId: text("season_id")
+      .notNull()
+      .references(() => seasons.id),
+    date: text("date").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.seasonId, t.date] })],
+);
+
+// The random part of the one iCal link of the Championnat Interne. It is never reset.
+export const championnatCalendar = sqliteTable("championnat_calendar", {
+  id: text("id").primaryKey(),
+  token: text("token").notNull(),
+});
