@@ -1,21 +1,35 @@
 {
-  "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "les-sportifves",
-  "main": "workers/app.ts",
-  "compatibility_date": "2026-11-01",
-  "compatibility_flags": ["nodejs_compat"],
-  // Turnstile test site key (always passes). Production: set the real site key.
-  "vars": { "TURNSTILE_SITE_KEY": "1x00000000000000000000AA" },
-  "observability": { "enabled": true },
-  "d1_databases": [
-    {
-      "binding": "DB",
-      "database_name": "les-sportifves",
-      "database_id": "00000000-0000-0000-0000-000000000000",
-      "migrations_dir": "migrations"
-    }
-  ],
-  // Sign-in, contact and invitation emails. The sender address is the MAIL_FROM secret (see README).
-  "send_email": [{ "name": "EMAIL" }],
-  "r2_buckets": [{ "binding": "FILES", "bucket_name": "les-sportifves-files" }]
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "les-sportifves",
+	"main": "workers/app.ts",
+	"compatibility_date": "2026-11-01",
+	"compatibility_flags": [
+		"nodejs_compat"
+	],
+	"vars": {
+		"TURNSTILE_SITE_KEY": "1x00000000000000000000AA"
+	},
+	"observability": {
+		"enabled": true
+	},
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "les-sportifves",
+			"database_id": "5eef566f-9cdf-4e9f-81b8-fc948e08089a",
+			"migrations_dir": "migrations"
+		}
+	],
+	"send_email": [
+		{
+			"name": "EMAIL"
+		}
+	],
+	"r2_buckets": [
+		{
+			"binding": "FILES",
+			"bucket_name": "les-sportifves-files",
+			"remote": true
+		}
+	]
 }
