@@ -5,7 +5,7 @@ import { Layout } from "../components/Layout";
 import { SectionView } from "../components/SectionView";
 import { langFromPath, useLang, useT } from "../i18n";
 import { canSee, publicSection } from "../sections";
-import { listSections } from "../sections.server";
+import { listLinkedSections } from "../sections.server";
 import { currentView } from "../session.server";
 import type { Route } from "./+types/adherent";
 
@@ -14,7 +14,7 @@ export async function loader({ request }: Route.LoaderArgs) {
   if (!canSee("adherent", view)) {
     return redirect(langFromPath(new URL(request.url).pathname) === "en" ? "/en/sign-in" : "/sign-in");
   }
-  return { sections: (await listSections(env.DB, "adherent")).map(publicSection), turnstileSiteKey: env.TURNSTILE_SITE_KEY, admin: view === "admin" };
+  return { sections: (await listLinkedSections(env.DB, "adherent", env.HELLOASSO_ORGANIZATION)).map(publicSection), turnstileSiteKey: env.TURNSTILE_SITE_KEY, admin: view === "admin" };
 }
 
 export default function Adherent() {

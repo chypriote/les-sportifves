@@ -5,12 +5,12 @@ import { Layout } from "../components/Layout";
 import { SectionView } from "../components/SectionView";
 import { prefixFor, useLang, useT } from "../i18n";
 import { publicSection } from "../sections";
-import { listSections } from "../sections.server";
-import { currentView} from "../session.server";
+import { listLinkedSections } from "../sections.server";
+import { currentView } from "../session.server";
 import type { Route } from "./+types/home";
 
 export async function loader({ request }: Route.LoaderArgs) {
-  return { view: await currentView(request), sections: (await listSections(env.DB, "public")).map(publicSection), turnstileSiteKey: env.TURNSTILE_SITE_KEY };
+  return { view: await currentView(request), sections: (await listLinkedSections(env.DB, "public", env.HELLOASSO_ORGANIZATION)).map(publicSection), turnstileSiteKey: env.TURNSTILE_SITE_KEY };
 }
 
 export default function Home() {
