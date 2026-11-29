@@ -500,3 +500,39 @@ export const settings = sqliteTable("settings", {
   key: text("key").primaryKey(),
   value: text("value").notNull(),
 });
+
+export const opponents = sqliteTable("opponents", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+});
+
+export const FIXTURE_STATUSES = ["scheduled", "postponed", "cancelled"] as const;
+export type FixtureStatus = (typeof FIXTURE_STATUSES)[number];
+
+// An FSGT Fixture of a 7-a-side Team. The score is both numbers or none; the note is for a postponed Fixture.
+export const fixtures = sqliteTable(
+  "fixtures",
+  {
+    id: text("id").primaryKey(),
+    seasonId: text("season_id")
+      .notNull()
+      .references(() => seasons.id),
+    teamId: text("team_id")
+      .notNull()
+      .references(() => teams.id, { onDelete: "cascade" }),
+    opponentId: text("opponent_id")
+      .notNull()
+      .references(() => opponents.id),
+    fieldId: text("field_id")
+      .notNull()
+      .references(() => fields.id),
+    date: text("date").notNull(),
+    kickoff: text("kickoff").notNull(),
+    isHome: integer("is_home", { mode: "boolean" }).notNull(),
+    status: text("status", { enum: FIXTURE_STATUSES }).notNull().default("scheduled"),
+    note: text("note"),
+    ourScore: integer("our_score"),
+    theirScore: integer("their_score"),
+  },
+  (t) => [index("fixtures_team").on(t.teamId), index("fixtures_opponent").on(t.opponentId)],
+);

@@ -39,6 +39,9 @@ export default function AdminTeams() {
           </li>
         ))}
       </ul>
+      <p>
+        <Link to={`${prefix}/admin/opponents`}>{t("admin.opponents.title")}</Link>
+      </p>
       <h2>{t("admin.teams.add")}</h2>
       {result?.error && <p role="alert">{t(`error.${result.error}`)}</p>}
       <Form method="post">
