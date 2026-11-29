@@ -48,6 +48,39 @@ export const memberships = sqliteTable(
   (t) => [uniqueIndex("memberships_person_season").on(t.personId, t.seasonId)],
 );
 
+// An away Field has a name and an address only (isUsed = false); the other columns stay empty.
+// Description, shoe advice and captions: French is required, English is optional.
+export const fields = sqliteTable("fields", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  address: text("address").notNull(),
+  isUsed: integer("is_used", { mode: "boolean" }).notNull().default(false),
+  fiveASide: integer("five_a_side", { mode: "boolean" }).notNull().default(false),
+  sevenASide: integer("seven_a_side", { mode: "boolean" }).notNull().default(false),
+  descriptionFr: text("description_fr"),
+  descriptionEn: text("description_en"),
+  shoeAdviceFr: text("shoe_advice_fr"),
+  shoeAdviceEn: text("shoe_advice_en"),
+  mapsUrl: text("maps_url"),
+});
+
+// kind "guide" is the ordered photo guide (how to get there); "field" is photos of the Field. Files live in R2 under r2Key.
+export const fieldPhotos = sqliteTable(
+  "field_photos",
+  {
+    id: text("id").primaryKey(),
+    fieldId: text("field_id")
+      .notNull()
+      .references(() => fields.id, { onDelete: "cascade" }),
+    kind: text("kind", { enum: ["guide", "field"] }).notNull(),
+    position: integer("position").notNull(),
+    r2Key: text("r2_key").notNull(),
+    captionFr: text("caption_fr"),
+    captionEn: text("caption_en"),
+  },
+  (t) => [index("field_photos_field").on(t.fieldId, t.kind, t.position)],
+);
+
 // Tables below are the ones Better Auth needs.
 export const user = sqliteTable("user", {
   id: text("id").primaryKey(),

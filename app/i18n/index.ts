@@ -7,7 +7,16 @@ export type Lang = "fr" | "en";
 type Texts<K extends string> = { fr: Record<K, string>; en: Partial<Record<K, string>> };
 
 export function translate<K extends string>(lang: Lang, texts: Texts<K>, key: K): string {
-  return (lang === "en" ? texts.en[key] : undefined) ?? texts.fr[key];
+  return localized(lang, texts.fr[key], texts.en[key]);
+}
+
+// For texts that Admins type: English is optional and falls back to French.
+export function localized(lang: Lang, fr: string, en?: string | null): string {
+  return (lang === "en" && en?.trim() ? en : undefined) ?? fr;
+}
+
+export function prefixFor(lang: Lang): string {
+  return lang === "en" ? "/en" : "";
 }
 
 export function langFromPath(pathname: string): Lang {

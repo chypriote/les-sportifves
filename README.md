@@ -21,6 +21,8 @@ npm run build       # production build
 
 Database: the schema is `app/db/schema.ts`. After changing it, run `npm run db:generate` to write a new SQL file in `migrations/`; `npm run dev` applies it to the local database.
 
+Photos go to R2 (binding `FILES`); `npm run dev` and the tests use a local copy, so no Cloudflare account is needed.
+
 French is at `/`, English at `/en`. App texts are in `app/i18n/fr.ts` and `app/i18n/en.ts`; a missing English text shows the French one.
 
 Sign-in is by magic link. No email service is set up yet: in local development the email is printed in the `npm run dev` terminal.

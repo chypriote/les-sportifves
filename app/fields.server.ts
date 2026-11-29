@@ -1,0 +1,179 @@
+import { and, asc, desc, eq, gt, lt, max } from "drizzle-orm";
+import { drizzle } from "drizzle-orm/d1";
+import { fieldPhotos, fields } from "./db/schema";
+import type { View } from "./views.server";
+
+export type PhotoKind = "guide" | "field";
+export type FieldInput = {
+  name: string;
+  address: string;
+  isUsed: boolean;
+  fiveASide: boolean;
+  sevenASide: boolean;
+  descriptionFr: string;
+  descriptionEn: string;
+  shoeAdviceFr: string;
+  shoeAdviceEn: string;
+  mapsUrl: string;
+};
+export type FieldErrors = Partial<Record<"name" | "address" | "format" | "descriptionFr" | "shoeAdviceFr" | "mapsUrl", true>>;
+
+export const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
+
+const forbidden = () => new Response(null, { status: 403 });
+const notFound = () => new Response(null, { status: 404 });
+
+function requireAdherent(view: View | null) {
+  if (view !== "adherent" && view !== "admin") throw forbidden();
+}
+function requireAdmin(view: View | null) {
+  if (view !== "admin") throw forbidden();
+}
+
+const blank = (s: string) => (s.trim() === "" ? null : s.trim());
+
+export function validateField(input: FieldInput): FieldErrors {
+  const errors: FieldErrors = {};
+  if (!input.name.trim()) errors.name = true;
+  if (!input.address.trim()) errors.address = true;
+  if (!input.isUsed) return errors;
+  if (!input.fiveASide && !input.sevenASide) errors.format = true;
+  if (!input.descriptionFr.trim()) errors.descriptionFr = true;
+  if (!input.shoeAdviceFr.trim()) errors.shoeAdviceFr = true;
+  if (input.mapsUrl.trim() && !/^https:\/\/\S+$/.test(input.mapsUrl.trim())) errors.mapsUrl = true;
+  return errors;
+}
+
+export async function listFields(d1: D1Database, view: View | null) {
+  requireAdherent(view);
+  const rows = await drizzle(d1).select().from(fields).orderBy(asc(fields.name));
+  // Away Fields have no page; only Admins list them, to edit them.
+  return view === "admin" ? rows : rows.filter((f) => f.isUsed);
+}
+
+export async function getField(d1: D1Database, view: View | null, id: string) {
+  requireAdherent(view);
+  const db = drizzle(d1);
+  const [field] = await db.select().from(fields).where(eq(fields.id, id));
+  if (!field || (!field.isUsed && view !== "admin")) throw notFound();
+  const photos = await db
+    .select()
+    .from(fieldPhotos)
+    .where(eq(fieldPhotos.fieldId, id))
+    .orderBy(asc(fieldPhotos.kind), asc(fieldPhotos.position));
+  return { field, guide: photos.filter((p) => p.kind === "guide"), photos: photos.filter((p) => p.kind === "field") };
+}
+
+export async function saveField(
+  d1: D1Database,
+  view: View | null,
+  id: string | null,
+  input: FieldInput,
+): Promise<{ id: string } | { errors: FieldErrors }> {
+  requireAdmin(view);
+  const errors = validateField(input);
+  if (Object.keys(errors).length) return { errors };
+  const used = input.isUsed;
+  const values = {
+    name: input.name.trim(),
+    address: input.address.trim(),
+    isUsed: used,
+    fiveASide: used && input.fiveASide,
+    sevenASide: used && input.sevenASide,
+    descriptionFr: used ? blank(input.descriptionFr) : null,
+    descriptionEn: used ? blank(input.descriptionEn) : null,
+    shoeAdviceFr: used ? blank(input.shoeAdviceFr) : null,
+    shoeAdviceEn: used ? blank(input.shoeAdviceEn) : null,
+    mapsUrl: used ? blank(input.mapsUrl) : null,
+  };
+  const db = drizzle(d1);
+  if (id === null) {
+    id = crypto.randomUUID();
+    await db.insert(fields).values({ id, ...values });
+  } else {
+    const [row] = await db.update(fields).set(values).where(eq(fields.id, id)).returning({ id: fields.id });
+    if (!row) throw notFound();
+  }
+  return { id };
+}
+
+export type PhotoInput = { kind: PhotoKind; file: File; captionFr: string; captionEn: string };
+
+export async function addPhoto(d1: D1Database, bucket: R2Bucket, view: View | null, fieldId: string, input: PhotoInput) {
+  requireAdmin(view);
+  const { file, kind } = input;
+  const captionFr = input.captionFr.trim();
+  if (!file.type.startsWith("image/") || file.size === 0 || file.size > MAX_PHOTO_BYTES) return { error: "file" as const };
+  if (!captionFr) return { error: "caption" as const };
+  const db = drizzle(d1);
+  const [field] = await db.select({ isUsed: fields.isUsed }).from(fields).where(eq(fields.id, fieldId));
+  if (!field?.isUsed) throw notFound();
+  const [{ last }] = await db
+    .select({ last: max(fieldPhotos.position) })
+    .from(fieldPhotos)
+    .where(and(eq(fieldPhotos.fieldId, fieldId), eq(fieldPhotos.kind, kind)));
+  const id = crypto.randomUUID();
+  const r2Key = `fields/${fieldId}/${id}`;
+  await bucket.put(r2Key, file.stream(), { httpMetadata: { contentType: file.type } });
+  await db.insert(fieldPhotos).values({
+    id,
+    fieldId,
+    kind,
+    position: (last ?? 0) + 1,
+    r2Key,
+    captionFr,
+    captionEn: blank(input.captionEn),
+  });
+  return { id };
+}
+
+export async function updateCaption(
+  d1: D1Database,
+  view: View | null,
+  photoId: string,
+  captionFr: string,
+  captionEn: string,
+) {
+  requireAdmin(view);
+  if (!captionFr.trim()) return { error: "caption" as const };
+  await drizzle(d1)
+    .update(fieldPhotos)
+    .set({ captionFr: captionFr.trim(), captionEn: blank(captionEn) })
+    .where(eq(fieldPhotos.id, photoId));
+  return {};
+}
+
+export async function deletePhoto(d1: D1Database, bucket: R2Bucket, view: View | null, photoId: string) {
+  requireAdmin(view);
+  const db = drizzle(d1);
+  const [photo] = await db.delete(fieldPhotos).where(eq(fieldPhotos.id, photoId)).returning();
+  if (photo) await bucket.delete(photo.r2Key);
+}
+
+export async function movePhoto(d1: D1Database, view: View | null, photoId: string, direction: "up" | "down") {
+  requireAdmin(view);
+  const db = drizzle(d1);
+  const [photo] = await db.select().from(fieldPhotos).where(eq(fieldPhotos.id, photoId));
+  if (!photo) throw notFound();
+  const sameList = and(eq(fieldPhotos.fieldId, photo.fieldId), eq(fieldPhotos.kind, photo.kind));
+  const up = direction === "up";
+  const [neighbour] = await db
+    .select()
+    .from(fieldPhotos)
+    .where(and(sameList, up ? lt(fieldPhotos.position, photo.position) : gt(fieldPhotos.position, photo.position)))
+    .orderBy(up ? desc(fieldPhotos.position) : asc(fieldPhotos.position))
+    .limit(1);
+  if (!neighbour) return;
+  await d1.batch([
+    d1.prepare("UPDATE field_photos SET position = ? WHERE id = ?").bind(neighbour.position, photo.id),
+    d1.prepare("UPDATE field_photos SET position = ? WHERE id = ?").bind(photo.position, neighbour.id),
+  ]);
+}
+
+export async function readPhoto(d1: D1Database, bucket: R2Bucket, view: View | null, photoId: string) {
+  requireAdherent(view);
+  const [photo] = await drizzle(d1).select().from(fieldPhotos).where(eq(fieldPhotos.id, photoId));
+  const object = photo && (await bucket.get(photo.r2Key));
+  if (!object) throw notFound();
+  return object;
+}
