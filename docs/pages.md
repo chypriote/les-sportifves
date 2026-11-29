@@ -147,3 +147,10 @@ Admins also see every Adherent page. `/sessions` shows them the default Invitati
   - One block per Season, newest first. The block title carries the opponent's group that Season, as "Gr. B" next to the Season (no repeat of the team name). A table on desktop (date, our Team with its group, Field, score or state); a list on phone, where the Team is on one line and the Field on the next.
   - Our Team shows its group (Gr. A or B) next to its name. There is no home or away column; only the Field shows. The Field is a link: muted colour, underline on hover. A score shows as a green pill; "À venir" and "Reporté" show as yellow pills.
   - Opponents have two jerseys (home and away) and a group per Season, like our 7-a-side Teams. The app has no fields for this yet.
+
+- `/tournaments` Sunday Tournaments (#138). **Chosen by Nico: option C, next, last, earlier.** Mockup: https://claude.ai/artifact/TXnkbozuvdPEJXJMLi8tJQ
+  - Header: pitch banner with the title only, no line of details under it.
+  - "Prochain tournoi": a card with the date, the Field (link, muted, underline on hover) and a note such as "Inscriptions ouvertes".
+  - "Dernier tournoi": a card with its date, Field and the participants as name chips (first name and surname initial).
+  - "Avant": older tournaments folded, one line each with the date and the participant count; a click shows the names.
+  - The Wait List is not on this page. Only Admins see it (spec part 10); it is on the Admin tournament page (#154). Issue #138 listed it; this page follows the spec.
