@@ -1,7 +1,7 @@
 import { env } from "cloudflare:workers";
 import { Link, useLoaderData } from "react-router";
-import { Heading } from "../components/Heading";
 import { Layout } from "../components/Layout";
+import { PitchBanner } from "../components/PitchBanner";
 import { SectionView } from "../components/SectionView";
 import { prefixFor, useLang, useT } from "../i18n";
 import { canSee, publicSection } from "../sections";
@@ -23,7 +23,7 @@ export default function Adherent() {
   const { sections, admin, turnstileSiteKey } = useLoaderData<typeof loader>();
   return (
     <Layout>
-      <Heading>{t("adherent.title")}</Heading>
+      <PitchBanner title={t("adherent.title")} />
       <p>
         <Link to={`${prefixFor(lang)}/reglement`}>{t("adherent.reglement")}</Link>
       </p>
