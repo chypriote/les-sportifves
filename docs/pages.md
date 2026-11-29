@@ -77,7 +77,7 @@ Every page the app has today, for the design pass. Source: `app/routes.ts`. Mock
 | `/admin/seasons/draft` | Draft Season: pool of people, assign Teams and roles. |
 | `/admin/sections/:page` | Edit the Sections of the Public Page (`home`) or the Adherent Page (`adherent`). |
 | `/fields/new`, `/fields/:id/edit` | Create and edit a Field. |
-| `/admin/shoe-advice`, `/admin/shoe-advice/new`, `/admin/shoe-advice/:id` | List, create and edit shoe advice records. Not designed yet. |
+| `/admin/shoe-advice`, `/admin/shoe-advice/new`, `/admin/shoe-advice/:id` | List, create and edit shoe advice records (#248). |
 
 Admins also see every Adherent page. `/sessions` shows them the default Invitation count.
 
@@ -103,7 +103,7 @@ Admins also see every Adherent page. `/sessions` shows them the default Invitati
   - Admins get a "Mon espace" / "Administration" switch in the bar. Other people see no switch. The sidebar shows one space at a time. On phone it is a drawer behind a menu button, with the switch on top.
   - Mon espace, in this order: Moi (Ma fiche, Mes paiements, and Licences for 7-a-side Captains); Le club (the calendar, Terrains, Adhérent.e.s, Espace adhérent); Aussi (Équipes, Séances du lundi, Tournois du dimanche, Événements ouverts).
   - Calendar links: each Adherent sees only the calendars they have access to. "Calendrier foot à 5" (the Championnat Interne) if they play 5-a-side, "Calendrier foot à 7" (the FSGT Fixtures) if they play 7-a-side, both if they play both, none if they play neither ("adhérent libre"). Admins see both. The navbar shows the person's name and, under it, "Capitaine 5 · <team name>" and/or "Capitaine 7 · <team name>" for Captains, "Adhérent libre" for someone who plays neither format, "Admin" for Admins, and nothing for other players. There is no page yet for the foot à 7 calendar: today FSGT Fixtures show on each Team page.
-  - Administration, in this order: Membres (Personnes, Paiements, Demandes de modification, Certificats manquants); Événements (Tournois du dimanche, Événements ouverts); Saison (Équipes, Championnat, Adversaires, Licences FSGT, Saisons et HelloAsso); Site (Sections du site).
+  - Administration, in this order: Membres (Personnes, Paiements, Demandes de modification, Certificats manquants); Événements (Tournois du dimanche, Événements ouverts); Saison (Équipes, Championnat, Adversaires, Licences FSGT, Saisons et HelloAsso); Site (Sections du site, Conseils chaussures).
 - Empty, error (403, 404) and sign-in-required states. **Chosen by Nico (#127): option B, pitch.** Mockup: https://claude.ai/artifact/26AxJTq622xQ7DSSaRnrcX
   - Pitch lines in the background, same navbar, strip and sidebar as #125 and #126.
   - 404: tag "Hors-jeu", big code, "Page introuvable", button back to the homepage.
@@ -337,3 +337,11 @@ Admins also see every Adherent page. `/sessions` shows them the default Invitati
   - Guide en photos: one line per photo with a grip to drag the order, a thumbnail, a French caption, an optional English caption and a trash icon; a dashed "Ajouter une photo au guide" below. Photos: a grid of thumbnails with a trash icon, and a "+" tile.
   - "Terrain extérieur" reduces the form to name and address and hides the other cards; such a Field is not listed on `/fields`.
   - A missing name shows a red bar and a field error; typed values stay. Buttons "Enregistrer" and "Annuler" on one line. French is required, English optional (spec part 14).
+
+- `/admin/shoe-advice`, `/admin/shoe-advice/new`, `/admin/shoe-advice/:id` Admin Shoe advice (#248). **Chosen by Nico: option B, list and form side by side.** Mockup: https://claude.ai/artifact/DiLCVZA3MnvkkmPad524uH
+  - The Administration menu gets a link "Conseils chaussures" in the "Site" group, after "Sections du site".
+  - Header: pitch banner with the title "Conseils chaussures" and a "Nouveau conseil" button (an icon on phone).
+  - Desktop: the list on the left (small picture, name, and an icon with the number of Fields that use it, the Field names in its tooltip; "–" when none), the form of the selected record on the right, as on #151. The selected row is green. "Nouveau conseil" opens an empty form. Phone: the list, then the form on its own page with a link "‹ Conseils chaussures".
+  - Form: the tabs "Français" and "English" (facultatif), name, text, image (a thumbnail and "Remplacer l'image"), a note "Utilisé par n terrains : …. Modifier ce conseil le change sur chacun." "Enregistrer" and "Annuler" on one line, and a red trash icon on the right.
+  - A record that a Field uses cannot be deleted: the trash icon is greyed and its tooltip says why. An unused record is deleted after a confirm step.
+  - French is required, English is optional (spec part 14).
