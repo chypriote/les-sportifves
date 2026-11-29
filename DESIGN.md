@@ -179,7 +179,7 @@ Source of each: the issue in brackets. "Built" means it exists in `app/`.
 | Link icon | HelloAsso and registration links | Green when set, yellow when missing, grey when optional and empty |
 | Gender mark | People in lists | ♀ ♂ (non-binary women ♀, non-binary men ♂) |
 | Level pill | Tournament and Draft Season people | Déb., Inter., Conf. as the person typed it; tooltip gives the full word |
-| Régularité pill | Draft Season | Percent: green from 75 %, yellow from 40 %, grey below, "–" for a new person |
+| Régularité pill | Draft Season, foot à 5 | Tout le temps (green), Régulièrement (yellow), De temps en temps (grey), "–" when not answered |
 | Drag grip | Order and Team assignment | Grip on the left. Teams, "Sans équipe" and the pool are drop zones |
 | Three-state control | Fixture status | Prévu / Reporté (yellow) / Annulé (red) |
 | Confirm step | Destructive actions | Red button, then a confirmation line; greyed with a reason when the action is not allowed |
@@ -273,7 +273,7 @@ Buttons are verbs ("Envoyer le lien de connexion"). Counts are an icon and a num
 ## Open gaps
 
 1. Admin pages #146-#163 and #248 are chosen and recorded in `docs/pages.md`. None is built.
-2. Spec lags the Admin choices: second Captain on foot à 7 (#227), Opponent archive instead of merge (#231), Tournament form links and no Field input (#233). Level, 4 or 5 Sunday teams, Régularité and Open Event address have no spec rule yet.
+2. Spec lags the Admin choices: second Captain on foot à 7 (#227), Opponent archive instead of merge (#231), Tournament form links and no Field input (#233). Level, 4 or 5 Sunday teams and Open Event address have no spec rule yet.
 3. `app.css` still has the old hero (centred, full height). The pitch banner is built only on `/adherents` and `/adherent`.
 4. The sidebar has no "Mon espace" / "Administration" switch, no Licences or calendar links, no role label (#126).
 5. No dark `danger`.
