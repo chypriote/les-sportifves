@@ -21,6 +21,11 @@ export const people = sqliteTable(
     firstName: text("first_name").notNull(),
     surname: text("surname").notNull(),
     email: text("email"),
+    phone: text("phone"),
+    gender: text("gender", { enum: ["woman", "man", "non_binary_woman", "non_binary_man"] }),
+    birthDate: text("birth_date"),
+    // Only used to match HelloAsso Payments; never gives sign-in.
+    payerEmails: text("payer_emails", { mode: "json" }).$type<string[]>().notNull().default(sql`'[]'`),
     isAdmin: integer("is_admin", { mode: "boolean" }).notNull().default(false),
   },
   (t) => [uniqueIndex("people_email_unique").on(sql`lower(${t.email})`)],
@@ -38,6 +43,7 @@ export const memberships = sqliteTable(
       .notNull()
       .references(() => seasons.id),
     endDate: text("end_date"),
+    teamPreference: text("team_preference"),
   },
   (t) => [uniqueIndex("memberships_person_season").on(t.personId, t.seasonId)],
 );
