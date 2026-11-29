@@ -114,6 +114,7 @@ export const fr = {
   "fields.edit": "Modifier",
   "fields.back": "Retour aux terrains",
   "fields.away": "Terrain extérieur",
+  "fields.move": "Déplacer le terrain",
   "fields.empty": "Aucun terrain.",
   "fields.name": "Nom",
   "fields.address": "Adresse",

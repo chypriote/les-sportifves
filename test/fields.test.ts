@@ -10,6 +10,7 @@ import {
   listFields,
   movePhoto,
   readPhoto,
+  reorderFields,
   saveField,
   updateCaption,
   type FieldInput,
@@ -111,6 +112,50 @@ describe("what a Field has", () => {
     await saveField(env.DB, "admin", id, { ...used, name: "Stade Sud" });
     expect((await getField(env.DB, "admin", id)).field.name).toBe("Stade Sud");
     await expect(saveField(env.DB, "admin", "nope", used)).rejects.toMatchObject({ status: 404 });
+  });
+});
+
+describe("order of the Fields", () => {
+  const names = async (view: View) => (await listFields(env.DB, view)).map((f) => f.name);
+
+  it("puts a new Field last", async () => {
+    await make({ ...used, name: "Zèbre" });
+    await make({ ...used, name: "Alpha" });
+    expect(await names("adherent")).toEqual(["Zèbre", "Alpha"]);
+  });
+
+  it("lets an Admin set the order, and every Adherent sees it", async () => {
+    const a = await make({ ...used, name: "A" });
+    const b = await make({ ...used, name: "B" });
+    const c = await make({ ...used, name: "C" });
+    await reorderFields(env.DB, "admin", [c, a, b]);
+    expect(await names("adherent")).toEqual(["C", "A", "B"]);
+    expect(await names("admin")).toEqual(["C", "A", "B"]);
+  });
+
+  it("keeps the order of the Adherents' list when an away Field sits between", async () => {
+    const a = await make({ ...used, name: "A" });
+    const away1 = await make(away);
+    const b = await make({ ...used, name: "B" });
+    await reorderFields(env.DB, "admin", [b, away1, a]);
+    expect(await names("adherent")).toEqual(["B", "A"]);
+  });
+
+  it("keeps the order after an edit", async () => {
+    const a = await make({ ...used, name: "A" });
+    const b = await make({ ...used, name: "B" });
+    await reorderFields(env.DB, "admin", [b, a]);
+    await saveField(env.DB, "admin", a, { ...used, name: "A2" });
+    expect(await names("admin")).toEqual(["B", "A2"]);
+  });
+
+  it("lets only Admins set the order", async () => {
+    const a = await make({ ...used, name: "A" });
+    const b = await make({ ...used, name: "B" });
+    for (const view of [null, "visitor", "adherent"] as const) {
+      await expect(reorderFields(env.DB, view, [b, a])).rejects.toMatchObject({ status: 403 });
+    }
+    expect(await names("admin")).toEqual(["A", "B"]);
   });
 });
 
