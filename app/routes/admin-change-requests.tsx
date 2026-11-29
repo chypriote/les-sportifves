@@ -3,6 +3,7 @@ import { Form, Link, useLoaderData } from "react-router";
 import { listAllChangeRequests, markDone } from "../change-requests.server";
 import { Heading } from "../components/Heading";
 import { Layout } from "../components/Layout";
+import { useDates } from "../dates";
 import { useLang, useT } from "../i18n";
 import { formText } from "../form";
 import { requireAdmin } from "../session.server";
@@ -23,6 +24,7 @@ export async function action({ request }: Route.ActionArgs) {
 
 export default function AdminChangeRequests() {
   const t = useT();
+  const fmt = useDates();
   const prefix = useLang() === "en" ? "/en" : "";
   const { requests } = useLoaderData<typeof loader>();
   return (
@@ -35,7 +37,7 @@ export default function AdminChangeRequests() {
               <Link to={`${prefix}/admin/people/${r.personId}`}>
                 {r.firstName} {r.surname}
               </Link>{" "}
-              · {r.createdAt.slice(0, 10)} · {t(`changeRequests.state.${r.state}`)}
+              · {fmt.date(r.createdAt)} · {t(`changeRequests.state.${r.state}`)}
             </p>
             <p>{r.body}</p>
             {r.state === "open" && (

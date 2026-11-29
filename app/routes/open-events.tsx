@@ -2,6 +2,7 @@ import { env } from "cloudflare:workers";
 import { useLoaderData } from "react-router";
 import { Heading } from "../components/Heading";
 import { Layout } from "../components/Layout";
+import { useDates } from "../dates";
 import { useT } from "../i18n";
 import { listOpenEvents } from "../open-events.server";
 import { requireAdherent } from "../session.server";
@@ -14,6 +15,7 @@ export async function loader({ request }: Route.LoaderArgs) {
 
 export default function OpenEvents() {
   const t = useT();
+  const fmt = useDates();
   const { events } = useLoaderData<typeof loader>();
   return (
     <Layout>
@@ -21,7 +23,7 @@ export default function OpenEvents() {
       <ul>
         {events.map((e) => (
           <li key={e.id}>
-            {e.date} {e.startTime} - {e.name} - {e.fieldName}
+            {fmt.date(e.date)} {e.startTime} - {e.name} - {e.fieldName}
             {e.registrationUrl && (
               <>
                 {" "}

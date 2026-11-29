@@ -17,6 +17,7 @@ import {
 } from "../championnat.server";
 import { Heading } from "../components/Heading";
 import { Layout } from "../components/Layout";
+import { useDates } from "../dates";
 import { useT } from "../i18n";
 import { formText } from "../form";
 import { requireAdmin } from "../session.server";
@@ -66,6 +67,7 @@ export async function action({ request }: Route.ActionArgs) {
 
 export default function AdminChampionnat() {
   const t = useT();
+  const fmt = useDates();
   const { plan } = useLoaderData<typeof loader>();
   const result = useActionData<typeof action>();
   if (!plan) return <Layout><Heading>{t("admin.championnat.title")}</Heading></Layout>;
@@ -154,7 +156,7 @@ export default function AdminChampionnat() {
           const slot = plan.slots.find((s) => s.id === c.slotId);
           return (
             <li key={c.id}>
-              {c.date} - {t(`admin.championnat.kind.${c.kind}`)}: {slot ? `${slot.startTime} ${fieldName(slot.fieldId)}` : ""}
+              {fmt.date(c.date)} - {t(`admin.championnat.kind.${c.kind}`)}: {slot ? `${slot.startTime} ${fieldName(slot.fieldId)}` : ""}
               {c.kind === "add" ? `${c.startTime} ${fieldName(c.fieldId)}` : ""}
               {c.kind === "change" ? ` -> ${fieldName(c.fieldId)}` : ""}{" "}
               <Form method="post" className="inline">
@@ -259,7 +261,7 @@ export default function AdminChampionnat() {
           <h2>{t("admin.championnat.fixtures")}</h2>
           {dates.map((date) => (
             <section key={date}>
-              <h3>{date}</h3>
+              <h3>{fmt.date(date)}</h3>
               {published && (
                 <Form method="post">
                   {hidden}

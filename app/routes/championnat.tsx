@@ -3,6 +3,7 @@ import { useLoaderData } from "react-router";
 import { calendarToken, getPublishedChampionnat } from "../championnat.server";
 import { Heading } from "../components/Heading";
 import { Layout } from "../components/Layout";
+import { useDates } from "../dates";
 import { useT } from "../i18n";
 import { requireAdherent } from "../session.server";
 import type { Route } from "./+types/championnat";
@@ -15,6 +16,7 @@ export async function loader({ request }: Route.LoaderArgs) {
 
 export default function Championnat() {
   const t = useT();
+  const fmt = useDates();
   const { fixtures, cancelled, teamNames, fieldNames, feed } = useLoaderData<typeof loader>();
   const dates = [...new Set([...fixtures.map((g) => g.date), ...cancelled])].sort();
   return (
@@ -26,7 +28,7 @@ export default function Championnat() {
       {dates.length === 0 && <p>{t("championnat.empty")}</p>}
       {dates.map((date) => (
         <section key={date}>
-          <h2>{date}</h2>
+          <h2>{fmt.date(date)}</h2>
           {cancelled.includes(date) ? (
             <p>{t("championnat.cancelled")}</p>
           ) : (

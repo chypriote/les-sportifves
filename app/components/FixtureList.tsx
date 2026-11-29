@@ -1,4 +1,5 @@
 import { Link } from "react-router";
+import { useDates } from "../dates";
 import { useLang, useT } from "../i18n";
 
 export type FixtureRow = {
@@ -20,6 +21,7 @@ export type FixtureRow = {
 // editPrefix is set for Admins: each row then links to its edit page.
 export function FixtureList({ fixtures, editPrefix }: { fixtures: FixtureRow[]; editPrefix?: string }) {
   const t = useT();
+  const fmt = useDates();
   const prefix = useLang() === "en" ? "/en" : "";
   return (
     <section>
@@ -31,7 +33,7 @@ export function FixtureList({ fixtures, editPrefix }: { fixtures: FixtureRow[]; 
           {fixtures.map((f) => (
             <li key={f.id}>
               {f.season && `${f.season} `}
-              {f.date} {f.kickoff} - {f.team && `${f.team} - `}
+              {fmt.date(f.date)} {f.kickoff} - {f.team && `${f.team} - `}
               {f.isHome ? t("fixtures.home") : t("fixtures.away")} {t("fixtures.vs")}{" "}
               <Link to={`${prefix}/opponents/${f.opponentId}`}>{f.opponent}</Link> ({f.field})
               {f.ourScore !== null && ` - ${f.ourScore}-${f.theirScore}`}

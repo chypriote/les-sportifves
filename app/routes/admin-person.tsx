@@ -6,6 +6,7 @@ import { PersonFields } from "../components/PersonFields";
 import { listCertificates, uploadCertificate, uploadPhoto } from "../documents.server";
 import { formText } from "../form";
 import { addNote, deleteNote, editNote, listNotes } from "../notes.server";
+import { useDates } from "../dates";
 import { useLang, useT } from "../i18n";
 import {
   addMembership,
@@ -82,6 +83,7 @@ export async function action({ request, params }: Route.ActionArgs) {
 
 export default function AdminPerson() {
   const t = useT();
+  const fmt = useDates();
   const prefix = useLang() === "en" ? "/en" : "";
   const { person, memberships, seasons, notes, proRata, certificates } = useLoaderData<typeof loader>();
   const result = useActionData<typeof action>();
@@ -182,7 +184,7 @@ export default function AdminPerson() {
       <ul>
         {certificates.map((c) => (
           <li key={c.id}>
-            <a href={`/person-files/certificate/${c.id}`}>{c.seasonName}</a> - {t("docs.validUntil")} {c.validUntil}
+            <a href={`/person-files/certificate/${c.id}`}>{c.seasonName}</a> - {t("docs.validUntil")} {fmt.date(c.validUntil)}
           </li>
         ))}
       </ul>
@@ -212,7 +214,7 @@ export default function AdminPerson() {
         {notes.map((n) => (
           <li key={n.id}>
             <p>
-              {n.authorName} · {n.createdAt.slice(0, 10)}
+              {n.authorName} · {fmt.date(n.createdAt)}
             </p>
             {n.canEdit ? (
               <>

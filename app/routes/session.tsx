@@ -2,6 +2,7 @@ import { env } from "cloudflare:workers";
 import { Form, Link, useActionData, useLoaderData } from "react-router";
 import { Heading } from "../components/Heading";
 import { Layout } from "../components/Layout";
+import { useDates } from "../dates";
 import { prefixFor, useLang, useT } from "../i18n";
 import { formText } from "../form";
 import { requireAdherent, requireSessionAccess, today } from "../session.server";
@@ -59,6 +60,7 @@ export async function action({ request, params }: Route.ActionArgs) {
 
 export default function Session() {
   const t = useT();
+  const fmt = useDates();
   const prefix = prefixFor(useLang());
   const { session, registered, candidates, invitable, invited, note, canEdit, editable, isAdmin, defaultInvitations, adherentCounts } =
     useLoaderData<typeof loader>();
@@ -76,7 +78,7 @@ export default function Session() {
         <Link to={`${prefix}/sessions`}>{t("sessions.back")}</Link>
       </p>
       <Heading>
-        {session.date}
+        {fmt.date(session.date)}
         {session.cancelled ? ` - ${t("sessions.cancelled")}` : ""}
       </Heading>
       {result && "error" in result && result.error && <p role="alert">{t(`error.${result.error}`)}</p>}
@@ -98,7 +100,7 @@ export default function Session() {
       )}
       {note && (
         <p>
-          {t("sessions.savedBy")} {note.savedBy}, <time dateTime={note.savedAt}>{note.savedAt.slice(0, 16).replace("T", " ")}</time>
+          {t("sessions.savedBy")} {note.savedBy}, <time dateTime={note.savedAt}>{fmt.dateTime(note.savedAt)}</time>
         </p>
       )}
       <h2>{t("sessions.invited")}</h2>
@@ -143,7 +145,7 @@ export default function Session() {
                 {r.name} - {t("sessions.count")} {r.count}
                 {r.leftOut ? ` - ${t("sessions.leftOut")}` : ""}
                 {r.invited ? ` - ${t("sessions.isInvited")}` : ""} - {t("sessions.registeredAt")}{" "}
-                <time dateTime={r.createdAt}>{r.createdAt.slice(0, 16).replace("T", " ")}</time> {editable && post("remove", r.personId, t("sessions.remove"))}
+                <time dateTime={r.createdAt}>{fmt.dateTime(r.createdAt)}</time> {editable && post("remove", r.personId, t("sessions.remove"))}
               </li>
             ))}
           </ol>

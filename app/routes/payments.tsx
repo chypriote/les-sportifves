@@ -2,6 +2,7 @@ import { env } from "cloudflare:workers";
 import { useLoaderData } from "react-router";
 import { Heading } from "../components/Heading";
 import { Layout } from "../components/Layout";
+import { useDates } from "../dates";
 import { useT } from "../i18n";
 import { euros } from "../payments";
 import { paymentsOfPerson } from "../payments.server";
@@ -15,6 +16,7 @@ export async function loader({ request }: Route.LoaderArgs) {
 
 export default function Payments() {
   const t = useT();
+  const fmt = useDates();
   const { payments } = useLoaderData<typeof loader>();
   return (
     <Layout>
@@ -22,7 +24,7 @@ export default function Payments() {
       <ul>
         {payments.map((p) => (
           <li key={p.id}>
-            {p.seasonName} {p.tournamentDate && `(${t("tournament.title")} ${p.tournamentDate})`} - {euros(p.amountCents)} € - {p.paidAt}
+            {p.seasonName} {p.tournamentDate && `(${t("tournament.title")} ${fmt.date(p.tournamentDate)})`} - {euros(p.amountCents)} € - {fmt.date(p.paidAt)}
           </li>
         ))}
       </ul>

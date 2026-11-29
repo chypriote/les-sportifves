@@ -3,6 +3,7 @@ import { Link, useLoaderData } from "react-router";
 import { listFull, listShortForm } from "../adherents.server";
 import { Heading } from "../components/Heading";
 import { Layout } from "../components/Layout";
+import { useDates } from "../dates";
 import { useLang, useT } from "../i18n";
 import { requireAdherent, today } from "../session.server";
 import type { Route } from "./+types/adherents";
@@ -16,6 +17,7 @@ export async function loader({ request }: Route.LoaderArgs) {
 
 export default function Adherents() {
   const t = useT();
+  const fmt = useDates();
   const prefix = useLang() === "en" ? "/en" : "";
   const data = useLoaderData<typeof loader>();
   return (
@@ -28,7 +30,7 @@ export default function Adherents() {
                 <Link to={`${prefix}/admin/people/${p.id}`}>
                   {p.firstName} {p.surname}
                 </Link>
-                {[p.email, p.phone, p.gender && t(`gender.${p.gender}`), p.birthDate, p.teamPreference, p.teams.join(", ")]
+                {[p.email, p.phone, p.gender && t(`gender.${p.gender}`), p.birthDate && fmt.date(p.birthDate), p.teamPreference, p.teams.join(", ")]
                   .filter(Boolean)
                   .map((v) => ` - ${v}`)}
               </li>

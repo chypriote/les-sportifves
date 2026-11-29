@@ -3,6 +3,7 @@ import { Form, useActionData, useLoaderData } from "react-router";
 import { Heading } from "../components/Heading";
 import { Layout } from "../components/Layout";
 import { helloAssoClientFromEnv } from "../helloasso.server";
+import { useDates } from "../dates";
 import { useT } from "../i18n";
 import { consoleMailer } from "../mail.server";
 import { euros } from "../payments";
@@ -64,12 +65,13 @@ export async function action({ request, params }: Route.ActionArgs) {
 
 export default function AdminTournament() {
   const t = useT();
+  const fmt = useDates();
   const { tournament, participants, teams, people, waitList, invitationText } = useLoaderData<typeof loader>();
   const result = useActionData<typeof action>();
   return (
     <Layout>
       <Heading>
-        {t("tournament.title")} {tournament.date}
+        {t("tournament.title")} {fmt.date(tournament.date)}
       </Heading>
       {result && "error" in result && result.error && <p role="alert">{t(`error.${result.error}`)}</p>}
       {result && "created" in result && (
@@ -117,7 +119,7 @@ export default function AdminTournament() {
         {participants.map((p) => (
           <li key={p.id}>
             {p.firstName} {p.surname} ({p.email})
-            {p.amountCents !== null && ` - ${euros(p.amountCents)} € - ${p.paidAt}`}
+            {p.amountCents !== null && ` - ${euros(p.amountCents)} € - ${p.paidAt ? fmt.date(p.paidAt) : ""}`}
             <Form method="post">
               <input type="hidden" name="participationId" value={p.id} />
               <select name="teamId" aria-label={t("team.title")} defaultValue={p.teamId ?? ""}>
@@ -162,7 +164,7 @@ export default function AdminTournament() {
           {waitList.waiting.map((e) => (
             <li key={e.id}>
               <label>
-                <input type="checkbox" name="entryId" value={e.id} defaultChecked={waitList.proposed.includes(e.id)} /> {e.firstName} {e.surname} ({e.email}) - {e.registeredAt.slice(0, 10)} - {e.sundays} {t("waitList.sundays")}
+                <input type="checkbox" name="entryId" value={e.id} defaultChecked={waitList.proposed.includes(e.id)} /> {e.firstName} {e.surname} ({e.email}) - {fmt.date(e.registeredAt)} - {e.sundays} {t("waitList.sundays")}
                 {e.carriedOver && ` - ${t("waitList.carriedOver")}`}
               </label>
             </li>

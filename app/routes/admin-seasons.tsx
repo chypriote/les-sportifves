@@ -2,6 +2,7 @@ import { env } from "cloudflare:workers";
 import { Form, Link, useActionData, useLoaderData } from "react-router";
 import { Heading } from "../components/Heading";
 import { Layout } from "../components/Layout";
+import { useDates } from "../dates";
 import { useLang, useT } from "../i18n";
 import { helloAssoClientFromEnv } from "../helloasso.server";
 import { firstLoad, importPayments, listSeasonsWithForms, setFormSlug } from "../payments.server";
@@ -49,6 +50,7 @@ export async function action({ request }: Route.ActionArgs) {
 
 export default function AdminSeasons() {
   const t = useT();
+  const fmt = useDates();
   const prefix = useLang() === "en" ? "/en" : "";
   const { seasons, draft, past } = useLoaderData<typeof loader>();
   const result = useActionData<typeof action>();
@@ -78,7 +80,7 @@ export default function AdminSeasons() {
       {draft ? (
         <>
           <p>
-            <Link to={`${prefix}/admin/seasons/draft`}>{draft.name}</Link> ({draft.startDate} / {draft.endDate})
+            <Link to={`${prefix}/admin/seasons/draft`}>{draft.name}</Link> ({fmt.date(draft.startDate)} / {fmt.date(draft.endDate)})
           </p>
           <Form method="post">
             <input type="hidden" name="intent" value="publish" />
@@ -101,7 +103,7 @@ export default function AdminSeasons() {
       <ul>
         {past.map((s) => (
           <li key={s.id}>
-            {s.name} ({s.startDate} / {s.endDate})
+            {s.name} ({fmt.date(s.startDate)} / {fmt.date(s.endDate)})
           </li>
         ))}
       </ul>

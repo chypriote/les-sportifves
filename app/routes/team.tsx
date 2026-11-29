@@ -3,6 +3,7 @@ import { Link, useLoaderData } from "react-router";
 import { getTeamChampionnat } from "../championnat.server";
 import { Heading } from "../components/Heading";
 import { Layout } from "../components/Layout";
+import { useDates } from "../dates";
 import { useLang, useT } from "../i18n";
 import { FixtureList } from "../components/FixtureList";
 import { listTeamFixtures, teamCalendarToken } from "../fixtures.server";
@@ -26,6 +27,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
 
 export default function Team() {
   const t = useT();
+  const fmt = useDates();
   const prefix = useLang() === "en" ? "/en" : "";
   const team = useLoaderData<typeof loader>();
   const phone = (p: { phone: string | null }) => (p.phone ? ` - ${p.phone}` : "");
@@ -59,7 +61,7 @@ export default function Team() {
           <ul>
             {team.championnat.fixtures.map((g) => (
               <li key={g.id}>
-                {g.date} {g.startTime} {g.fieldName}: {g.opponent}
+                {fmt.date(g.date)} {g.startTime} {g.fieldName}: {g.opponent}
               </li>
             ))}
           </ul>
