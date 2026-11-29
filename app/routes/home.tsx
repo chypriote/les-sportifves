@@ -25,6 +25,12 @@ export default function Home() {
       {view ? (
         <>
           <p>{t(`view.${view}`)}</p>
+          {view !== "visitor" && (
+            <p>
+              <Link to={lang === "en" ? "/en/adherents" : "/adherents"}>{t("adherents.title")}</Link>{" "}
+              <Link to={lang === "en" ? "/en/me" : "/me"}>{t("record.title")}</Link>
+            </p>
+          )}
           {view === "admin" && (
             <p>
               <Link to={lang === "en" ? "/en/admin/people" : "/admin/people"}>{t("admin.people.title")}</Link>
