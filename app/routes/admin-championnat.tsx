@@ -1,7 +1,20 @@
 import { env } from "cloudflare:workers";
 import { Form, useActionData, useLoaderData } from "react-router";
-import { slotKey } from "../championnat";
-import { addChange, addSlot, generateFixtures, getAdminPlan, removeChange, removeSlot, resolveSeasonId, savePlan } from "../championnat.server";
+import {
+  addChange,
+  addFixture,
+  addSlot,
+  cancelDay,
+  changeFixtureField,
+  generateFixtures,
+  getAdminPlan,
+  publishFixtures,
+  removeChange,
+  removeFixture,
+  removeSlot,
+  resolveSeasonId,
+  savePlan,
+} from "../championnat.server";
 import { Heading } from "../components/Heading";
 import { Layout } from "../components/Layout";
 import { useT } from "../i18n";
@@ -35,6 +48,19 @@ export async function action({ request }: Route.ActionArgs) {
   }
   if (intent === "removeChange") return removeChange(env.DB, seasonId, formText(form, "id"));
   if (intent === "generate") return generateFixtures(env.DB, seasonId);
+  if (intent === "publish") return publishFixtures(env.DB, seasonId);
+  if (intent === "changeField") return changeFixtureField(env.DB, seasonId, formText(form, "id"), formText(form, "fieldId"));
+  if (intent === "removeFixture") return removeFixture(env.DB, seasonId, formText(form, "id"));
+  if (intent === "addFixture") {
+    return addFixture(env.DB, seasonId, {
+      date: formText(form, "date"),
+      fieldId: formText(form, "fieldId"),
+      startTime: formText(form, "startTime"),
+      teamA: formText(form, "teamA"),
+      teamB: formText(form, "teamB"),
+    });
+  }
+  if (intent === "cancelDay") return cancelDay(env.DB, seasonId, formText(form, "date"));
   throw new Response("Bad request", { status: 400 });
 }
 
@@ -74,8 +100,15 @@ export default function AdminChampionnat() {
         <button type="submit">{t("admin.championnat.show")}</button>
       </Form>
       {result?.error && <p role="alert">{t(`error.${result.error}`)}</p>}
-      {!published && <p>{t("admin.championnat.draft")}</p>}
+      <p>{t(published ? "admin.championnat.published" : "admin.championnat.draft")}</p>
+      {plan.warnings.map((w) => (
+        <p key={w} role="status">
+          {t(`admin.championnat.warning.${w}`)}
+        </p>
+      ))}
 
+      {!published && (
+        <>
       <h2>{t("admin.championnat.dates")}</h2>
       <Form method="post">
         {hidden}
@@ -169,12 +202,56 @@ export default function AdminChampionnat() {
         <button type="submit">{t("admin.championnat.addChange")}</button>
       </Form>
 
-      {!published && (
+      <Form method="post">
+        {hidden}
+        <input type="hidden" name="intent" value="generate" />
+        <button type="submit">{t(plan.games.length ? "admin.championnat.regenerate" : "admin.championnat.generate")}</button>
+      </Form>
+      {plan.games.length > 0 && (
         <Form method="post">
           {hidden}
-          <input type="hidden" name="intent" value="generate" />
-          <button type="submit">{t(plan.games.length ? "admin.championnat.regenerate" : "admin.championnat.generate")}</button>
+          <input type="hidden" name="intent" value="publish" />
+          <button type="submit">{t("admin.championnat.publish")}</button>
         </Form>
+      )}
+        </>
+      )}
+
+      {published && (
+        <>
+          <h2>{t("admin.championnat.edit")}</h2>
+          {plan.cancelled.length > 0 && (
+            <p>
+              {t("admin.championnat.cancelled")}: {plan.cancelled.join(", ")}
+            </p>
+          )}
+          <Form method="post">
+            {hidden}
+            <input type="hidden" name="intent" value="addFixture" />
+            <label>
+              {t("admin.championnat.date")} <input type="date" name="date" required />
+            </label>{" "}
+            <label>
+              {t("admin.championnat.field")} {fieldSelect}
+            </label>{" "}
+            <label>
+              {t("admin.championnat.time")} <input name="startTime" placeholder="20:00" required />
+            </label>{" "}
+            {(["teamA", "teamB"] as const).map((name) => (
+              <label key={name}>
+                {t(`admin.championnat.${name}`)}{" "}
+                <select name={name}>
+                  {plan.fiveTeams.map((x) => (
+                    <option key={x.id} value={x.id}>
+                      {x.name}
+                    </option>
+                  ))}
+                </select>{" "}
+              </label>
+            ))}
+            <button type="submit">{t("admin.championnat.addFixture")}</button>
+          </Form>
+        </>
       )}
 
       {plan.games.length > 0 && (
@@ -183,12 +260,44 @@ export default function AdminChampionnat() {
           {dates.map((date) => (
             <section key={date}>
               <h3>{date}</h3>
+              {published && (
+                <Form method="post">
+                  {hidden}
+                  <input type="hidden" name="intent" value="cancelDay" />
+                  <input type="hidden" name="date" value={date} />
+                  <button type="submit">{t("admin.championnat.cancelDay")}</button>
+                </Form>
+              )}
               <ul>
                 {plan.games
                   .filter((g) => g.date === date)
                   .map((g) => (
-                    <li key={`${slotKey(g)}`}>
+                    <li key={g.id}>
                       {g.startTime} {fieldName(g.fieldId)}: {teamName(g.teamA)} - {teamName(g.teamB)}
+                      {published && (
+                        <>
+                          {" "}
+                          <Form method="post" style={{ display: "inline" }}>
+                            {hidden}
+                            <input type="hidden" name="intent" value="changeField" />
+                            <input type="hidden" name="id" value={g.id} />
+                            <select name="fieldId" defaultValue={g.fieldId}>
+                              {plan.fields.map((f) => (
+                                <option key={f.id} value={f.id}>
+                                  {f.name}
+                                </option>
+                              ))}
+                            </select>{" "}
+                            <button type="submit">{t("admin.championnat.changeField")}</button>
+                          </Form>{" "}
+                          <Form method="post" style={{ display: "inline" }}>
+                            {hidden}
+                            <input type="hidden" name="intent" value="removeFixture" />
+                            <input type="hidden" name="id" value={g.id} />
+                            <button type="submit">{t("admin.championnat.remove")}</button>
+                          </Form>
+                        </>
+                      )}
                     </li>
                   ))}
               </ul>

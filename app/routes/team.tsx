@@ -1,5 +1,6 @@
 import { env } from "cloudflare:workers";
 import { Link, useLoaderData } from "react-router";
+import { getTeamChampionnat } from "../championnat.server";
 import { Heading } from "../components/Heading";
 import { Layout } from "../components/Layout";
 import { useLang, useT } from "../i18n";
@@ -18,6 +19,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   return {
     ...team,
     fixtures: seven ? await listTeamFixtures(env.DB, team.id) : [],
+    championnat: await getTeamChampionnat(env.DB, view, team.id),
     calendarUrl: token ? `${new URL(request.url).origin}/calendar/team/${token}` : null,
   };
 }
@@ -51,6 +53,24 @@ export default function Team() {
         </p>
       )}
       {team.format === "seven" && <FixtureList fixtures={team.fixtures} />}
+      {team.championnat && (
+        <>
+          <h2>{t("championnat.title")}</h2>
+          <ul>
+            {team.championnat.fixtures.map((g) => (
+              <li key={g.id}>
+                {g.date} {g.startTime} {g.fieldName}: {g.opponent}
+              </li>
+            ))}
+          </ul>
+          <h3>{t("championnat.byes")}</h3>
+          <ul>
+            {team.championnat.byes.map((d) => (
+              <li key={d}>{d}</li>
+            ))}
+          </ul>
+        </>
+      )}
     </Layout>
   );
 }

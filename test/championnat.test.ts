@@ -4,18 +4,29 @@ import { eq, inArray } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createAuth } from "../app/auth.server";
-import { generate, isWednesday, slotsOn, teamCounts, wednesdaysBetween, type DefaultSlot, type Day, type Game, type SlotChange } from "../app/championnat";
+import { byeDates, generate, imbalances, isWednesday, slotsOn, teamCounts, wednesdaysBetween, type DefaultSlot, type Day, type Game, type SlotChange } from "../app/championnat";
 import {
   addChange,
+  addFixture,
   addSlot,
+  calendarToken,
+  cancelDay,
+  changeFixtureField,
+  championnatFeed,
   generateFixtures,
   getAdminPlan,
+  getPublishedChampionnat,
+  getTeamChampionnat,
+  publishFixtures,
+  removeFixture,
   removeSlot,
   resolveSeasonId,
   savePlan,
   visibleFixtures,
 } from "../app/championnat.server";
 import {
+  championnatCalendar,
+  championnatCancelledDays,
   championnatFixtures,
   championnatPlans,
   championnatSlotChanges,
@@ -31,6 +42,8 @@ import {
   verification,
 } from "../app/db/schema";
 import { action as adminAction, loader as adminLoader } from "../app/routes/admin-championnat";
+import { loader as feedLoader } from "../app/routes/championnat-feed";
+import { loader as pageLoader } from "../app/routes/championnat";
 
 const TEAMS = "ABCDEFGH".split("");
 const defaults: DefaultSlot[] = [
@@ -294,5 +307,152 @@ describe("Championnat Interne Fixtures in the app", () => {
     expect(await post({ intent: "dates", firstDate: "2026-09-02", lastDate: "2026-09-30" })).toEqual({});
     for (const [fieldId, startTime] of [["F1", "20:00"], ["F1", "21:00"], ["F2", "20:00"]]) await post({ intent: "addSlot", fieldId, startTime });
     expect(await post({ intent: "generate" })).toEqual({ games: 15 });
+  });
+});
+
+describe("publishing and editing the Championnat Interne", () => {
+  beforeEach(async () => {
+    await applyD1Migrations(env.DB, env.TEST_MIGRATIONS);
+    for (const table of [championnatCancelledDays, championnatCalendar, championnatFixtures, championnatSlotChanges, championnatSlots, championnatPlans, teamPlayers, teams, fields, memberships, people, seasons, session, verification, user]) {
+      await db.delete(table);
+    }
+    await db.insert(seasons).values({ id: "2026-27", name: "2026-27", startDate: "2026-09-01", endDate: "2027-06-30", isCurrent: true });
+    await db.insert(people).values([
+      { id: "boss", firstName: "Boss", surname: "Bureau", email: "boss@example.org", isAdmin: true },
+      { id: "ada", firstName: "Ada", surname: "Adherent", email: "ada@example.org" },
+    ]);
+    await db.insert(memberships).values({ id: "m-ada", personId: "ada", seasonId: "2026-27" });
+    await db.insert(fields).values([
+      { id: "F1", name: "Terrain 1", address: "1 rue A", isUsed: true, fiveASide: true },
+      { id: "F2", name: "Terrain 2", address: "2 rue B", isUsed: true, fiveASide: true },
+    ]);
+    await db.insert(teams).values(TEAMS.map((id) => ({ id: `t${id}`, seasonId: "2026-27", name: `Equipe ${id}`, format: "five" as const })));
+    await savePlan(env.DB, "2026-27", "2026-09-02", "2026-10-28");
+    for (const [f, h] of [["F1", "20:00"], ["F1", "21:00"], ["F2", "20:00"]]) await addSlot(env.DB, "2026-27", f, h);
+    await generateFixtures(env.DB, "2026-27");
+  });
+
+  const games = async () => (await visibleFixtures(env.DB, "admin", "2026-27"));
+
+  it("publishes the draft, then Adherents see it and generating stops", async () => {
+    expect(await visibleFixtures(env.DB, "adherent", "2026-27")).toEqual([]);
+    expect(await publishFixtures(env.DB, "2026-27")).toEqual({});
+    expect(await visibleFixtures(env.DB, "adherent", "2026-27")).toHaveLength(27);
+    expect(await generateFixtures(env.DB, "2026-27")).toEqual({ error: "championnatPublished" });
+    expect(await publishFixtures(env.DB, "2026-27")).toEqual({ error: "championnatPublished" });
+  });
+
+  it("refuses to publish with nothing generated", async () => {
+    await db.delete(championnatFixtures);
+    expect(await publishFixtures(env.DB, "2026-27")).toEqual({ error: "championnatNothing" });
+  });
+
+  it("does not edit a draft by hand", async () => {
+    const [g] = await games();
+    expect(await changeFixtureField(env.DB, "2026-27", g.id, "F2")).toEqual({ error: "championnatNotPublished" });
+    expect(await cancelDay(env.DB, "2026-27", "2026-09-02")).toEqual({ error: "championnatNotPublished" });
+  });
+
+  it("changes the Field of a Fixture", async () => {
+    await publishFixtures(env.DB, "2026-27");
+    const g = (await games()).find((x) => x.fieldId === "F1")!;
+    expect((await changeFixtureField(env.DB, "2026-27", g.id, "F2")).error).toBeUndefined();
+    expect((await games()).find((x) => x.id === g.id)!.fieldId).toBe("F2");
+    expect(await changeFixtureField(env.DB, "2026-27", g.id, "nope")).toEqual({ error: "championnatFixture" });
+  });
+
+  it("removes a Slot on a Wednesday and warns about the imbalance without blocking", async () => {
+    await publishFixtures(env.DB, "2026-27");
+    expect(imbalances(TEAMS.map((t) => `t${t}`), await games())).toEqual([]);
+    const first = (await games()).filter((g) => g.date === "2026-09-02");
+    let result = {} as Awaited<ReturnType<typeof removeFixture>>;
+    for (const g of first.slice(0, 2)) result = await removeFixture(env.DB, "2026-27", g.id);
+    expect(await games()).toHaveLength(25);
+    for (const g of (await games()).filter((x) => x.date !== "2026-09-02").slice(0, 6)) result = await removeFixture(env.DB, "2026-27", g.id);
+    expect(result.error).toBeUndefined();
+    expect(result.warnings?.length).toBeGreaterThan(0);
+    expect((await getAdminPlan(env.DB, "2026-27")).warnings).toEqual(result.warnings);
+  });
+
+  it("adds a Slot on a Wednesday with two free Teams", async () => {
+    await publishFixtures(env.DB, "2026-27");
+    await removeFixture(env.DB, "2026-27", (await games()).filter((g) => g.date === "2026-09-02")[0].id);
+    const day = (await games()).filter((g) => g.date === "2026-09-02");
+    const busy = new Set(day.flatMap((g) => [g.teamA, g.teamB]));
+    const free = TEAMS.map((t) => `t${t}`).filter((t) => !busy.has(t));
+    expect(free).toHaveLength(4);
+    const input = { date: "2026-09-02", fieldId: "F2", startTime: "21:00", teamA: free[0], teamB: free[1] };
+    expect((await addFixture(env.DB, "2026-27", input)).error).toBeUndefined();
+    expect(await games()).toHaveLength(27);
+    expect(await addFixture(env.DB, "2026-27", { ...input, teamA: day[0].teamA })).toEqual({ error: "championnatFixture" });
+    expect(await addFixture(env.DB, "2026-27", { ...input, date: "2026-09-03" })).toEqual({ error: "championnatFixture" });
+    expect(await addFixture(env.DB, "2026-27", { ...input, teamB: input.teamA })).toEqual({ error: "championnatFixture" });
+  });
+
+  it("cancels a Wednesday: its Fixtures go, nothing is replayed or rebalanced", async () => {
+    await publishFixtures(env.DB, "2026-27");
+    const before = (await games()).filter((g) => g.date !== "2026-09-09");
+    expect((await cancelDay(env.DB, "2026-27", "2026-09-09")).error).toBeUndefined();
+    expect(await games()).toEqual(before);
+    expect((await getAdminPlan(env.DB, "2026-27")).cancelled).toEqual(["2026-09-09"]);
+    const input = { date: "2026-09-09", fieldId: "F1", startTime: "20:00", teamA: "tA", teamB: "tB" };
+    expect(await addFixture(env.DB, "2026-27", input)).toEqual({ error: "championnatFixture" });
+    expect(await cancelDay(env.DB, "2026-27", "2026-09-10")).toEqual({ error: "championnatFixture" });
+  });
+
+  it("counts no Bye on a cancelled Wednesday", async () => {
+    await publishFixtures(env.DB, "2026-27");
+    await cancelDay(env.DB, "2026-27", "2026-09-09");
+    const all = await games();
+    expect(byeDates("tA", all)).not.toContain("2026-09-09");
+    const adherent = await getPublishedChampionnat(env.DB, "adherent");
+    expect(adherent.cancelled).toEqual(["2026-09-09"]);
+  });
+
+  it("shows a 5-a-side Team page its Fixtures and Byes", async () => {
+    expect(await getTeamChampionnat(env.DB, "adherent", "tA")).toBeNull();
+    await publishFixtures(env.DB, "2026-27");
+    const page = (await getTeamChampionnat(env.DB, "adherent", "tA"))!;
+    const all = await games();
+    expect(page.fixtures).toHaveLength(all.filter((g) => g.teamA === "tA" || g.teamB === "tA").length);
+    expect(page.fixtures.length + page.byes.length).toBe(9);
+    expect(page.fixtures[0].opponent).toMatch(/^Equipe /);
+  });
+
+  it("gives one iCal link that never changes and only the link opens the feed", async () => {
+    await publishFixtures(env.DB, "2026-27");
+    const token = await calendarToken(env.DB);
+    expect(token.length).toBeGreaterThanOrEqual(32);
+    expect(await calendarToken(env.DB)).toBe(token);
+    expect(await championnatFeed(env.DB, "guess")).toBeNull();
+    const ics = (await championnatFeed(env.DB, token))!;
+    expect(ics.match(/BEGIN:VEVENT/g)).toHaveLength(27);
+    expect(ics).toContain("SUMMARY:Equipe");
+    expect(ics).toContain("LOCATION:Terrain 1\\, 1 rue A");
+    const ok = (await feedLoader({ params: { token } } as never)) as Response;
+    expect(ok.headers.get("content-type")).toContain("text/calendar");
+    await expect(feedLoader({ params: { token: "x" } } as never)).rejects.toMatchObject({ status: 404 });
+  });
+
+  it("keeps drafts out of the feed", async () => {
+    const token = await calendarToken(env.DB);
+    expect((await championnatFeed(env.DB, token))!).not.toContain("BEGIN:VEVENT");
+  });
+
+  it("shows the Adherent page, with the link, to every Adherent and not to the signed-out", async () => {
+    await publishFixtures(env.DB, "2026-27");
+    const page = (await call(pageLoader, "/championnat", "ada@example.org")) as { fixtures: unknown[]; feed: string };
+    expect(page.fixtures).toHaveLength(27);
+    expect(page.feed).toMatch(/\/championnat\/[0-9a-f]{64}\/calendar\.ics$/);
+    expect(((await call(pageLoader, "/championnat", null)) as Response).status).toBe(302);
+  });
+
+  it("lets an Admin publish and edit through the page action, and no Adherent", async () => {
+    const post = (email: string, form: Record<string, string>) => call(adminAction, "/admin/championnat", email, { seasonId: "2026-27", ...form });
+    expect(((await post("ada@example.org", { intent: "publish" })) as Response).status).toBe(403);
+    expect(await post("boss@example.org", { intent: "publish" })).toEqual({});
+    const g = (await games())[0];
+    expect(await post("boss@example.org", { intent: "cancelDay", date: g.date })).toMatchObject({ warnings: expect.any(Array) });
+    expect((await games()).some((x) => x.date === g.date)).toBe(false);
   });
 });

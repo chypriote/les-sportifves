@@ -84,5 +84,8 @@ export default [
   route("en/sessions/:id", "routes/session.tsx", { id: "session-en" }),
   route("admin/championnat", "routes/admin-championnat.tsx"),
   route("en/admin/championnat", "routes/admin-championnat.tsx", { id: "admin-championnat-en" }),
+  route("championnat", "routes/championnat.tsx"),
+  route("en/championnat", "routes/championnat.tsx", { id: "championnat-en" }),
+  route("championnat/:token/calendar.ics", "routes/championnat-feed.tsx"),
   route("api/auth/*", "routes/auth-api.tsx"),
 ] satisfies RouteConfig;

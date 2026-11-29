@@ -19,6 +19,9 @@ export default function Teams() {
   return (
     <Layout>
       <Heading>{t("teams.title")}</Heading>
+      <p>
+        <Link to={`${prefix}/championnat`}>{t("championnat.title")}</Link>
+      </p>
       {teams.length === 0 && <p>{t("teams.empty")}</p>}
       {teams.map((team) => (
         <section key={team.id}>

@@ -235,3 +235,29 @@ export function teamCounts(teamIds: string[], games: Game[]): Map<string, TeamCo
   for (const who of playing.values()) for (const [t, c] of counts) if (!who.has(t)) c.byes++;
   return counts;
 }
+
+export type Imbalance = "byes" | "opponents" | "fields" | "slots";
+
+const spreadOf = (values: number[]) => (values.length ? Math.max(...values) - Math.min(...values) : 0);
+
+// Warns when Teams differ by more than one on a count, in the order of the priorities.
+export function imbalances(teamIds: string[], games: Game[]): Imbalance[] {
+  const counts = teamCounts(teamIds, games);
+  const all = [...counts.values()];
+  const perKey = (pick: (c: TeamCounts) => Record<string, number>, keys: string[]) =>
+    keys.some((k) => spreadOf(all.map((c) => pick(c)[k] ?? 0)) > 1);
+  const keysOf = (pick: (c: TeamCounts) => Record<string, number>) => [...new Set(all.flatMap((c) => Object.keys(pick(c))))];
+  const out: Imbalance[] = [];
+  if (spreadOf(all.map((c) => c.byes)) > 1) out.push("byes");
+  const opponentsUneven = teamIds.some((t) => spreadOf(teamIds.filter((o) => o !== t).map((o) => counts.get(t)!.opponents[o] ?? 0)) > 1);
+  if (opponentsUneven) out.push("opponents");
+  if (perKey((c) => c.fields, keysOf((c) => c.fields))) out.push("fields");
+  if (perKey((c) => c.slots, keysOf((c) => c.slots))) out.push("slots");
+  return out;
+}
+
+// The Wednesdays with Fixtures on which the Team plays none.
+export function byeDates(teamId: string, games: Game[]): string[] {
+  const dates = [...new Set(games.map((g) => g.date))].sort();
+  return dates.filter((d) => !games.some((g) => g.date === d && (g.teamA === teamId || g.teamB === teamId)));
+}
