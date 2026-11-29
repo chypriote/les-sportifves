@@ -108,7 +108,7 @@ Admins also see every Adherent page. `/sessions` shows them the default Invitati
 
 - `/adherent` Adherent Page (#131). **Chosen by Nico: option C, accordion.** Mockup: https://claude.ai/artifact/TEWQfkifRpQepWK5mrKe1g
   - One narrow column: title, one intro line, then one accordion per Section: Assurance, Référents, Statuts. Each opens and closes. Admins see "Modifier les sections" next to the title.
-  - The Règlement is not on this page. It gets its own page and its own link, so it can be shared. The Adherent Page links to it. That page is not designed yet.
+  - The Règlement is not on this page. It gets its own page and its own link, so it can be shared. The Adherent Page links to it. Design: see `/reglement` below.
 
 - `/me` Own record (#132). **Chosen by Nico: option A, revised.** Mockup: https://claude.ai/artifact/WCwbn68tEk988EDJN5j9AQ
   - Top: photo, name and team on the left; the button "Demander une modification" on the right, level with the name.
@@ -198,3 +198,11 @@ Admins also see every Adherent page. `/sessions` shows them the default Invitati
   - Header: pitch banner with the title only.
   - First card: the Captain's own Team, titled with the Team name (for example "Les Rapides"). One line per player, sorted alphabetically by the name on the Licence: the name and the Licence number, each with its own copy icon.
   - Second card, "Autres joueur.se.s" (a player lent from another Team): a search by name or number, an "Équipe" filter on the same line, and a table sorted alphabetically with name, Team and number; the name and the number each have a copy icon. On phone each row shows the Team in small text under the name.
+
+- `/reglement` Règlement (#206). **Chosen by Nico: option A, reading card.** Mockup: https://claude.ai/artifact/7c2bu3Qt1VE2oSHa8ymHjz
+  - Header: pitch banner with the title only, then a "‹ Espace adhérent" link and a copy-link icon button.
+  - Three tabs: "Association", "Foot à 5", "Foot à 7". Association and Foot à 5 share one layout: a short intro line, then one reading card with the groups in order. Each group has a lettered badge and a title; its rules are numbered in order across the tab and aligned on the same column. Each number is a link to its rule, so one rule can be shared and cited ("règle 8"). No index and no summary card.
+  - Association: the 17 rules, groups A to E, with the sub-points of rule 8 as a short list.
+  - Foot à 5: the association's internal rules (Google Doc from Nico), groups A to G: Ensemble sur le terrain, Règles de base, Règles de parité, Règles communes, Fautes et discipline, then the rules of each ground type (futsal, five). The closing line sits at the end of the card. The unbalanced-match rule is a highlighted row.
+  - Foot à 7: no letters or numbers. One card "Documents FSGT" with one row per PDF (icon, name, "Ouvrir le PDF" button), because the FSGT may publish several documents. Admins see "Ajouter un document" and "Retirer" under the card.
+  - Admins edit the rules in "Modifier les sections". The build is #207.
