@@ -4,23 +4,24 @@ import { Heading } from "../components/Heading";
 import { Layout } from "../components/Layout";
 import { SectionView } from "../components/SectionView";
 import { prefixFor, useLang, useT } from "../i18n";
+import { publicSection } from "../sections";
 import { listSections } from "../sections.server";
 import { currentView } from "../session.server";
 import type { Route } from "./+types/home";
 
 export async function loader({ request }: Route.LoaderArgs) {
-  return { view: await currentView(request), sections: await listSections(env.DB, "public") };
+  return { view: await currentView(request), sections: (await listSections(env.DB, "public")).map(publicSection), turnstileSiteKey: env.TURNSTILE_SITE_KEY };
 }
 
 export default function Home() {
   const t = useT();
   const lang = useLang();
-  const { view, sections } = useLoaderData<typeof loader>();
+  const { view, sections, turnstileSiteKey } = useLoaderData<typeof loader>();
   return (
     <Layout>
       <Heading>{t("home.title")}</Heading>
       {sections.map((section) => (
-        <SectionView key={section.id} section={section} lang={lang} />
+        <SectionView key={section.id} section={section} lang={lang} turnstileSiteKey={turnstileSiteKey} />
       ))}
       {view ? (
         <>

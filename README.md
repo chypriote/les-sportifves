@@ -30,3 +30,5 @@ Sign-in is by magic link. No email service is set up yet: in local development t
 Sections: an Admin edits the pages at `/admin/sections/public` and `/admin/sections/adherent`. Images go to the R2 binding `FILES` (simulated locally by `npm run dev`; create the bucket `les-sportifves-files` in Cloudflare before deploying).
 
 HelloAsso import: an Admin sets the membership form of a Season at `/admin/seasons` and runs the import there. It needs three secrets, `HELLOASSO_CLIENT_ID`, `HELLOASSO_CLIENT_SECRET` and `HELLOASSO_ORGANIZATION` (see `.dev.vars.example`; on Cloudflare, `wrangler secret put`). Tests use recorded answers and need no key.
+
+Contact form: an Admin adds a "Formulaire de contact" Section and types the address that receives the messages. Messages are emailed, never stored. Turnstile uses Cloudflare's test keys (`TURNSTILE_SITE_KEY` in `wrangler.jsonc`, `TURNSTILE_SECRET_KEY` in `.dev.vars`); production needs the real pair.

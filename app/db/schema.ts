@@ -189,7 +189,7 @@ export const sections = sqliteTable(
     id: text("id").primaryKey(),
     page: text("page", { enum: ["public", "adherent"] }).notNull(),
     position: integer("position").notNull(),
-    kind: text("kind", { enum: ["hero", "text", "text_image", "buttons", "blocks", "press", "faq", "video"] }).notNull(),
+    kind: text("kind", { enum: ["hero", "text", "text_image", "buttons", "blocks", "press", "faq", "video", "contact_form"] }).notNull(),
     content: text("content").notNull(),
   },
   (t) => [uniqueIndex("sections_page_position").on(t.page, t.position)],

@@ -2,8 +2,10 @@ import type { Lang } from "./i18n";
 
 export const PAGES = ["public", "adherent"] as const;
 export type Page = (typeof PAGES)[number];
-export const KINDS = ["hero", "text", "text_image", "buttons", "blocks", "press", "faq", "video"] as const;
+export const KINDS = ["hero", "text", "text_image", "buttons", "blocks", "press", "faq", "video", "contact_form"] as const;
 export type Kind = (typeof KINDS)[number];
+
+export const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
 export type Localized = { fr: string; en: string };
 export type ButtonContent = { label: Localized; url: string };
@@ -17,6 +19,8 @@ export type Content = {
   buttons: ButtonContent[];
   items?: Item[];
   video?: string;
+  // contact_form only: where the messages go.
+  recipient?: string;
 };
 export type Section = { id: string; page: Page; position: number; kind: Kind; content: Content };
 
@@ -30,6 +34,13 @@ export const emptyContent = (): Content => ({
 // A missing English text shows the French one.
 export function pick(lang: Lang, text: Localized): string {
   return (lang === "en" && text.en.trim()) || text.fr;
+}
+
+// The address that receives the messages stays on the server.
+export function publicSection(section: Section): Section {
+  const content = { ...section.content };
+  delete content.recipient;
+  return { ...section, content };
 }
 
 export function isPage(value: unknown): value is Page {
@@ -89,6 +100,11 @@ export function parseContent(kind: Kind, form: FormData, previous: Content): Par
     content.title = loc("title");
     content.text = loc("text");
     if (!content.text.fr) return { error: "textFr" };
+  } else if (kind === "contact_form") {
+    content.title = loc("title");
+    content.text = loc("text");
+    content.recipient = str("recipient");
+    if (!EMAIL.test(content.recipient)) return { error: "recipient" };
   } else if (kind === "video") {
     content.title = loc("title");
     content.video = str("video");
