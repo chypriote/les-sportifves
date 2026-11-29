@@ -1,0 +1,325 @@
+# Functional spec
+
+How each part of the association app works, for each audience. The words in capitals are defined in [`GLOSSARY.md`](../GLOSSARY.md). How the app looks is not part of this spec.
+
+Each part ends with the ticket that holds the detail of its decisions. An **Open point** is a question that [Which answers close the gaps found while writing the spec?](https://github.com/chypriote/les-sportifves/issues/27) must answer.
+
+## 1. Audiences
+
+| Audience | Who |
+|---|---|
+| Visitor | Any person who is not an Adherent of the current Season and not an Admin, signed in or not. Former Adherents and Tournament Guests are Visitors. |
+| Adherent | A person with a Membership for the current Season. |
+| Captain | The Adherent who leads a Team. The rights of a 5-a-side Captain and a 7-a-side Captain differ. |
+| Session Lead | An Adherent who runs the Monday Session lists. |
+| Admin | A member of the Bureau. Sees and edits all data. |
+
+- A Captain and a Session Lead have every Adherent right.
+- Admins assign the Admin, Captain and Session Lead roles.
+- Captain and Session Lead belong to one Season and need a current Membership. The Admin role does not depend on a Season and gives the Admin view even with no current Membership.
+- Adherents see the current Season only. Only Admins see past Seasons and the Draft Season.
+
+## 2. Sign-in
+
+- Sign-in is by email only, with no password. The app sends one email with a link and a 6-digit code. Each is valid for 15 minutes and for one use.
+- Any person can sign in with an email address.
+  - If the email belongs to an Adherent of the current Season, the person gets the Adherent view and their roles.
+  - If not, the person gets the Visitor view.
+  - When an Admin adds that email to an Adherent, the Adherent view applies at once. There is no "disabled" state.
+- One email belongs to one person only. An Adherent with no email of their own cannot sign in.
+- A sign-in lasts until the person signs out.
+- Admins, Captains and Session Leads sign in the same way, with no extra step.
+
+Detail: [Which platform and sign-in method do we choose?](https://github.com/chypriote/les-sportifves/issues/10)
+
+## 3. People and Memberships
+
+### Person record
+
+- The app keeps one record per person for all Seasons, and one Membership per Season.
+- Fields: first name, surname, email (for sign-in), phone, gender, birth date, photo, payer emails.
+- Gender is one of: Woman, Man, Non-binary woman, Non-binary man.
+- Payer emails are used only to match HelloAsso Payments. They never give sign-in.
+
+### How a Membership starts
+
+- For each Season, an Admin picks the HelloAsso membership form.
+- The app imports the Membership Fee Payments of that form from HelloAsso and creates the Memberships at once. It matches a Payment to a person by email. A row with no clear match waits for an Admin.
+- Admins can add, edit or end a Membership by hand.
+- The Team Preference is free text from the HelloAsso form. The app copies it to the Membership. Admins can edit it.
+- First load: the association imports its HelloAsso export files. Past Seasons are loaded on a best-effort basis.
+
+### How a Membership ends
+
+- An Admin ends a Membership with an end date. From that date the person gets the Visitor view.
+- Admins see a pro rata, for information only: Membership Fee × days left in the Season ÷ days in the Season. The app makes no refund.
+- **Open point 3**: where the Membership Fee amount comes from.
+
+### Photo and Medical Certificate
+
+- Adherents send both by email. An Admin uploads them.
+- A person has one photo; a new one replaces the old one.
+- A Medical Certificate belongs to one Season. The Admin types its validity date at upload.
+- Admins see all of them. An Adherent sees their own and can ask for deletion with a Change Request.
+- Admins have a list of current Adherents with no valid Medical Certificate.
+
+### What an Adherent sees of other Adherents
+
+- The Adherent list shows, for each Adherent of the current Season: first name, surname initial (more letters when two names collide), current Team, and the last 4 digits of the phone number. This is the "short form" of a name in the rest of this spec.
+- A 5-a-side Captain also sees the full phone number of the other 5-a-side Captains and of 5-a-side players. **Open point 1**: all 5-a-side players, or only the players of the Captain's own Team.
+- Admins see and edit every field.
+
+### Own record and Change Requests
+
+- An Adherent sees their own record, their own Licence and their own Payments. They cannot edit them.
+- To change their data, an Adherent sends a Change Request. They see their own Change Requests and the state of each.
+- Admins see all Change Requests, make the change, and mark the request done.
+
+### Admin Notes
+
+- An Admin can write Admin Notes on any person record: Adherent, former Adherent or Tournament Guest.
+- A note is one free text. The app sets its author and date. A note stays with the person across Seasons.
+- Only the author edits or deletes a note. When the author is no longer an Admin, any Admin can edit it. No edit history is kept.
+- Only Admins see Admin Notes.
+- **Open point 4**: if any Admin can also delete a note whose author is no longer an Admin.
+
+### Payments
+
+- A Payment is for a Membership Fee or for a Sunday Tournament. The app imports Payments from HelloAsso. The app takes no payment itself.
+- Admins see and edit all Payments. An Adherent sees their own.
+
+Detail: [How do Adherents enter the app and renew each Season?](https://github.com/chypriote/les-sportifves/issues/13), [Who sees and edits each piece of data?](https://github.com/chypriote/les-sportifves/issues/9), [What do Admin notes on an Adherent hold?](https://github.com/chypriote/les-sportifves/issues/24)
+
+## 4. Seasons
+
+- "Create new Season" makes a Draft Season with a start date and an end date. It copies the Team names and the Fields of the current Season. Team players, Captains and Session Leads are not copied.
+- Only Admins see the Draft Season.
+- Every person with a Membership in the Draft Season is in a pool. The pool shows each person with their Teams of the previous Season, a "Captain last Season" mark and their Team Preference.
+- In the Draft Season, Admins assign players to Teams, assign Captains and Session Leads, generate the Championnat Interne Fixtures and load Licences.
+- "Publish" makes the Draft Season the current Season. From then, a person with no Membership in it gets the Visitor view. Until publish, a person who paid early for the Draft Season and has no Membership in the current Season has the Visitor view.
+
+Detail: [How do Adherents enter the app and renew each Season?](https://github.com/chypriote/les-sportifves/issues/13)
+
+## 5. Licences
+
+- Every Adherent needs a Licence. A Licence is known by its licence number, belongs to one person, and is valid between two dates. It counts for a Season when its dates cover it.
+- A Licence is valid when its state is "Active" and today is between its "valid from" and "valid until" dates.
+
+### Import
+
+- Admins export the Licences from the FSGT website as a CSV file and upload it to the app, at any time. The association has two FSGT structures: one file per structure, and every row is taken.
+- File format: comma separator, every value quoted, UTF-8, dates as `dd/mm/yyyy`, French headers.
+- Columns the app keeps: `Code Adhérent` (licence number), `Nom`, `Prénom`, `Sexe`, `Date de naissance`, `État`, `Prise le`, `Valide depuis le`, `Valide jusqu'au`, `Email`, `Téléphone`, `Adresse`, `Code postal`, `Ville`. The app drops the other columns.
+- There is no Season to pick. An import overwrites the Licence that has the same number. The app keeps no history of earlier dates.
+- The app matches a row against every person in the app: by licence number first, then by first name + last name + birth date. A row with no clear match waits until an Admin links it to a person or skips it. A row never creates a person.
+- The contact data on a Licence is for information only. It never changes the person record.
+- Admins can add and edit a Licence by hand.
+
+### Who sees what
+
+- Admins: everything, a list of current Adherents with no valid Licence, and a mark when the names or the birth date on the Licence differ from the person record.
+- 7-a-side Captains: the names (as on the Licence) and the number of every Licence, to fill the paper Match Sheet. No validity mark.
+- Adherent: their own Licence number, names, state and dates, without the Licence contact data.
+
+Detail: [How do Admins import the FSGT Licence CSV?](https://github.com/chypriote/les-sportifves/issues/20), [What does FSGT provide for Licences and the Match Sheet?](https://github.com/chypriote/les-sportifves/issues/7)
+
+## 6. Teams
+
+- A Team has a name, one Format and a Captain. Its players are Adherents of the Season.
+- Admins create Teams and assign their players and Captains.
+- Adherents see all Teams and their players for the current Season. A Team page shows the Team's Fixtures.
+
+Detail: [Who sees and edits each piece of data?](https://github.com/chypriote/les-sportifves/issues/9)
+
+## 7. Championnat Interne
+
+The 5-a-side Teams play each other on Wednesdays. Today there are 8 Teams and 3 Slots per Wednesday (one Field hosts two games in a row, another hosts one), so 6 Teams play and 2 have a Bye. The app keeps no score.
+
+- The app generates the Fixtures of a Season. Admin inputs: the Teams, the default Slots, Slot changes for a given Wednesday (add, remove or change a Field), and the first and last Wednesday.
+- The app balances, in this order of priority:
+  1. Byes: even between Teams, and never two in a row for one Team.
+  2. Opponents: even, in cycles. Two Teams meet again only after each has met every other Team.
+  3. Fields: even.
+  4. Slots: even.
+- The generated Fixtures are a draft that only Admins see, until an Admin publishes them. After that the app does not generate again.
+- After publication, Admins edit by hand: change a Field, add or remove a Slot on a Wednesday, cancel a Wednesday. A cancelled Wednesday is not replayed and nothing is rebalanced.
+- Admins see per-Team counts of opponents, Fields, Slots and Byes. The app warns, and does not block, when an edit makes an imbalance.
+- Adherents see the published Fixtures.
+- **Open point 2**: if each 5-a-side Team gets a calendar link, as 7-a-side Teams do.
+
+Detail: [Should the app build the Championnat Interne schedule?](https://github.com/chypriote/les-sportifves/issues/11)
+
+## 8. FSGT Tournament
+
+The 7-a-side Teams play Opponents in the FSGT Tournament.
+
+- Admins type the Fixtures by hand from the FSGT website. There is no import. Fixtures belong to a Season.
+- A Fixture has: date, kick-off time, the association's Team, the Opponent, home or away, Field, status (scheduled, postponed or cancelled) and, once played, a score.
+- Opponents: the Admin picks one from the list or adds one while entering a Fixture. Admins can rename, merge and delete Opponents. A merge moves the Fixtures to the Opponent that is kept. An Opponent page lists every Fixture against it, across Seasons; Adherents see it.
+- An away Field has a name and an address only.
+- Admins type the score after the game. Captains do not edit Fixtures.
+- Changes: an Admin edits the Fixture in place. A cancelled Fixture stays in the list with a "cancelled" mark. A postponed Fixture stays with a "postponed" mark and a note. When FSGT sets the new date, the Admin sets it on the same Fixture and puts the status back to scheduled. The app sends no email about changes.
+- Each 7-a-side Team has one iCal link, shown to its Captain and to Admins. The Captain shares it with the players. The link has a random part and cannot be reset.
+- The Match Sheet stays on paper. The app only gives the 7-a-side Captain the Licence names and numbers (part 5).
+
+Detail: [How do Admins enter the 7-a-side FSGT Fixtures each semester?](https://github.com/chypriote/les-sportifves/issues/22)
+
+## 9. Monday Sessions
+
+A Monday Session has more players than places. A Session Lead registers the people who want to play, then invites some of them.
+
+- The app creates one Monday Session for each Monday of the Season. An Admin can cancel one. A Draft Season has none.
+- **Registration**: a Session Lead or an Admin puts Adherents of the current Season on the Session's registered list. Adherents do not register in the app. There are no guests. The app sends no message.
+- The registered list is ordered:
+  1. people registered but not invited at the last held Session (a cancelled Session does not count);
+  2. fewest Monday Sessions attended this Season;
+  3. earliest registration.
+- **Invitation**: the Session Lead invites people from the list, by default the first 15. An Admin can change the default. The Session Lead can change the number for one Session and pick or drop anyone by hand.
+- **Attendance**: the Invitation list is the attendance record. A Session Lead or an Admin can edit it at any time, for past Sessions too, to add a person who came without an Invitation or to remove a person who did not come.
+- **New Season**: counts restart each Season. The first Session of a Season uses the previous Season's counts and the previous Session's priority.
+- A Session holds: date, registered list, Invitation list, one free-text note, and who saved it and when. Any Session Lead can edit any Session; the last save wins.
+- Who sees what:
+  - Adherents: the Invitation list (short form) and the note.
+  - Session Leads and Admins: also the registered list, its order and the counts.
+  - Admins: also each Adherent's count, and past Seasons.
+- The counts are used for the order above and for nothing else.
+
+Detail: [How does a Session Lead record Monday Session attendance?](https://github.com/chypriote/les-sportifves/issues/21)
+
+## 10. Sunday Tournaments
+
+- The app creates one Sunday Tournament on the first Sunday of each month of the Season. An Admin can move or cancel one.
+- Each Sunday Tournament has two HelloAsso forms, new every month. An Admin links them.
+  - Form 1, registration: women pay there; men join the Wait List there for free. Adherents and non-Adherents use the same form.
+  - Form 2: the men's payment form.
+- Place limits stay in HelloAsso. The app keeps no place count.
+- For an Adherent, Non-binary woman follows the women rule and Non-binary man follows the men rule.
+
+### Wait List
+
+- Less than a week before the Sunday Tournament, an Admin types how many men to invite. The app proposes them in this order:
+  1. men on the previous Sunday Tournament's Wait List who were not picked;
+  2. fewest Sunday Tournaments in the current Season (the first Sunday Tournament of a Season uses the previous Season's counts);
+  3. earliest registration.
+- The Admin edits the list and confirms. The app emails each invited man the link to form 2.
+- When a man does not pay, an Admin removes him and invites the next one by hand. There is no automatic deadline.
+- **Open point 5**: who sees the Wait List apart from Admins.
+
+### Tournament Participations
+
+- A Tournament Participation is a person who paid on form 1 or form 2. The app imports the Payments from HelloAsso and matches people by email. An Admin can edit the list by hand.
+- The app handles no payment outside HelloAsso and no attendance check on the day.
+- A Tournament Guest is known by name and email. One email is one person, so the history stays when a Tournament Guest becomes an Adherent. A Tournament Guest has the Visitor view.
+- Adherents see who took part. Admins also see the linked Payment.
+
+### Sunday Teams
+
+- An Admin builds the Sunday Teams of the day from the Tournament Participations. Each person is in one Sunday Team. Only Admins see Sunday Teams.
+
+Detail: [How do Sunday Tournament participations and their payments work?](https://github.com/chypriote/les-sportifves/issues/12)
+
+## 11. Open Events and the Association Calendar
+
+- Admins create and edit Open Events.
+- The Association Calendar is an iCal feed that the app builds from its data: the Sunday Tournaments and the Open Events. Each event has its date, time, Field name and address, and its registration link. It shows no names and no Teams.
+- The feed is public. Any person can add it to Google Calendar or to a phone. The app does not display a calendar.
+- Monday Sessions, the Championnat Interne and the FSGT Tournament are not on the Association Calendar.
+- **Open point 6**: if the association's Google calendar stays next to this feed.
+
+Detail: [What do the public pages contain?](https://github.com/chypriote/les-sportifves/issues/14)
+
+## 12. Fields
+
+- A Field the association uses has: name, address, one or both Formats, description, shoe advice, Google Maps link, a photo guide (ordered photos with captions) and photos of the Field. An away Field has a name and an address only.
+- Admins edit all of it.
+- Adherents see the Field pages. Visitors see only the name and address of a Field, on a public event.
+
+Detail: [What do the public pages contain?](https://github.com/chypriote/les-sportifves/issues/14)
+
+## 13. Public Page and Adherent Page
+
+### Public Page (every Visitor)
+
+- One page. Version 1 is the old Strikingly main site, moved as it is: same sections, order, text and images. The inventory is in [`research/8-strikingly.md`](../research/8-strikingly.md). The newsletter section and the Instagram feed are removed.
+- "Join" buttons link to the Season's HelloAsso membership form, which an Admin sets per Season.
+- At the bottom: the contact form and the link to the Association Calendar feed.
+- Contact form: name, email, message, with Cloudflare Turnstile against spam. The app emails the message to one address that an Admin sets. The app does not store the message.
+- No analytics and no cookie banner. The only cookie is the sign-in cookie.
+
+### Adherent Page (signed-in Adherents)
+
+- Version 1 is the old Adherent site, moved as it is: rules, insurance, volunteers, statutes. Its calendar links are removed. Its contact form is the one on the Public Page.
+
+### Sections
+
+- Both pages are made of Sections. Admins add, edit, move and remove Sections.
+- Section kinds: hero, text, text with image, blocks list, press quotes, FAQ, video, buttons, contact form.
+- Admins edit the text, images, button labels and links.
+
+Detail: [What do the public pages contain?](https://github.com/chypriote/les-sportifves/issues/14), [List what the Strikingly site contains](https://github.com/chypriote/les-sportifves/issues/8)
+
+## 14. Languages and emails
+
+- French is the default and has no prefix in the web address. English is under `/en/...`. A "FR | EN" switcher is in the page header. The app sets no language cookie and does not read the browser language.
+- App texts (buttons, labels, error messages) are in two files in the code. Only a developer edits them.
+- Texts that Admins type (Sections, Field description, shoe advice, photo captions): French is required, English is optional.
+- When an English text is missing, the page shows the French text.
+- Team names and event names have one value, with no translation. Dates follow the page language.
+- Emails (sign-in, Sunday Tournament payment link, contact form) are in French only. Each email that an Admin triggers has a "copy text" option, so the Admin can send an English version by hand. The app stores no language per person.
+
+Detail: [How are the app's own French and English texts kept and edited?](https://github.com/chypriote/les-sportifves/issues/23)
+
+## 15. Access matrix
+
+"Adherent" rights apply to Captains, Session Leads and Admins too. Every edit is Admin only, unless the row says otherwise. "—" means no access.
+
+| Data | Visitor | Adherent | 5-a-side Captain | 7-a-side Captain | Session Lead | Admin |
+|---|---|---|---|---|---|---|
+| Public Page, Association Calendar feed | See | See | | | | Edit |
+| Adherent Page, Field pages | — | See | | | | Edit |
+| Adherent list | — | Short form | + full phones (Open point 1) | | | All fields, edit |
+| Own record, own Licence, own Payments | — | See; sends Change Requests | | | | Edit |
+| Change Requests | — | Creates; sees own and their state | | | | Sees all, marks done |
+| Admin Notes | — | — | — | — | — | See, write |
+| Licences | — | Own only | | Names and number of all | | Import, edit |
+| Photos, Medical Certificates | — | Own only | | | | Upload, see all |
+| Payments | — | Own only | | | | See, edit |
+| Teams and players | — | See, current Season | | | | Edit |
+| Championnat Interne Fixtures | — | See, once published | | | | Generate, edit |
+| FSGT Fixtures, scores, Opponents | — | See | | + the Team's iCal link | | Edit |
+| Monday Sessions | — | Invitation list (short form) and note | | | Registers, invites, edits the lists and the note; sees the order and counts | Same, + cancel, + each Adherent's count |
+| Sunday Tournaments | Dates and Fields, on the feed | Who took part | | | | Edit; Wait List, Payments, Sunday Teams |
+| Open Events | On the feed | See | | | | Edit |
+| Past Seasons, Draft Season | — | — | — | — | — | See, edit |
+
+## 16. Platform, accounts and hand-off
+
+- The app runs on one Cloudflare account that the association owns: Workers serve the pages and the app, D1 holds the data, R2 holds photos and documents, Email Sending sends the sign-in emails from an address on the association's domain. The app code checks the access rules.
+- Budget: about $60 per year (Workers Paid) plus the domain.
+- The Cloudflare account is on a dedicated association email address that is not on the new domain. At least 2 Bureau members are Super Administrators with their own logins and 2FA.
+- HelloAsso: the organisation is in the association's name, with at least 2 Bureau members as administrators. The API key lives in the Cloudflare Worker secrets.
+- The app does not connect to Mailchimp (newsletters) or to FSGT.
+- Domain: a `.fr` name if possible, a `.com` name if not, paid by the association, with auto-renew. If Cloudflare cannot register the `.fr` name, another registrar holds it and the DNS stays on Cloudflare.
+- Email addresses: Google Workspace for Nonprofits if the association is eligible, else Cloudflare Email Routing (`contact@` and `bureau@` forwarded to 2 or more Bureau members). The contact form goes to `contact@`.
+- `docs/handover.md` lists every account, its owner role, who holds its login, and the steps to add or remove a person. The repository never holds a password. At each Season start, the Bureau checks that every account has 2 current owners.
+
+Detail: [Which platform and sign-in method do we choose?](https://github.com/chypriote/les-sportifves/issues/10), [Which accounts does the association own, and how do they pass on?](https://github.com/chypriote/les-sportifves/issues/25)
+
+## 17. Not in version 1
+
+- Payment in the app.
+- Scores for the Championnat Interne and the Sunday Tournaments.
+- Instagram feed and newsletter on the site.
+- New content for the Public Page and the Adherent Page.
+- Emails or messages about Monday Sessions and Fixture changes.
+- Adherents who register themselves for a Monday Session.
+- A Captain who asks an Admin for access to Licences.
+- A reset of a Team's iCal link.
+- A shared password vault, and the move of the code to a GitHub organisation of the association.
+
+## 18. To check before the build
+
+- On a real form 1 of a Sunday Tournament: that the price option tells women from men.
+- If the association is eligible for Google Workspace for Nonprofits.
+- If Cloudflare can register the `.fr` name.
+- Who holds the FSGT login, and which Mailchimp plan the association has.
