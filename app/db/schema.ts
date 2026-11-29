@@ -568,3 +568,17 @@ export const championnatCalendar = sqliteTable("championnat_calendar", {
   id: text("id").primaryKey(),
   token: text("token").notNull(),
 });
+
+// The text of the association's rules ("association") and of the 5-a-side rules ("foot5"); format in rules.ts. English is optional.
+export const rulebooks = sqliteTable("rulebooks", {
+  tab: text("tab").primaryKey(),
+  textFr: text("text_fr").notNull(),
+  textEn: text("text_en"),
+});
+
+// FSGT 7-a-side documents (PDF files in R2).
+export const ruleDocuments = sqliteTable("rule_documents", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  r2Key: text("r2_key").notNull(),
+});

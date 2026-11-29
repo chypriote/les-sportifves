@@ -204,6 +204,13 @@
       "when": 1795975174632,
       "tag": "0028_drop_field_shoe_text",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "6",
+      "when": 1795983783854,
+      "tag": "0029_rulebooks",
+      "breakpoints": true
     }
   ]
 }
