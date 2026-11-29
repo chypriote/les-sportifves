@@ -240,3 +240,10 @@ Admins also see every Adherent page. `/sessions` shows them the default Invitati
   - Two columns on desktop, stacked on phone. Left: "Joueur.se.s" (initials, name, full phone, yellow "C" armband on each Captain). Right: "Matchs" for foot à 7 only (date, time, opponent, Field, score or "À venir" / "Reporté", an edit icon, and "Ajouter un match", see #150), then "Calendrier de l'équipe" with the iCal link and "Copier le lien", then "Supprimer l'équipe" with a confirm step. A foot à 5 Team has no "Matchs" and no iCal link.
   - A 7-a-side Team has one or two Captains with the same rights (Nico, 2026-11-29); a 5-a-side Team has one. Spec and glossary do not say it yet: issue #227.
   - The "Joueur.se.s" list has an edit mode, opened from "Modifier": a search field adds a person of the Season (with their current Team shown), a dashed "C" on each line makes that person a Captain (tooltip "Capitaine"), a minus removes the person. "Enregistrer" and "Annuler" at the bottom.
+
+- `/admin/teams/:teamId/fixtures/new` and `/admin/fixtures/:id` Admin add and edit a Fixture (#150). **Chosen by Nico: option C, result first.** Mockup: https://claude.ai/artifact/A6CsEgMgRcVUQKXCiZCvGM
+  - One form for both routes. A link "‹ <Team name>" above, a pitch banner with "Nouveau match" or "Modifier le match".
+  - Add: one card "Match" with date, kick-off time, Opponent (a list, with "Nouvel adversaire" at its end to type a new one on the spot), "Domicile" / "Extérieur", and Field (a list, with a new Field and its address). The Team is the one the Admin came from. No score and no status: a new Fixture is scheduled.
+  - Edit: a one-line summary of the Fixture first (Opponent, date, time, Field, status pill), then the card "Résultat", then the card "Match". Nico: result first, because the details rarely change after entry.
+  - "Résultat": status as a three-state control, "Prévu" / "Reporté" / "Annulé" (yellow for postponed, red for cancelled), a note that shows only when "Reporté", and the score as two boxes between the Team names.
+  - One "Enregistrer" and one "Annuler" at the bottom.
