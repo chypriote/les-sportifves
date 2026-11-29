@@ -31,6 +31,9 @@ export default function AdminPeople() {
   return (
     <Layout>
       <Heading>{t("admin.people.title")}</Heading>
+      <p>
+        <Link to={`${prefix}/admin/change-requests`}>{t("changeRequests.title")}</Link>
+      </p>
       <ul>
         {people.map((p) => (
           <li key={p.id}>
