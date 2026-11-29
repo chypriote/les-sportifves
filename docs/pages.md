@@ -247,3 +247,9 @@ Admins also see every Adherent page. `/sessions` shows them the default Invitati
   - Edit: a one-line summary of the Fixture first (Opponent, date, time, Field, status pill), then the card "Résultat", then the card "Match". Nico: result first, because the details rarely change after entry.
   - "Résultat": status as a three-state control, "Prévu" / "Reporté" / "Annulé" (yellow for postponed, red for cancelled), a note that shows only when "Reporté", and the score as two boxes between the Team names.
   - One "Enregistrer" and one "Annuler" at the bottom.
+
+- `/admin/championnat` Admin Championnat Interne (#152). **Chosen by Nico: option A, one page that folds.** Mockup: https://claude.ai/artifact/9rkFvHJhoqg6grJxF7Txw9
+  - Header: pitch banner with the title "Championnat", then a Season select. One page, top to bottom, in the order the Admin works.
+  - Draft (generated, Admins only): the card "Préparer" (first and last Wednesday; default Slots, each a Field and a time; changes for one Wednesday: add, remove or change a Field), a yellow bar "Brouillon : visible des Admins seulement" with "Regénérer" and "Publier", the card "Équilibre", then one card per Wednesday as on #136.
+  - "Équilibre": one row per Team with its opponents, Fields, Slots and Byes (Repos). A yellow mark shows an imbalance; it warns and never blocks (spec part 7).
+  - Published: a green bar "Publié le …", no more "Regénérer" or "Publier", "Préparer" folded. Each Wednesday card gets icon buttons with a tooltip: change the Field, remove the Slot, add a Slot, cancel the Wednesday (red for what removes). A cancelled Wednesday shows a grey "Annulé" pill and its reason.
