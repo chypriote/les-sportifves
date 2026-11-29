@@ -132,3 +132,10 @@ Admins also see every Adherent page. `/sessions` shows them the default Invitati
   - Two columns: "Joueur.se.s" on the left (initials in the Team colour, name, yellow "C" armband for the Captain, phone), "Matchs" on the right (date, time, opponent, Field, score or "À venir"). One column on phone.
   - Phones show only to Captains of that Team and Admins (spec part 3). Players without that right see names only.
   - Below, "Calendrier de l'équipe" (7-a-side Captain and Admins only): the iCal link and the button "Copier le lien" on the same line.
+
+- `/championnat` Championnat Interne, menu name "Calendrier foot à 5" (#136). **Chosen by Nico: option A, one card per Wednesday.** Mockup: https://claude.ai/artifact/XgArmQ39drL256B9ay5BTs
+  - One card per Wednesday, in date order. Each card lists the Fixtures, then a "Repos" line with the resting Teams (Team jersey and name). A cancelled Wednesday shows its reason instead. The card grows if a Wednesday has more slots or other Fields.
+  - Fixtures follow each other by Field, then by hour: all games at one Field are together, in time order (for example "Gymnase X" 20h and 21h, then "Stadium Y" 20h15). The Field name is a link to its Field page.
+  - Each Fixture row: time and Field on the left; the two Teams balanced on each side of "vs" (first Team right-aligned, second left-aligned). The viewer's own Team is underlined.
+  - The page shows Fixtures, not results: the app keeps no score here (spec part 7). The iCal link and "Copier le lien" are on one line.
+  - Header: green pitch banner, as on the Teams list.
