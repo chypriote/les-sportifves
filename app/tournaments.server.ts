@@ -92,7 +92,7 @@ export async function removeParticipation(d1: D1Database, id: string): Promise<{
 }
 
 // A payer already in the app is matched by email; any other payer becomes a Tournament Guest.
-async function personForPayer(d1: D1Database, p: HelloAssoPayment): Promise<{ id: string; guest: boolean } | null> {
+export async function personForPayer(d1: D1Database, p: HelloAssoPayment): Promise<{ id: string; guest: boolean } | null> {
   const found = await peopleWithEmail(d1, p.payer.email);
   if (found.length === 1) return { id: found[0], guest: false };
   if (found.length > 1 || !p.payer.email) return null;

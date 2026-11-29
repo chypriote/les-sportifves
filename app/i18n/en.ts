@@ -231,4 +231,17 @@ export const en: Partial<Record<MessageKey, string>> = {
   "firstLoad.failed": "Rows not loaded (the others were)",
   "firstLoad.line": "Line",
   "error.noFile": "Choose a file.",
+
+  "error.entry": "This person is not on the Wait List.",
+  "waitList.title": "Wait List",
+  "waitList.importDone": "Wait List imported (added / already known / women rule / ambiguous email)",
+  "waitList.count": "How many men to invite",
+  "waitList.propose": "Propose",
+  "waitList.invite": "Invite the checked men",
+  "waitList.invited": "Invited",
+  "waitList.inviteDone": "Invitations sent / without email",
+  "waitList.carriedOver": "not picked last time",
+  "waitList.sundays": "tournaments this Season",
+  "waitList.copyTitle": "Invitation text",
+  "waitList.copy": "Copy text",
 };
