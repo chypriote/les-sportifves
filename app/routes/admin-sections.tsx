@@ -4,7 +4,7 @@ import { Heading } from "../components/Heading";
 import { Layout } from "../components/Layout";
 import { useT } from "../i18n";
 import type { MessageKey } from "../i18n/fr";
-import { isKind, isPage, KINDS, parseContent, type Page, type Section } from "../sections";
+import { imagesOf, isKind, isPage, itemRows, KINDS, parseContent, type Page, type Section } from "../sections";
 import {
   addSection,
   checkImage,
@@ -45,7 +45,7 @@ export async function action({ request, params }: Route.ActionArgs) {
     case "remove": {
       const section = await getSection(env.DB, id);
       await removeSection(env.DB, id);
-      if (section?.content.image) await env.FILES.delete(section.content.image);
+      if (section) await Promise.all(imagesOf(section.content).map((key) => env.FILES.delete(key)));
       break;
     }
     case "save": {
@@ -59,10 +59,22 @@ export async function action({ request, params }: Route.ActionArgs) {
         if (error) return { id, error };
         parsed.content.image = await storeImage(env.FILES, upload);
       }
-      await saveSection(env.DB, id, parsed.content);
-      if (section.content.image && section.content.image !== parsed.content.image) {
-        await env.FILES.delete(section.content.image);
+      // The k-th kept form row became the k-th item.
+      const uploads = new Map<number, File>();
+      if (section.kind === "blocks" || section.kind === "press") {
+        for (const [k, row] of itemRows(form).entries()) {
+          const file = form.get(`itemImage${row}`);
+          if (file instanceof File && file.size > 0) uploads.set(k, file);
+        }
+        for (const file of uploads.values()) {
+          const error = checkImage(file);
+          if (error) return { id, error };
+        }
+        for (const [k, file] of uploads) parsed.content.items![k].image = await storeImage(env.FILES, file);
       }
+      await saveSection(env.DB, id, parsed.content);
+      const stillUsed = new Set(imagesOf(parsed.content));
+      await Promise.all(imagesOf(section.content).filter((key) => !stillUsed.has(key)).map((key) => env.FILES.delete(key)));
       break;
     }
   }
@@ -87,6 +99,7 @@ function SectionForm({ section, first, last, error }: { section: Section; first:
       </label>
     </p>
   );
+  const items = [...(content.items ?? []), { title: { fr: "", en: "" }, text: { fr: "", en: "" }, url: "", image: null }];
   const buttons = [...content.buttons, { label: { fr: "", en: "" }, url: "" }];
   return (
     <section>
@@ -98,10 +111,41 @@ function SectionForm({ section, first, last, error }: { section: Section; first:
           <>
             {field("admin.title.fr", "titleFr", content.title.fr)}
             {field("admin.title.en", "titleEn", content.title.en)}
+          </>
+        )}
+        {(kind === "hero" || kind === "text" || kind === "text_image") && (
+          <>
             {field("admin.text.fr", "textFr", content.text.fr, true)}
             {field("admin.text.en", "textEn", content.text.en, true)}
           </>
         )}
+        {kind === "video" && field("admin.video", "video", content.video ?? "")}
+        {(kind === "blocks" || kind === "press" || kind === "faq") &&
+          items.map((item, i) => (
+            <fieldset key={i}>
+              <legend>{t(`admin.item.${kind}` as MessageKey).replace("{n}", String(i + 1))}</legend>
+              {field("admin.item.titleFr", `itemTitleFr${i}`, item.title.fr)}
+              {field("admin.item.titleEn", `itemTitleEn${i}`, item.title.en)}
+              {field("admin.item.textFr", `itemTextFr${i}`, item.text.fr, true)}
+              {field("admin.item.textEn", `itemTextEn${i}`, item.text.en, true)}
+              {kind === "press" && field("admin.button.url", `itemUrl${i}`, item.url)}
+              {kind !== "faq" && (
+                <p>
+                  {item.image && (
+                    <>
+                      <img src={`/section-images/${item.image}`} alt="" width={80} />
+                      <input type="hidden" name={`itemImageKey${i}`} value={item.image} />
+                    </>
+                  )}
+                  <label>
+                    {t("admin.image")}
+                    <br />
+                    <input type="file" name={`itemImage${i}`} accept="image/*" />
+                  </label>
+                </p>
+              )}
+            </fieldset>
+          ))}
         {(kind === "hero" || kind === "text_image") && (
           <p>
             {content.image && <img src={`/section-images/${content.image}`} alt="" width={120} />}
