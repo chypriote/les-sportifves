@@ -156,7 +156,7 @@ Source of each: the issue in brackets. "Built" means it exists in `app/`.
 | Public navbar and strip (#125) | Top strip (Linktree, Facebook, Instagram, FR / EN) and sticky bar | Phone: menu button. Not built. |
 | Signed-in navbar and sidebar (#126) | Two spaces, "Mon espace" / "Administration", one grouped sidebar at a time | Phone: drawer. Admin sees the switch. Not built. |
 | Button (built) | One action | Primary mint; secondary 1.5px outline; icon-only |
-| Pitch banner | Page header with the title only | Green with field lines. Not built. |
+| Pitch banner | Page header with the title only | Green with field lines (`PitchBanner`). Built; used on `/adherents` and `/adherent`. |
 | Photo band | Header of Form pages | Header photo; card overlaps its edge |
 | Card (built) | Group of content | Plain; next card; folded card |
 | Accordion (built as `details`) | Optional sections | Folded by default; shown only when it has content |
@@ -274,7 +274,7 @@ Buttons are verbs ("Envoyer le lien de connexion"). Counts are an icon and a num
 
 1. Admin pages #146-#163 and #248 are chosen and recorded in `docs/pages.md`. None is built.
 2. Spec lags the Admin choices: second Captain on foot à 7 (#227), Opponent archive instead of merge (#231), Tournament form links and no Field input (#233). Level, 4 or 5 Sunday teams, Régularité and Open Event address have no spec rule yet.
-3. `app.css` still has the old hero (centred, full height). The pitch banner and photo band are not built.
+3. `app.css` still has the old hero (centred, full height). The pitch banner is built only on `/adherents` and `/adherent`.
 4. The sidebar has no "Mon espace" / "Administration" switch, no Licences or calendar links, no role label (#126).
 5. No dark `danger`.
 6. Foot à 7 calendar page does not exist.

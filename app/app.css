@@ -763,9 +763,9 @@ input[type="radio"] {
 
 .pitch-banner::after {
   top: 50%;
-  width: 96px;
-  height: 96px;
-  margin: -48px -47px 0 0;
+  width: calc(var(--space-7) * 2);
+  height: calc(var(--space-7) * 2);
+  transform: translate(50%, -50%);
   border-radius: 50%;
 }
 
