@@ -8,7 +8,10 @@ import { fields, fixtures, memberships, opponents, people, seasons, session, tea
 import {
   createFixture,
   deleteOpponent,
+  getOpponentPage,
+  getTeamFeed,
   listOpponents,
+  mergeOpponents,
   listTeamFixtures,
   renameOpponent,
   updateFixture,
@@ -16,7 +19,9 @@ import {
 } from "../app/fixtures.server";
 import { action as adminFixtureAction } from "../app/routes/admin-fixture";
 import { action as adminOpponentsAction } from "../app/routes/admin-opponents";
+import { loader as opponentLoader } from "../app/routes/opponent";
 import { loader as teamLoader } from "../app/routes/team";
+import { loader as teamFeedLoader } from "../app/routes/team-calendar";
 
 const ORIGIN = "https://example.test";
 const db = drizzle(env.DB);
@@ -188,5 +193,85 @@ describe("Access", () => {
     expect(data.fixtures).toMatchObject([{ opponent: "FC Rivaux", ourScore: 2 }]);
     const five = (await call(teamLoader, "/teams/t5", "adh@example.org", { id: "t5" })) as { fixtures: unknown[] };
     expect(five.fixtures).toEqual([]);
+  });
+});
+
+describe("Opponent page and merge", () => {
+  it("lists every Fixture against an Opponent, across Seasons, to Adherents", async () => {
+    await db.insert(seasons).values({ id: "2025-26", name: "2025-26", startDate: "2025-09-01", endDate: "2026-06-30" });
+    await db.insert(teams).values({ id: "old7", seasonId: "2025-26", name: "Condors", format: "seven" });
+    await createFixture(env.DB, "t7", base);
+    const [o] = await db.select().from(opponents);
+    await createFixture(env.DB, "old7", { ...base, date: "2025-10-05", opponentId: o.id, newOpponent: "" });
+    await createFixture(env.DB, "t7", { ...base, newOpponent: "Autres" });
+    const data = (await call(opponentLoader, `/opponents/${o.id}`, "adh@example.org", { id: o.id })) as {
+      opponent: { name: string };
+      fixtures: { date: string; season: string }[];
+    };
+    expect(data.opponent.name).toBe("FC Rivaux");
+    expect(data.fixtures.map((f) => [f.date, f.season])).toEqual([["2025-10-05", "2025-26"], ["2026-10-04", "2026-27"]]);
+    expect(await getOpponentPage(env.DB, "nope")).toBeNull();
+    expect(((await call(opponentLoader, "/opponents/x", null, { id: o.id })) as Response).status).toBe(302);
+  });
+
+  it("merges two Opponents: the Fixtures move to the one that is kept", async () => {
+    await createFixture(env.DB, "t7", base);
+    await createFixture(env.DB, "t7", { ...base, date: "2026-10-11", newOpponent: "Rivaux FC" });
+    const [keep, drop] = await db.select().from(opponents).orderBy(opponents.name);
+    expect(await mergeOpponents(env.DB, keep.id, keep.id)).toEqual({ error: "opponentMergeSame" });
+    expect(await mergeOpponents(env.DB, keep.id, "nope")).toEqual({ error: "opponentNotFound" });
+    expect(await mergeOpponents(env.DB, keep.id, drop.id)).toEqual({});
+    expect(await db.select().from(opponents)).toEqual([keep]);
+    expect((await db.select().from(fixtures)).map((f) => f.opponentId)).toEqual([keep.id, keep.id]);
+  });
+
+  it("lets only Admins merge", async () => {
+    await createFixture(env.DB, "t7", base);
+    await createFixture(env.DB, "t7", { ...base, newOpponent: "Autre" });
+    const [a, b] = await db.select().from(opponents);
+    const form = { intent: "merge", keepId: a.id, dropId: b.id };
+    expect(((await call(adminOpponentsAction, "/admin/opponents", "cap@example.org", {}, form)) as Response).status).toBe(403);
+    expect(await db.select().from(opponents)).toHaveLength(2);
+    await call(adminOpponentsAction, "/admin/opponents", "boss@example.org", {}, form);
+    expect(await db.select().from(opponents)).toHaveLength(1);
+  });
+});
+
+describe("Team iCal link", () => {
+  const link = async (email: string, id = "t7") =>
+    ((await call(teamLoader, `/teams/${id}`, email, { id })) as { calendarUrl: string | null }).calendarUrl;
+
+  it("is shown to the Team's Captain and to Admins only, and stays the same", async () => {
+    const url = await link("cap@example.org");
+    expect(url).toMatch(/^https:\/\/example\.test\/calendar\/team\/[0-9a-f-]{36,}$/);
+    expect(await link("boss@example.org")).toBe(url);
+    expect(await link("cap@example.org")).toBe(url);
+    expect(await link("adh@example.org")).toBeNull();
+    expect(await link("cap@example.org", "t5")).toBeNull();
+  });
+
+  it("serves the Team's Fixtures, a postponed or cancelled one as such, to anyone with the link", async () => {
+    const url = (await link("cap@example.org"))!;
+    const token = url.split("/").at(-1)!;
+    await createFixture(env.DB, "t7", base);
+    await createFixture(env.DB, "t7", { ...base, date: "2026-10-11", status: "cancelled" });
+    await createFixture(env.DB, "t7", { ...base, date: "2026-10-18", status: "postponed", note: "à jouer plus tard" });
+    await createFixture(env.DB, "t5", base).catch(() => null);
+    const res = (await call(teamFeedLoader, `/calendar/team/${token}`, null, { token })) as Response;
+    expect(res.headers.get("content-type")).toContain("text/calendar");
+    const ics = await res.text();
+    expect(ics.match(/BEGIN:VEVENT/g)).toHaveLength(3);
+    expect(ics).toContain("SUMMARY:Condors contre FC Rivaux");
+    expect(ics).toContain("STATUS:CANCELLED");
+    expect(ics).toContain("STATUS:TENTATIVE");
+    expect(ics).toContain("reporté");
+    expect(ics).toContain("annulé");
+    expect(ics).toContain("à jouer plus tard");
+    expect(ics).toContain("LOCATION:Stade Nord\\, 1 rue du Stade");
+  });
+
+  it("gives nothing for an unknown link", async () => {
+    expect(await getTeamFeed(env.DB, "nope")).toBeNull();
+    expect(((await call(teamFeedLoader, "/calendar/team/nope", null, { token: "nope" })) as Response).status).toBe(404);
   });
 });

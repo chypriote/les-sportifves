@@ -337,8 +337,10 @@ export const teams = sqliteTable(
     name: text("name").notNull(),
     format: text("format", { enum: FORMATS }).notNull(),
     captainId: text("captain_id").references(() => people.id),
+    // The random part of a 7-a-side Team's iCal link. Made on first use; never changed.
+    icalToken: text("ical_token"),
   },
-  (t) => [index("teams_season").on(t.seasonId)],
+  (t) => [index("teams_season").on(t.seasonId), uniqueIndex("teams_ical_token").on(t.icalToken)],
 );
 
 export const teamPlayers = sqliteTable(

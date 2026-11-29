@@ -6,6 +6,8 @@ export type CalendarEvent = {
   fieldName: string | null;
   address: string | null;
   url: string | null;
+  status?: "CONFIRMED" | "TENTATIVE" | "CANCELLED";
+  description?: string | null;
 };
 
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -62,7 +64,10 @@ export function buildCalendar(events: CalendarEvent[], now = new Date()): string
     }
     lines.push(`SUMMARY:${escapeText(e.name)}`);
     if (e.fieldName) lines.push(`LOCATION:${escapeText(e.address ? `${e.fieldName}, ${e.address}` : e.fieldName)}`);
-    if (e.url) lines.push(`URL:${e.url}`, `DESCRIPTION:${escapeText(e.url)}`);
+    if (e.status) lines.push(`STATUS:${e.status}`);
+    const description = e.description ?? e.url;
+    if (e.url) lines.push(`URL:${e.url}`);
+    if (description) lines.push(`DESCRIPTION:${escapeText(description)}`);
     lines.push("END:VEVENT");
   }
   lines.push("END:VCALENDAR");
