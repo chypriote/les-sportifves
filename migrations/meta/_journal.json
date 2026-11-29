@@ -141,6 +141,13 @@
       "when": 1795924008269,
       "tag": "0019_dry_dreaming_celestial",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "6",
+      "when": 1795924150498,
+      "tag": "0020_dry_starbolt",
+      "breakpoints": true
     }
   ]
 }

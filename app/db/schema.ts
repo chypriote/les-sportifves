@@ -293,6 +293,19 @@ export const changeRequests = sqliteTable(
   (t) => [index("change_requests_person").on(t.personId)],
 );
 
+// Only Admins see Sunday Teams. A Tournament Participation has one teamId at most, so a person is in one Sunday Team at most.
+export const sundayTeams = sqliteTable(
+  "sunday_teams",
+  {
+    id: text("id").primaryKey(),
+    tournamentId: text("tournament_id")
+      .notNull()
+      .references(() => sundayTournaments.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+  },
+  (t) => [index("sunday_teams_tournament").on(t.tournamentId)],
+);
+
 // A Tournament Guest is a person row with no Membership, so their history stays when they become an Adherent.
 export const tournamentParticipations = sqliteTable(
   "tournament_participations",
@@ -305,6 +318,7 @@ export const tournamentParticipations = sqliteTable(
       .notNull()
       .references(() => people.id),
     paymentId: text("payment_id").references(() => payments.id, { onDelete: "set null" }),
+    teamId: text("team_id").references(() => sundayTeams.id, { onDelete: "set null" }),
   },
   (t) => [uniqueIndex("tournament_participations_unique").on(t.tournamentId, t.personId)],
 );
