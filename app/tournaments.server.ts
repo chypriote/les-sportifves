@@ -4,6 +4,7 @@ import type { HelloAssoClient, HelloAssoPayment } from "./helloasso.server";
 import { fields, payments, people, seasons, sundayTeams, sundayTournaments, tournamentParticipations } from "./db/schema";
 import { peopleWithEmail } from "./payments.server";
 import { createPerson } from "./people.server";
+import { shortNames } from "./adherents";
 import { isTime } from "./calendar";
 import { firstSundays } from "./tournaments";
 
@@ -205,13 +206,14 @@ export async function getTournamentPage(d1: D1Database, id: string) {
 export async function listParticipantNames(d1: D1Database, seasonId: string) {
   const tournaments = await listTournaments(d1, seasonId);
   const rows = await drizzle(d1)
-    .select({ tournamentId: tournamentParticipations.tournamentId, firstName: people.firstName, surname: people.surname })
+    .select({ tournamentId: tournamentParticipations.tournamentId, personId: people.id, firstName: people.firstName, surname: people.surname })
     .from(tournamentParticipations)
     .innerJoin(people, eq(people.id, tournamentParticipations.personId))
     .orderBy(asc(people.surname), asc(people.firstName));
+  const names = shortNames([...new Map(rows.map((r) => [r.personId, { id: r.personId, firstName: r.firstName, surname: r.surname }])).values()]);
   return tournaments
     .filter((t) => t.status === "scheduled")
-    .map((t) => ({ ...t, participants: rows.filter((r) => r.tournamentId === t.id).map((r) => `${r.firstName} ${r.surname}`) }));
+    .map((t) => ({ ...t, participants: rows.filter((r) => r.tournamentId === t.id).map((r) => names.get(r.personId) ?? "") }));
 }
 
 export async function listFieldNames(d1: D1Database) {

@@ -19,7 +19,7 @@ import { loader as personLoader, action as personAction } from "../app/routes/ad
 import { loader as sessionLoader, action as sessionAction } from "../app/routes/session";
 import { loader as sessionsLoader } from "../app/routes/sessions";
 import { mondaysBetween } from "../app/sessions";
-import { ensureSessions, listRegistered, registerAdherent, setSessionLead, unregister } from "../app/sessions.server";
+import { ensureSessions, getSessionPage, listRegistered, listSessions, registerAdherent, setSessionLead, unregister } from "../app/sessions.server";
 
 const ORIGIN = "https://example.test";
 const db = drizzle(env.DB);
@@ -79,6 +79,20 @@ describe("Monday Sessions", () => {
     await registerAdherent(env.DB, s.id, "ada", TODAY);
     await ensureSessions(env.DB);
     expect(await db.select().from(mondayRegistrations)).toHaveLength(1);
+  });
+});
+
+describe("past Seasons' Sessions", () => {
+  it("are listed to Admins only, and open read only", async () => {
+    await db.insert(seasons).values({ id: "s0", name: "2025-26", startDate: "2025-09-01", endDate: "2025-09-30", isCurrent: false });
+    await db.insert(mondaySessions).values({ id: "old-session", seasonId: "s0", date: "2025-09-01" });
+    await ensureSessions(env.DB);
+    expect((await listSessions(env.DB)).map((s) => s.id)).not.toContain("old-session");
+    expect((await listSessions(env.DB, true)).map((s) => s.id)).toContain("old-session");
+    expect(await getSessionPage(env.DB, "old-session", TODAY, { canEdit: true, isAdmin: false })).toBeNull();
+    const page = await getSessionPage(env.DB, "old-session", TODAY, { canEdit: true, isAdmin: true });
+    expect(page).toMatchObject({ editable: false });
+    await expect(registerAdherent(env.DB, "old-session", "ada", TODAY)).rejects.toBeInstanceOf(Response);
   });
 });
 

@@ -161,6 +161,16 @@ describe("Payments seen", () => {
   });
 });
 
+describe("Payments of past Seasons", () => {
+  it("are listed to their owner with the current ones", async () => {
+    await db.insert(seasons).values({ id: "2025-26", name: "2025-26", startDate: "2025-09-01", endDate: "2026-06-30", isCurrent: false });
+    await db.insert(payments).values({ id: "old", helloassoId: "old", seasonId: "2025-26", personId: "ada", amountCents: 2000, paidAt: "2025-09-10", payerEmail: "ada@example.org", payerFirstName: "Ada", payerSurname: "Lovelace" });
+    await importPayments(env.DB, fakeClient(), "2026-27");
+    const mine = await paymentsOfPerson(env.DB, "ada");
+    expect(mine.map((p) => p.seasonName).sort()).toEqual(["2025-26", "2026-27"]);
+  });
+});
+
 describe("pro rata", () => {
   const season = { startDate: "2026-09-01", endDate: "2027-06-30" }; // 303 days
 

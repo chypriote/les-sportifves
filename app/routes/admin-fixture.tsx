@@ -36,7 +36,7 @@ export async function action({ request, params }: Route.ActionArgs) {
     kickoff: formText(form, "kickoff"),
     opponentId: formText(form, "opponentId"),
     newOpponent: formText(form, "newOpponent"),
-    isHome: formText(form, "venue") !== "away",
+    isHome: formText(form, "side") !== "away",
     fieldId: formText(form, "fieldId"),
     newFieldName: formText(form, "newFieldName"),
     newFieldAddress: formText(form, "newFieldAddress"),
@@ -91,8 +91,8 @@ export default function AdminFixture() {
         </p>
         <p>
           <label>
-            {t("fixtures.venue")}{" "}
-            <select name="venue" defaultValue={fixture && !fixture.isHome ? "away" : "home"}>
+            {t("fixtures.side")}{" "}
+            <select name="side" defaultValue={fixture && !fixture.isHome ? "away" : "home"}>
               <option value="home">{t("fixtures.home")}</option>
               <option value="away">{t("fixtures.away")}</option>
             </select>

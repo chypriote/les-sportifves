@@ -28,7 +28,7 @@ export function parisToUtc(date: string, time: string): Date {
   return new Date(guess - offset * 60_000);
 }
 
-const escapeText = (s: string) => s.replace(/\\/g, "\\\\").replace(/;/g, "\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
+const escapeText = (s: string) => s.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
 
 // Lines longer than 75 octets are folded, as RFC 5545 asks.
 function fold(line: string): string {

@@ -1,7 +1,8 @@
-import { asc, eq, ne } from "drizzle-orm";
+import { and, asc, eq, ne } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import { buildCalendar, isTime, type CalendarEvent } from "./calendar";
-import { fields, openEvents, sundayTournaments } from "./db/schema";
+import { fields, openEvents, seasons, sundayTournaments } from "./db/schema";
+import { ensureTournaments } from "./tournaments.server";
 
 export type OpenEventError = "openEvent" | "name" | "date" | "time" | "field" | "url";
 export type OpenEventInput = { name: string; date: string; startTime: string; fieldId: string; registrationUrl: string };
@@ -50,7 +51,10 @@ export async function saveOpenEvent(d1: D1Database, id: string | null, input: Op
 // Sunday Tournaments (not cancelled) and Open Events, with nothing about people or Teams.
 export async function calendarEvents(d1: D1Database, helloAssoOrganization?: string): Promise<CalendarEvent[]> {
   const db = drizzle(d1);
-  const tournaments = await db
+  const [season] = await db.select({ id: seasons.id }).from(seasons).where(eq(seasons.isCurrent, true));
+  if (season) await ensureTournaments(d1, season.id);
+  const tournaments = season
+    ? await db
     .select({
       id: sundayTournaments.id,
       date: sundayTournaments.date,
@@ -61,8 +65,9 @@ export async function calendarEvents(d1: D1Database, helloAssoOrganization?: str
     })
     .from(sundayTournaments)
     .leftJoin(fields, eq(fields.id, sundayTournaments.fieldId))
-    .where(ne(sundayTournaments.status, "cancelled"))
-    .orderBy(asc(sundayTournaments.date));
+    .where(and(eq(sundayTournaments.seasonId, season.id), ne(sundayTournaments.status, "cancelled")))
+    .orderBy(asc(sundayTournaments.date))
+    : [];
   const events = await listOpenEvents(d1);
   return [
     ...tournaments.map((t) => ({
