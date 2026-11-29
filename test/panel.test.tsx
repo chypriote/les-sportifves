@@ -2,7 +2,7 @@ import { renderToString } from "react-dom/server";
 import { createRoutesStub } from "react-router";
 import { describe, expect, it } from "vitest";
 import { Layout } from "../app/components/Layout";
-import { panelPath } from "../app/panel";
+import { panelPath, spaceFor } from "../app/panel";
 
 function render(view: string | null, isPublic: boolean, path = "/") {
   const Stub = createRoutesStub([
@@ -26,8 +26,25 @@ describe("panel navigation", () => {
     expect(html).not.toContain('href="/admin/people"');
   });
 
-  it("shows the Admin links in the sidebar to an Admin on any page", () => {
-    expect(render("admin", false, "/me")).toContain('href="/admin/people"');
+  it("tells the space from the path", () => {
+    expect(spaceFor("/admin/people")).toBe("admin");
+    expect(spaceFor("/en/admin/teams")).toBe("admin");
+    expect(spaceFor("/me")).toBe("me");
+    expect(spaceFor("/en/adherents")).toBe("me");
+  });
+
+  it("shows an Admin one space at a time, with a switch", () => {
+    const mine = render("admin", false, "/me");
+    expect(mine).toContain('class="space-switch"');
+    expect(mine).toContain('href="/payments"');
+    expect(mine).not.toContain('href="/admin/payments"');
+    const admin = render("admin", false, "/admin/people");
+    expect(admin).toContain('href="/admin/payments"');
+    expect(admin).not.toContain('href="/payments"');
+  });
+
+  it("shows no switch to an Adherent", () => {
+    expect(render("adherent", false, "/me")).not.toContain("space-switch");
   });
 
   it("shows no sidebar to a Visitor or a signed-out person", () => {

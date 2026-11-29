@@ -13,6 +13,8 @@ export const fr = {
   "signOut": "Se déconnecter",
   "panel.go": "Aller à mon espace",
   "panel.menu": "Menu",
+  "panel.space.me": "Mon espace",
+  "panel.space.admin": "Administration",
   "panel.group.me": "Moi",
   "panel.group.club": "Le club",
   "panel.group.also": "Aussi",
