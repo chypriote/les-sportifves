@@ -1,3 +1,4 @@
+import { formatDate } from "./dates";
 import { fr } from "./i18n/fr";
 
 export type Waiting = { carriedOver: boolean; sundays: number; registeredAt: string; id: string };
@@ -19,6 +20,6 @@ export function followsWomenRule(gender: string | null): boolean {
 }
 
 export function invitationMail(date: string, link: string): { subject: string; text: string } {
-  const fill = (s: string) => s.replace("{date}", date).replace("{link}", link);
+  const fill = (s: string) => s.replace("{date}", formatDate("fr", date)).replace("{link}", link);
   return { subject: fill(fr["mail.invitation.subject"]), text: fill(fr["mail.invitation.body"]) };
 }

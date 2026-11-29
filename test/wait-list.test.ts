@@ -17,7 +17,7 @@ import type { HelloAssoClient, HelloAssoRegistration } from "../app/helloasso.se
 import type { Mail, Mailer } from "../app/mail.server";
 import { loader as tournamentLoader } from "../app/routes/admin-tournament";
 import { getWaitList, importWaitList, inviteFromWaitList, removeFromWaitList } from "../app/wait-list.server";
-import { orderWaitList } from "../app/wait-list";
+import { invitationMail, orderWaitList } from "../app/wait-list";
 
 const db = drizzle(env.DB);
 
@@ -155,7 +155,7 @@ describe("invitations", () => {
     expect(sent[0].to).toBe("a@example.org");
     expect(sent[0].text).toContain(link);
     expect(sent[0].text).toContain("Bonjour");
-    expect(sent[0].subject).toContain("2026-10-04");
+    expect(sent[0].subject).toContain("4 oct. 2026");
     expect(await proposed("t2")).toEqual(["b"]);
   });
 
@@ -188,5 +188,13 @@ describe("who sees it", () => {
     } catch (e) {
       expect((e as Response).headers.get("location")).toBe("/sign-in");
     }
+  });
+});
+
+describe("invitationMail", () => {
+  it("writes the Tournament date in French", () => {
+    const mail = invitationMail("2026-11-29", "https://example.org/pay");
+    expect(mail.subject).toContain("29 nov. 2026");
+    expect(mail.text).not.toContain("2026-11-29");
   });
 });

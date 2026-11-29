@@ -37,7 +37,7 @@ export default function Championnat() {
                 .filter((g) => g.date === date)
                 .map((g) => (
                   <li key={g.id}>
-                    {g.startTime} {fieldNames[g.fieldId]}: {teamNames[g.teamA]} - {teamNames[g.teamB]}
+                    {fmt.time(g.startTime)} {fieldNames[g.fieldId]}: {teamNames[g.teamA]} - {teamNames[g.teamB]}
                   </li>
                 ))}
             </ul>
