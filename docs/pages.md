@@ -367,7 +367,7 @@ Admins also see every Adherent page. `/sessions` shows them the default Invitati
   - "Chaussures", "Guide en photos" and "Photos" are accordions, folded by default; one opens at a time. Each header shows its state: the shoe advice name, "3 photos", "4 photos".
   - Chaussures: a list to pick one shared shoe advice, with a preview card (picture, name, text) and a note that editing the record changes it on every Field. Records are managed in Administration (`/admin/shoe-advice*`, not designed yet).
   - Guide en photos: one line per photo with a grip to drag the order, a thumbnail, a French caption, an optional English caption and a trash icon; a dashed "Ajouter une photo au guide" below. Photos: a grid of thumbnails with a trash icon, and a "+" tile.
-  - "Terrain extérieur" reduces the form to name, address, the "Chaussures" card and the "Photos" card (Nico, 2026-11-29; the spec does not give photos to an away Field yet: issue #313), and hides the other cards; such a Field is not listed on `/fields`. Its shoe advice shows on the Fixture (spec part 12, #249).
+  - "Terrain extérieur" reduces the form to name, address and the "Chaussures" card, and hides the other cards (no photos, Nico 2026-11-29); such a Field is not listed on `/fields`. Its shoe advice shows on the Fixture (spec part 12, #249).
   - A missing name shows a red bar and a field error; typed values stay. Buttons "Enregistrer" and "Annuler" on one line. French is required, English optional (spec part 14).
 
 - `/admin/shoe-advice`, `/admin/shoe-advice/new`, `/admin/shoe-advice/:id` Admin Shoe advice (#248). **Chosen by Nico: option B, list and form side by side.** Mockup: https://claude.ai/artifact/DiLCVZA3MnvkkmPad524uH
