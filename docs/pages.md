@@ -15,6 +15,12 @@ Every page the app has today, for the design pass. Source: `app/routes.ts`. Mock
 | `/contact` | Contact form to the Bureau. |
 | `/sign-in` | Sign in. |
 
+- `/contact` **Chosen by Nico (#129): option C, photo band.** Mockup: https://claude.ai/artifact/Gu3T7nu8zYHcZmED7WTe4Y
+  - Header photo band with the title "Contact"; the form card overlaps its bottom edge. Navbar, strip and footer from #125.
+  - Card, top right: round Instagram and Facebook icons that open the association's accounts, with "Ou sur" before them on desktop (icons only on phone).
+  - Form: Nom, Adresse e-mail, Message (counter, 5000 max), Turnstile, button "Envoyer", note that the message goes to the Bureau by email and is not kept.
+  - The page shows the form itself. States: sent ("Message envoyé", button back to the homepage), invalid and anti-spam failed (red-bar banner above the form, typed values kept), unavailable (banner and back button, no form).
+
 ## Adherent
 
 | Route | Purpose |
