@@ -26,3 +26,5 @@ Photos go to R2 (binding `FILES`); `npm run dev` and the tests use a local copy,
 French is at `/`, English at `/en`. App texts are in `app/i18n/fr.ts` and `app/i18n/en.ts`; a missing English text shows the French one.
 
 Sign-in is by magic link. No email service is set up yet: in local development the email is printed in the `npm run dev` terminal.
+
+Sections: an Admin edits the pages at `/admin/sections/public` and `/admin/sections/adherent`. Images go to the R2 binding `FILES` (simulated locally by `npm run dev`; create the bucket `les-sportifves-files` in Cloudflare before deploying).

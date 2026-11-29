@@ -143,3 +143,16 @@ export const verification = sqliteTable(
   },
   (t) => [index("verification_identifier").on(t.identifier)],
 );
+
+// content is JSON; its shape depends on kind (see app/sections.ts).
+export const sections = sqliteTable(
+  "sections",
+  {
+    id: text("id").primaryKey(),
+    page: text("page", { enum: ["public", "adherent"] }).notNull(),
+    position: integer("position").notNull(),
+    kind: text("kind", { enum: ["hero", "text", "text_image", "buttons"] }).notNull(),
+    content: text("content").notNull(),
+  },
+  (t) => [uniqueIndex("sections_page_position").on(t.page, t.position)],
+);

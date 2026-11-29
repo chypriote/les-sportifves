@@ -3,6 +3,10 @@ import { index, route, type RouteConfig } from "@react-router/dev/routes";
 export default [
   index("routes/home.tsx"),
   route("en", "routes/home.tsx", { id: "home-en" }),
+  route("adherent", "routes/adherent.tsx"),
+  route("en/adherent", "routes/adherent.tsx", { id: "adherent-en" }),
+  route("admin/sections/:page", "routes/admin-sections.tsx"),
+  route("section-images/*", "routes/files.tsx"),
   route("sign-in", "routes/sign-in.tsx"),
   route("en/sign-in", "routes/sign-in.tsx", { id: "sign-in-en" }),
   ...["", "en/"].flatMap((p) => {

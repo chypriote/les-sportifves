@@ -10,7 +10,7 @@ function render(path: string) {
     { path: "/", Component: Home },
     { path: "/en", Component: Home },
   ]);
-  return renderToString(<Stub initialEntries={[path]} hydrationData={{ loaderData: { "0": { view: null }, "1": { view: null } } }} />);
+  return renderToString(<Stub initialEntries={[path]} hydrationData={{ loaderData: { "0": { view: null, sections: [] }, "1": { view: null, sections: [] } } }} />);
 }
 
 describe("placeholder Public Page", () => {
