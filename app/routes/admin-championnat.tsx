@@ -128,7 +128,7 @@ export default function AdminChampionnat() {
       <ul>
         {plan.slots.map((s) => (
           <li key={s.id}>
-            {s.startTime} {fieldName(s.fieldId)}{" "}
+            {fmt.time(s.startTime)} {fieldName(s.fieldId)}{" "}
             <Form method="post" className="inline">
               {hidden}
               <input type="hidden" name="intent" value="removeSlot" />
@@ -156,8 +156,8 @@ export default function AdminChampionnat() {
           const slot = plan.slots.find((s) => s.id === c.slotId);
           return (
             <li key={c.id}>
-              {fmt.date(c.date)} - {t(`admin.championnat.kind.${c.kind}`)}: {slot ? `${slot.startTime} ${fieldName(slot.fieldId)}` : ""}
-              {c.kind === "add" ? `${c.startTime} ${fieldName(c.fieldId)}` : ""}
+              {fmt.date(c.date)} - {t(`admin.championnat.kind.${c.kind}`)}: {slot ? `${fmt.time(slot.startTime)} ${fieldName(slot.fieldId)}` : ""}
+              {c.kind === "add" ? `${fmt.time(c.startTime ?? "")} ${fieldName(c.fieldId)}` : ""}
               {c.kind === "change" ? ` -> ${fieldName(c.fieldId)}` : ""}{" "}
               <Form method="post" className="inline">
                 {hidden}
@@ -190,7 +190,7 @@ export default function AdminChampionnat() {
           <select name="slotId">
             {plan.slots.map((s) => (
               <option key={s.id} value={s.id}>
-                {s.startTime} {fieldName(s.fieldId)}
+                {fmt.time(s.startTime)} {fieldName(s.fieldId)}
               </option>
             ))}
           </select>
@@ -275,7 +275,7 @@ export default function AdminChampionnat() {
                   .filter((g) => g.date === date)
                   .map((g) => (
                     <li key={g.id}>
-                      {g.startTime} {fieldName(g.fieldId)}: {teamName(g.teamA)} - {teamName(g.teamB)}
+                      {fmt.time(g.startTime)} {fieldName(g.fieldId)}: {teamName(g.teamA)} - {teamName(g.teamB)}
                       {published && (
                         <>
                           {" "}

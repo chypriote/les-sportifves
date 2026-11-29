@@ -61,7 +61,7 @@ export default function Team() {
           <ul>
             {team.championnat.fixtures.map((g) => (
               <li key={g.id}>
-                {fmt.date(g.date)} {g.startTime} {g.fieldName}: {g.opponent}
+                {fmt.date(g.date)} {fmt.time(g.startTime)} {g.fieldName}: {g.opponent}
               </li>
             ))}
           </ul>

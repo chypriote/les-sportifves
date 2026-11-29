@@ -23,7 +23,7 @@ export default function OpenEvents() {
       <ul>
         {events.map((e) => (
           <li key={e.id}>
-            {fmt.date(e.date)} {e.startTime} - {e.name} - {e.fieldName}
+            {fmt.date(e.date)} {fmt.time(e.startTime)} - {e.name} - {e.fieldName}
             {e.registrationUrl && (
               <>
                 {" "}

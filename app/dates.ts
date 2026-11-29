@@ -15,7 +15,15 @@ export function formatDateTime(lang: Lang, value: string): string {
   return new Intl.DateTimeFormat(LOCALES[lang], { dateStyle: "medium", timeStyle: "short", timeZone: "Europe/Paris" }).format(date);
 }
 
-export function useDates(): { date: (value: string) => string; dateTime: (value: string) => string } {
+// Stored times of day are plain HH:MM (no time zone, no conversion).
+export function formatTime(lang: Lang, value: string): string {
+  const match = /^(\d{1,2}):(\d{2})$/.exec(value);
+  if (!match) return value;
+  const hour = match[1]!.padStart(2, "0");
+  return lang === "fr" ? `${hour}h${match[2]}` : `${hour}:${match[2]}`;
+}
+
+export function useDates(): { date: (value: string) => string; dateTime: (value: string) => string; time: (value: string) => string } {
   const lang = useLang();
-  return { date: (v) => formatDate(lang, v), dateTime: (v) => formatDateTime(lang, v) };
+  return { date: (v) => formatDate(lang, v), dateTime: (v) => formatDateTime(lang, v), time: (v) => formatTime(lang, v) };
 }

@@ -33,7 +33,7 @@ export function FixtureList({ fixtures, editPrefix }: { fixtures: FixtureRow[]; 
           {fixtures.map((f) => (
             <li key={f.id}>
               {f.season && `${f.season} `}
-              {fmt.date(f.date)} {f.kickoff} - {f.team && `${f.team} - `}
+              {fmt.date(f.date)} {fmt.time(f.kickoff)} - {f.team && `${f.team} - `}
               {f.isHome ? t("fixtures.home") : t("fixtures.away")} {t("fixtures.vs")}{" "}
               <Link to={`${prefix}/opponents/${f.opponentId}`}>{f.opponent}</Link> ({f.field})
               {f.ourScore !== null && ` - ${f.ourScore}-${f.theirScore}`}

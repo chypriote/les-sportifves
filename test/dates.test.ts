@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatDate, formatDateTime } from "../app/dates";
+import { formatDate, formatDateTime, formatTime } from "../app/dates";
 
 describe("formatDate", () => {
   it("writes a date in French", () => {
@@ -25,5 +25,17 @@ describe("formatDateTime", () => {
 
   it("formats a plain date as a date", () => {
     expect(formatDateTime("en", "2026-11-29")).toBe("29 Nov 2026");
+  });
+});
+
+describe("formatTime", () => {
+  it("writes a time of day in French and English", () => {
+    expect(formatTime("fr", "20:00")).toBe("20h00");
+    expect(formatTime("en", "20:00")).toBe("20:00");
+    expect(formatTime("fr", "9:30")).toBe("09h30");
+  });
+
+  it("leaves a value that is not a time as it is", () => {
+    expect(formatTime("fr", "soon")).toBe("soon");
   });
 });
