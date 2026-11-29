@@ -330,7 +330,7 @@ The Vault is the list of Shared Logins that Admins keep for services where the a
 
 - A Shared Login holds: service name, link, username, password and one free-text note.
 - Only Admins see and edit the Vault. Captains, Session Leads and Adherents do not see it.
-- The Vault is for a service with one shared login, such as the shared Gmail address or the domain registrar when it is not Cloudflare. A service where each Admin has a personal login (Cloudflare, HelloAsso, FSGT) stays out. Admins add a Shared Login for any later service with one shared login.
+- The Vault is for a service with one shared login. The first ones are the shared Gmail address, Mailchimp, Strikingly, Meetup and the domain registrar when it is not Cloudflare. A service where each Admin has a personal login (Cloudflare, HelloAsso, FSGT) stays out. Any Admin adds a Shared Login for any other service; the list of services is not fixed.
 - The app encrypts each password with a key kept as a Worker secret. The app never shows the key.
 - "Show" and "Copy" need no extra sign-in. An open Admin session shows every password. The association accepts this risk.
 - Each Shared Login shows its last change and its last reveals (who and when). A reveal is a Show or a Copy.
