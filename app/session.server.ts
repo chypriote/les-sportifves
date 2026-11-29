@@ -2,13 +2,13 @@ import { redirect } from "react-router";
 import { env } from "cloudflare:workers";
 import { createAuth } from "./auth.server";
 import { langFromPath, prefixFor } from "./i18n";
-import { consoleMailer } from "./mail.server";
+import { mailerFor } from "./mail.server";
 import { isSevenCaptain } from "./teams.server";
 import { isSessionLead } from "./sessions.server";
 import { viewerByEmail, type View } from "./views.server";
 
 export function authFor(request: Request) {
-  return createAuth(env, new URL(request.url).origin, consoleMailer);
+  return createAuth(env, new URL(request.url).origin, mailerFor(env));
 }
 
 export function signInRedirect(request: Request) {

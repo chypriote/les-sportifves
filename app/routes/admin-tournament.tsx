@@ -5,7 +5,7 @@ import { Layout } from "../components/Layout";
 import { helloAssoClientFromEnv } from "../helloasso.server";
 import { useDates } from "../dates";
 import { useT } from "../i18n";
-import { consoleMailer } from "../mail.server";
+import { mailerFor } from "../mail.server";
 import { euros } from "../payments";
 import { formText } from "../form";
 import { requireAdmin } from "../session.server";
@@ -42,7 +42,7 @@ export async function action({ request, params }: Route.ActionArgs) {
   if (intent === "invite") {
     const link = formUrl((await getTournamentPage(env.DB, params.id))?.tournament.paymentFormSlug ?? null);
     if (!link) return { error: "formSlug" as const };
-    return inviteFromWaitList(env.DB, consoleMailer, params.id, form.getAll("entryId").map(String), link);
+    return inviteFromWaitList(env.DB, mailerFor(env), params.id, form.getAll("entryId").map(String), link);
   }
   if (intent === "removeWaiting") return removeFromWaitList(env.DB, formText(form, "entryId"));
   if (intent === "createTeam") return createTeam(env.DB, params.id, formText(form, "name"));
