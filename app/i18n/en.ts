@@ -21,6 +21,8 @@ export const en: Partial<Record<MessageKey, string>> = {
   "signIn.badLink": "This link has expired or was already used. Ask for a new one.",
   "signIn.link": "Sign in",
   "signOut": "Sign out",
+  "panel.go": "Go to my panel",
+  "panel.menu": "Menu",
   "changeRequests.title": "Change Requests",
   "changeRequests.send": "Send a Change Request",
   "changeRequests.body": "What should change?",

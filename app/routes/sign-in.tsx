@@ -1,19 +1,24 @@
 import { Form, useActionData, useSearchParams } from "react-router";
 import { Heading } from "../components/Heading";
 import { Layout } from "../components/Layout";
-import { localePath, useLang, useT, langFromPath } from "../i18n";
-import { authFor } from "../session.server";
+import { env } from "cloudflare:workers";
+import { langFromPath, useLang, useT } from "../i18n";
+import { panelPath } from "../panel";
+import { authFor, today } from "../session.server";
+import { viewFor } from "../views.server";
 import type { Route } from "./+types/sign-in";
 
 export async function action({ request }: Route.ActionArgs) {
   const email = String((await request.formData()).get("email") ?? "").trim();
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return { status: "invalid" as const };
   const { pathname } = new URL(request.url);
+  const lang = langFromPath(pathname);
+  const view = await viewFor(env.DB, email, today());
   await authFor(request).api.signInMagicLink({
     headers: request.headers,
     body: {
       email,
-      callbackURL: localePath(langFromPath(pathname)),
+      callbackURL: panelPath(view, lang),
       errorCallbackURL: pathname,
     },
   });

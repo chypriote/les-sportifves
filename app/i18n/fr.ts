@@ -11,6 +11,8 @@ export const fr = {
   "signIn.badLink": "Ce lien est expiré ou a déjà été utilisé. Demandez-en un nouveau.",
   "signIn.link": "Se connecter",
   "signOut": "Se déconnecter",
+  "panel.go": "Aller à mon espace",
+  "panel.menu": "Menu",
   "view.visitor": "Vue Visiteur",
   "view.adherent": "Vue Adhérent",
   "view.admin": "Vue Admin",

@@ -1,9 +1,11 @@
 import { env } from "cloudflare:workers";
 import type { LinksFunction } from "react-router";
 import { Links, Meta, Outlet, Scripts, ScrollRestoration } from "react-router";
+import type { Route } from "./+types/root";
 import appCss from "./app.css?url";
 import { useLang } from "./i18n";
 import { listLinkedSections } from "./sections.server";
+import { currentView } from "./session.server";
 
 export const links: LinksFunction = () => [
   { rel: "preconnect", href: "https://fonts.googleapis.com" },
@@ -15,9 +17,9 @@ export const links: LinksFunction = () => [
   { rel: "stylesheet", href: appCss },
 ];
 
-export async function loader() {
+export async function loader({ request }: Route.LoaderArgs) {
   const sections = await listLinkedSections(env.DB, "header", env.HELLOASSO_ORGANIZATION);
-  return { headerLinks: sections.flatMap((s) => s.content.buttons) };
+  return { headerLinks: sections.flatMap((s) => s.content.buttons), view: await currentView(request) };
 }
 
 export function Layout({ children }: { children: React.ReactNode }) {
