@@ -56,11 +56,13 @@ describe("Règlement", () => {
     await db.insert(memberships).values({ id: "m1", personId: "ada", seasonId: "2026-27" });
   });
 
-  it("opens for an Adherent and an Admin, sends a signed-out person to sign-in and refuses a Visitor", async () => {
+  it("opens for an Adherent and an Admin and sends a signed-out person and a Visitor to sign-in", async () => {
     const out = (await call(pageLoader, "/reglement", "")) as Response;
     expect(out.status).toBe(302);
     expect(out.headers.get("location")).toBe("/sign-in");
-    expect(((await call(pageLoader, "/reglement", await cookieFor("old@example.org"))) as Response).status).toBe(403);
+    const visitor = (await call(pageLoader, "/reglement", await cookieFor("old@example.org"))) as Response;
+    expect(visitor.status).toBe(302);
+    expect(visitor.headers.get("location")).toBe("/sign-in");
     for (const email of ["ada@example.org", "boss@example.org"]) {
       expect(await call(pageLoader, "/reglement", await cookieFor(email))).toMatchObject({ tab: "association" });
     }
