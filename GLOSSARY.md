@@ -164,7 +164,7 @@ The list of Shared Logins that Admins keep in the app. Only Admins see it.
 _Avoid_: Password manager, safe
 
 **Shared Login**:
-One item of the Vault: the service name, a link, a username, a password and one free note, for a service with one login that several Admins use. Shows its last change and its last reveals.
+One item of the Vault: the service name, a link, a username, a password and one free note, for a service with one login that several Admins use. Shows its last change, the last reveal of each Admin and the reveals of the month. A deleted one waits 30 days in the Vault before it goes for good.
 _Avoid_: Account (alone), credential, shared credentials, password
 
 ## Website

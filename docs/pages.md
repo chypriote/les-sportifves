@@ -92,6 +92,7 @@ Every page the app has today, for the design pass. Source: `app/routes.ts`. Mock
 | `/admin/sections/:page` | Edit the Sections of the Public Page (`home`) or the Adherent Page (`adherent`). |
 | `/fields/new`, `/fields/:id/edit` | Create and edit a Field. |
 | `/admin/shoe-advice`, `/admin/shoe-advice/new`, `/admin/shoe-advice/:id` | List, create and edit shoe advice records (#248). |
+| `/admin/vault` | Vault: list of Shared Logins; add, edit, Show, Copy, restore a version and delete on the same page; "Deleted" section (#104). Built after version 1. |
 
 Admins also see every Adherent page. `/sessions` shows them the default Invitation count.
 
