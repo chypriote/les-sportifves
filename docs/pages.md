@@ -259,3 +259,10 @@ Admins also see every Adherent page. `/sessions` shows them the default Invitati
   - Header: pitch banner with the title "Adversaires". No "Nouveau" button: an Opponent is created while entering a Fixture (#150).
   - Left: a card with one tool line (search by name, archive icon that shows the archived Opponents) and the list: home and away jerseys, name, match count (calendar icon). An archived Opponent carries the archive icon left of its name, with the tooltip "Archivé". Sorted by name.
   - Right: the card of the selected Opponent: name field, jerseys, match count, then three buttons on one line: "Enregistrer", "Archiver" (or "Désarchiver"), "Supprimer". "Supprimer" is greyed when the Opponent has Fixtures, with a line saying so; otherwise it asks for a confirmation. On phone the card opens as a full page with "‹ Adversaires", and "Archiver" and "Supprimer" are icons with a tooltip, still on one line.
+
+- `/admin/tournaments` Admin Sunday Tournaments (#153). **Chosen by Nico: option A, table with the edit form under the row.** Mockup: https://claude.ai/artifact/3k2YJ1umjdwc8dhsUKUJAc
+  - Header: pitch banner with the title "Tournois du dimanche", then a Season select. No "Nouveau" button: the app creates the Tournaments of the Season.
+  - Table, newest first: Date, Heure, Formulaires (one link icon per HelloAsso form, green when set, yellow when missing), Participations (participants and Wait List counts). The next Tournament is highlighted with a green bar and a "Prochain" pill. Phone: cards, the next card in light green.
+  - Top right of the list, a checkbox "Masquer les suivants", off by default. Checked, it hides every later Tournament except the next one.
+  - Edit: the form opens under the row. Fields: Date, Heure, "Lien du formulaire 1 · inscription", "Lien du formulaire 2 · paiement des hommes". The Admin pastes the full HelloAsso link, not a slug. No Field input: the Field is always the same. Buttons on one line: "Enregistrer", "Annuler", and a red "Annuler le tournoi".
+  - Nico, 2026-11-29: the spec still shows a Field input and slugs: issue #233.
