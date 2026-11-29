@@ -140,3 +140,10 @@ Admins also see every Adherent page. `/sessions` shows them the default Invitati
   - On phone, each Fixture has its time and Field on one centred line, and the two Teams below it, balanced around "vs".
   - The page shows Fixtures, not results: the app keeps no score here (spec part 7). The iCal link and "Copier le lien" are on one line.
   - Header: green pitch banner, as on the Teams list.
+
+- `/opponents/:id` One FSGT opponent Team (#137). **Chosen by Nico: option A, record and seasons.** Mockup: https://claude.ai/artifact/NApUvj9zjKf66dxWEBbKFw
+  - Header: pitch banner with the opponent's home and away jerseys, its name and a short line. A link "‹ Équipes" above. On phone the name is the first line; the jerseys and the details are on the line below.
+  - Record row: four numbers (played, wins, draws, losses) against our Teams, all Seasons.
+  - One block per Season, newest first. The block title carries the opponent's group that Season ("Les Aigles : Gr. B"). A table on desktop (date, our Team with its group, home or away icon, Field, score or state); a list on phone, where the Team is on one line and the Field on the next.
+  - Our Team shows its group (Gr. A or B) next to its name. Home and away are icons (house, arrow). The Field is a link: muted colour, underline on hover. A score shows as a green pill; "À venir" and "Reporté" show as yellow pills.
+  - Opponents have two jerseys (home and away) and a group per Season, like our 7-a-side Teams. The app has no fields for this yet.
