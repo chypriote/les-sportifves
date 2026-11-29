@@ -113,6 +113,13 @@
       "when": 1795923248991,
       "tag": "0015_strikingly_content",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "6",
+      "when": 1795923433597,
+      "tag": "0016_fearless_nomad",
+      "breakpoints": true
     }
   ]
 }
