@@ -4,9 +4,10 @@ import { Heading } from "../components/Heading";
 import { Layout } from "../components/Layout";
 import { useT } from "../i18n";
 import { helloAssoClientFromEnv } from "../helloasso.server";
-import { importPayments, listSeasonsWithForms, setFormSlug } from "../payments.server";
+import { firstLoad, importPayments, listSeasonsWithForms, setFormSlug } from "../payments.server";
 import { formText } from "../people.server";
 import { requireAdmin } from "../session.server";
+import type { FirstLoadResult } from "../payments.server";
 import type { Route } from "./+types/admin-seasons";
 
 export async function loader({ request }: Route.LoaderArgs) {
@@ -20,6 +21,11 @@ export async function action({ request }: Route.ActionArgs) {
   const intent = formText(form, "intent");
   const seasonId = formText(form, "seasonId");
   if (intent === "setForm") return setFormSlug(env.DB, seasonId, formText(form, "formSlug"));
+  if (intent === "firstLoad") {
+    const file = form.get("file");
+    if (!(file instanceof File) || file.size === 0) return { error: "noFile" as const };
+    return firstLoad(env.DB, seasonId, await file.text());
+  }
   if (intent === "import") {
     const client = helloAssoClientFromEnv(env);
     if (!client) return { error: "helloassoNotConfigured" as const };
@@ -36,6 +42,7 @@ export default function AdminSeasons() {
   const t = useT();
   const { seasons } = useLoaderData<typeof loader>();
   const result = useActionData<typeof action>();
+  const failed = result && "failed" in result ? (result.failed as FirstLoadResult["failed"]) : [];
   return (
     <Layout>
       <Heading>{t("admin.seasons.title")}</Heading>
@@ -45,6 +52,36 @@ export default function AdminSeasons() {
           {t("import.done")}: {result.created} / {result.pending} / {result.skipped}
         </p>
       )}
+      {failed.length > 0 && (
+        <div role="alert">
+          <p>{t("firstLoad.failed")}</p>
+          <ul>
+            {failed.map((f) => (
+              <li key={f.line}>
+                {t("firstLoad.line")} {f.line}: {f.reason}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      <h2>{t("firstLoad.title")}</h2>
+      <Form method="post" encType="multipart/form-data">
+        <input type="hidden" name="intent" value="firstLoad" />
+        <label>
+          {t("membership.season")}{" "}
+          <select name="seasonId">
+            {seasons.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.name}
+              </option>
+            ))}
+          </select>
+        </label>{" "}
+        <label>
+          {t("firstLoad.file")} <input type="file" name="file" accept=".csv,text/csv" required />
+        </label>{" "}
+        <button type="submit">{t("firstLoad.run")}</button>
+      </Form>
       <ul>
         {seasons.map((s) => (
           <li key={s.id}>

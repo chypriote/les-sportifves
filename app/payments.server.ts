@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, isNull, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
-import type { HelloAssoClient } from "./helloasso.server";
+import { paymentsFromExport, type HelloAssoClient, type HelloAssoPayment } from "./helloasso.server";
 import { memberships, payments, people, seasons, sundayTournaments } from "./db/schema";
 import { addMembership, createPerson } from "./people.server";
 import { parseEuros, proRataCents } from "./payments";
@@ -45,27 +45,63 @@ export async function importPayments(
   if (!season.helloassoFormSlug) return { error: "formSlug" };
   const result: ImportResult = { created: 0, pending: 0, skipped: 0 };
   for (const p of await client.listMembershipPayments(season.helloassoFormSlug)) {
-    const [known] = await db.select({ id: payments.id }).from(payments).where(eq(payments.helloassoId, p.id));
-    if (known) {
-      result.skipped++;
+    count(result, await recordPayment(d1, seasonId, p));
+  }
+  return result;
+}
+
+type Outcome = "skipped" | "created" | "pending";
+
+// A new row waiting for an Admin counts as created and as pending.
+function count(result: ImportResult, outcome: Outcome) {
+  if (outcome === "skipped") result.skipped++;
+  else result.created++;
+  if (outcome === "pending") result.pending++;
+}
+
+// One matching for the HelloAsso import and the first load.
+async function recordPayment(d1: D1Database, seasonId: string, p: HelloAssoPayment): Promise<Outcome> {
+  const db = drizzle(d1);
+  const [known] = await db.select({ id: payments.id }).from(payments).where(eq(payments.helloassoId, p.id));
+  if (known) return "skipped";
+  const personId = await matchPerson(d1, p.payer.email);
+  await db.insert(payments).values({
+    id: crypto.randomUUID(),
+    helloassoId: p.id,
+    seasonId,
+    personId,
+    amountCents: p.amountCents,
+    paidAt: p.date,
+    payerEmail: p.payer.email,
+    payerFirstName: p.payer.firstName,
+    payerSurname: p.payer.lastName,
+    teamPreference: p.teamPreference,
+  });
+  if (!personId) return "pending";
+  await addMembership(d1, { personId, seasonId, teamPreference: p.teamPreference });
+  return "created";
+}
+
+export type FirstLoadResult = ImportResult & { failed: { line: number; reason: string }[] };
+
+export async function firstLoad(
+  d1: D1Database,
+  seasonId: string,
+  csv: string,
+): Promise<FirstLoadResult | { error: PaymentError }> {
+  const [season] = await drizzle(d1).select({ id: seasons.id }).from(seasons).where(eq(seasons.id, seasonId));
+  if (!season) return { error: "season" };
+  const result: FirstLoadResult = { created: 0, pending: 0, skipped: 0, failed: [] };
+  for (const row of paymentsFromExport(csv)) {
+    if ("reason" in row) {
+      result.failed.push(row);
       continue;
     }
-    const personId = await matchPerson(d1, p.payer.email);
-    await db.insert(payments).values({
-      id: crypto.randomUUID(),
-      helloassoId: p.id,
-      seasonId,
-      personId,
-      amountCents: p.amountCents,
-      paidAt: p.date,
-      payerEmail: p.payer.email,
-      payerFirstName: p.payer.firstName,
-      payerSurname: p.payer.lastName,
-      teamPreference: p.teamPreference,
-    });
-    result.created++;
-    if (personId) await addMembership(d1, { personId, seasonId, teamPreference: p.teamPreference });
-    else result.pending++;
+    try {
+      count(result, await recordPayment(d1, seasonId, row.payment));
+    } catch {
+      result.failed.push({ line: row.line, reason: "save" });
+    }
   }
   return result;
 }

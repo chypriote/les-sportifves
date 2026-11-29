@@ -210,4 +210,10 @@ export const en: Partial<Record<MessageKey, string>> = {
   "error.teamNotFound": "This team does not exist.",
   "error.captainNoMembership": "The Captain needs a Membership for this Season.",
   "error.playerNoMembership": "Every player needs a Membership for this Season.",
+  "firstLoad.title": "First load from a HelloAsso export",
+  "firstLoad.file": "Export file (CSV)",
+  "firstLoad.run": "Load the file",
+  "firstLoad.failed": "Rows not loaded (the others were)",
+  "firstLoad.line": "Line",
+  "error.noFile": "Choose a file.",
 };

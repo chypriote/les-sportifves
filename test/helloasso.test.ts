@@ -8,6 +8,7 @@ import { createHelloAssoClient, helloAssoClientFromEnv, type HelloAssoClient } f
 import { proRataCents } from "../app/payments";
 import {
   createPersonFromPayment,
+  firstLoad,
   importPayments,
   linkPayment,
   paymentsOfPerson,
@@ -196,5 +197,55 @@ describe("pages", () => {
     const post = new Request("https://example.test/admin/seasons", { method: "POST", body: new FormData() });
     expect(((await run(adminAction, post.clone())) as Response).status).toBe(302);
     expect(((await run(seasonsAction, post.clone())) as Response).status).toBe(302);
+  });
+});
+
+describe("first load from an export file", () => {
+  const header = "Numéro de paiement;Date du paiement;Montant;Prénom payeur;Nom payeur;Email payeur;Préférence d'équipe";
+  const file = [
+    "﻿" + header,
+    '5001;03/09/2026;30,00;Ada;Lovelace;Ada@Example.org;"Les Rouges; avec Grace"',
+    "5002;2026-09-05;30;Marie;Parent;parent@example.org;",
+    "5004;2026-09-06;30,00;Linus;Nobody;stranger@example.org;",
+    "5005;pas une date;30;X;Y;x@example.org;",
+    "5006;2026-09-07;abc;X;Y;x@example.org;",
+  ].join("\r\n");
+
+  it("matches like the import, leaves unmatched rows waiting and reports bad rows without stopping", async () => {
+    const result = await firstLoad(env.DB, "2026-27", file);
+    expect(result).toEqual({
+      created: 3,
+      pending: 1,
+      skipped: 0,
+      failed: [
+        { line: 5, reason: "date" },
+        { line: 6, reason: "amount" },
+      ],
+    });
+    const all = await db.select().from(payments);
+    expect(all.find((p) => p.helloassoId === "5001")).toMatchObject({ personId: "ada", amountCents: 3000, paidAt: "2026-09-03", teamPreference: "Les Rouges; avec Grace" });
+    expect(all.find((p) => p.helloassoId === "5002")?.personId).toBe("grace");
+    expect(all.find((p) => p.helloassoId === "5004")?.personId).toBeNull();
+    expect(await db.select().from(memberships)).toHaveLength(2);
+  });
+
+  it("creates nothing twice, also after the HelloAsso import", async () => {
+    await importPayments(env.DB, fakeClient(), "2026-27");
+    const result = await firstLoad(env.DB, "2026-27", file);
+    expect(result).toMatchObject({ created: 0, skipped: 3 });
+    await firstLoad(env.DB, "2026-27", file);
+    expect(await db.select().from(payments)).toHaveLength(3);
+    expect(await db.select().from(memberships)).toHaveLength(2);
+  });
+
+  it("loads a past Season and refuses an unknown one", async () => {
+    await db.insert(seasons).values({ id: "2024-25", name: "2024-25", startDate: "2024-09-01", endDate: "2025-06-30" });
+    await firstLoad(env.DB, "2024-25", file);
+    expect((await db.select().from(memberships).where(eq(memberships.seasonId, "2024-25"))).length).toBe(2);
+    expect(await firstLoad(env.DB, "nope", file)).toEqual({ error: "season" });
+  });
+
+  it("reports every row when a column is missing", async () => {
+    expect(await firstLoad(env.DB, "2026-27", "Foo;Bar\n1;2")).toMatchObject({ created: 0, failed: [{ line: 2 }] });
   });
 });

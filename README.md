@@ -31,5 +31,7 @@ Sections: an Admin edits the pages at `/admin/sections/public` and `/admin/secti
 
 HelloAsso import: an Admin sets the membership form of a Season at `/admin/seasons` and runs the import there. It needs three secrets, `HELLOASSO_CLIENT_ID`, `HELLOASSO_CLIENT_SECRET` and `HELLOASSO_ORGANIZATION` (see `.dev.vars.example`; on Cloudflare, `wrangler secret put`). Tests use recorded answers and need no key.
 
+First load: on the same page, an Admin picks a Season and uploads a HelloAsso export file (CSV with the columns payment number, date, amount, payer first name, surname and email, and optionally a team column). Rows are matched like the import; a second load of the file creates nothing twice, and a row that cannot load is listed while the others load.
+
 Contact form: an Admin adds a "Formulaire de contact" Section and types the address that receives the messages. Messages are emailed, never stored. Turnstile uses Cloudflare's test keys (`TURNSTILE_SITE_KEY` in `wrangler.jsonc`, `TURNSTILE_SECRET_KEY` in `.dev.vars`); production needs the real pair.
 Licences: an Admin uploads the FSGT CSV at `/admin/licences` (format in `docs/spec.md` part 5; a sample is in `test/fixtures/licences.csv`).
