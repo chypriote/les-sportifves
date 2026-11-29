@@ -4,7 +4,7 @@ import { Heading } from "../components/Heading";
 import { Layout } from "../components/Layout";
 import { useT } from "../i18n";
 import { listOpenEvents, saveOpenEvent } from "../open-events.server";
-import { formText } from "../people.server";
+import { formText } from "../form";
 import { requireAdmin } from "../session.server";
 import { listFieldNames } from "../tournaments.server";
 import type { Route } from "./+types/admin-open-events";

@@ -4,7 +4,7 @@ import { listAllChangeRequests, markDone } from "../change-requests.server";
 import { Heading } from "../components/Heading";
 import { Layout } from "../components/Layout";
 import { useLang, useT } from "../i18n";
-import { formText } from "../people.server";
+import { formText } from "../form";
 import { requireAdmin } from "../session.server";
 import type { Route } from "./+types/admin-change-requests";
 

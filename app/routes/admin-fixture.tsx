@@ -12,7 +12,7 @@ import {
   type FixtureInput,
 } from "../fixtures.server";
 import { langFromPath, useLang, useT } from "../i18n";
-import { formText } from "../people.server";
+import { formText } from "../form";
 import { requireAdmin } from "../session.server";
 import type { Route } from "./+types/admin-fixture";
 

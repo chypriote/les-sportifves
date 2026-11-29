@@ -1,7 +1,8 @@
-import { and, asc, eq, gt, isNull, or } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import { phoneLast4, shortNames } from "./adherents";
 import { memberships, people, seasons } from "./db/schema";
+import { activeMembership } from "./memberships.server";
 import { phonesVisibleTo, teamNamesByPerson } from "./teams.server";
 
 export function currentAdherents(d1: D1Database, today: string) {
@@ -10,7 +11,7 @@ export function currentAdherents(d1: D1Database, today: string) {
     .from(memberships)
     .innerJoin(seasons, eq(seasons.id, memberships.seasonId))
     .innerJoin(people, eq(people.id, memberships.personId))
-    .where(and(eq(seasons.isCurrent, true), or(isNull(memberships.endDate), gt(memberships.endDate, today))))
+    .where(and(eq(seasons.isCurrent, true), activeMembership(today)))
     .orderBy(asc(people.firstName), asc(people.surname));
 }
 

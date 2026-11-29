@@ -3,7 +3,7 @@ import { Form, Link, useActionData, useLoaderData } from "react-router";
 import { Heading } from "../components/Heading";
 import { Layout } from "../components/Layout";
 import { prefixFor, useLang, useT } from "../i18n";
-import { formText } from "../people.server";
+import { formText } from "../form";
 import { requireAdherent, requireAdmin } from "../session.server";
 import { ensureSessions, getDefaultInvitations, listSessions, setDefaultInvitations } from "../sessions.server";
 import type { Route } from "./+types/sessions";

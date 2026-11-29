@@ -1,16 +1,15 @@
 import { env } from "cloudflare:workers";
-import { Link, redirect, useLoaderData } from "react-router";
+import { Link, useLoaderData } from "react-router";
 import { Heading } from "../components/Heading";
 import { Layout } from "../components/Layout";
 import { listFields } from "../fields.server";
-import { langFromPath, prefixFor, useLang, useT } from "../i18n";
-import { currentView } from "../session.server";
+import { prefixFor, useLang, useT } from "../i18n";
+import { currentView, signInRedirect } from "../session.server";
 import type { Route } from "./+types/fields";
 
 export async function loader({ request }: Route.LoaderArgs) {
   const view = await currentView(request);
-  const { pathname } = new URL(request.url);
-  if (!view) throw redirect(`${prefixFor(langFromPath(pathname))}/sign-in`);
+  if (!view) throw signInRedirect(request);
   return { view, fields: await listFields(env.DB, view) };
 }
 

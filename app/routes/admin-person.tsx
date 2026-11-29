@@ -4,11 +4,11 @@ import { Heading } from "../components/Heading";
 import { Layout } from "../components/Layout";
 import { PersonFields } from "../components/PersonFields";
 import { listCertificates, uploadCertificate, uploadPhoto } from "../documents.server";
+import { formText } from "../form";
 import { addNote, deleteNote, editNote, listNotes } from "../notes.server";
 import { useLang, useT } from "../i18n";
 import {
   addMembership,
-  formText,
   getPersonPage,
   membershipFields,
   parsePersonForm,

@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gt, inArray, isNull, lt, or } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, lt } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import { shortNames } from "./adherents";
 import {
@@ -11,13 +11,12 @@ import {
   sessionLeads,
   settings,
 } from "./db/schema";
+import { activeMembership } from "./memberships.server";
 import { mondaysBetween } from "./sessions";
 
 export type SessionError = "notAdherent" | "sessionCancelled" | "noMembership" | "invitationCount";
 
 const DEFAULT_INVITATIONS = 15;
-
-const currentMembership = (today: string) => or(isNull(memberships.endDate), gt(memberships.endDate, today));
 
 // A Draft Season has no Sessions: only the current Season gets them.
 export async function ensureSessions(d1: D1Database): Promise<void> {
@@ -62,7 +61,7 @@ export async function setSessionLead(
   const [m] = await db
     .select({ id: memberships.id })
     .from(memberships)
-    .where(and(eq(memberships.personId, personId), eq(memberships.seasonId, seasonId), currentMembership(today)));
+    .where(and(eq(memberships.personId, personId), eq(memberships.seasonId, seasonId), activeMembership(today)));
   if (!m) return { error: "noMembership" };
   await db.insert(sessionLeads).values({ personId, seasonId }).onConflictDoNothing();
   return {};
@@ -75,7 +74,7 @@ export async function isSessionLead(d1: D1Database, personId: string, today: str
     .from(sessionLeads)
     .innerJoin(seasons, eq(seasons.id, sessionLeads.seasonId))
     .innerJoin(memberships, and(eq(memberships.personId, sessionLeads.personId), eq(memberships.seasonId, sessionLeads.seasonId)))
-    .where(and(eq(sessionLeads.personId, personId), eq(seasons.isCurrent, true), currentMembership(today)));
+    .where(and(eq(sessionLeads.personId, personId), eq(seasons.isCurrent, true), activeMembership(today)));
   return rows.length > 0;
 }
 
@@ -119,7 +118,7 @@ async function currentAdherentIds(d1: D1Database, today: string, personId?: stri
     .from(memberships)
     .innerJoin(seasons, eq(seasons.id, memberships.seasonId))
     .where(
-      and(eq(seasons.isCurrent, true), currentMembership(today), personId ? eq(memberships.personId, personId) : undefined),
+      and(eq(seasons.isCurrent, true), activeMembership(today), personId ? eq(memberships.personId, personId) : undefined),
     );
 }
 

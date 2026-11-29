@@ -13,43 +13,41 @@ import {
   type FieldInput,
   type PhotoKind,
 } from "../fields.server";
+import { formText } from "../form";
 import { langFromPath, prefixFor, useLang, useT } from "../i18n";
-import { currentView } from "../session.server";
+import { currentView, signInRedirect } from "../session.server";
 import type { Route } from "./+types/field-edit";
 
-async function adminView(request: Request) {
+async function signedInView(request: Request) {
   const view = await currentView(request);
-  const lang = langFromPath(new URL(request.url).pathname);
-  if (!view) throw redirect(`${prefixFor(lang)}/sign-in`);
-  return { view, prefix: prefixFor(lang) };
+  if (!view) throw signInRedirect(request);
+  return { view, prefix: prefixFor(langFromPath(new URL(request.url).pathname)) };
 }
 
 export async function loader({ request, params }: Route.LoaderArgs) {
-  const { view } = await adminView(request);
+  const { view } = await signedInView(request);
   if (view !== "admin") throw new Response(null, { status: 403 });
   if (!params.id) return { field: null, guide: [], photos: [] };
   return getField(env.DB, view, params.id);
 }
 
-const text = (form: FormData, key: string) => String(form.get(key) ?? "");
-
 export async function action({ request, params }: Route.ActionArgs) {
-  const { view, prefix } = await adminView(request);
+  const { view, prefix } = await signedInView(request);
   const form = await request.formData();
-  const intent = text(form, "intent");
-  const photoId = text(form, "photoId");
+  const intent = formText(form, "intent");
+  const photoId = formText(form, "photoId");
   if (intent === "save") {
     const input: FieldInput = {
-      name: text(form, "name"),
-      address: text(form, "address"),
+      name: formText(form, "name"),
+      address: formText(form, "address"),
       isUsed: form.has("isUsed"),
       fiveASide: form.has("fiveASide"),
       sevenASide: form.has("sevenASide"),
-      descriptionFr: text(form, "descriptionFr"),
-      descriptionEn: text(form, "descriptionEn"),
-      shoeAdviceFr: text(form, "shoeAdviceFr"),
-      shoeAdviceEn: text(form, "shoeAdviceEn"),
-      mapsUrl: text(form, "mapsUrl"),
+      descriptionFr: formText(form, "descriptionFr"),
+      descriptionEn: formText(form, "descriptionEn"),
+      shoeAdviceFr: formText(form, "shoeAdviceFr"),
+      shoeAdviceEn: formText(form, "shoeAdviceEn"),
+      mapsUrl: formText(form, "mapsUrl"),
     };
     const result = await saveField(env.DB, view, params.id ?? null, input);
     if ("errors" in result) return { errors: result.errors };
@@ -58,17 +56,17 @@ export async function action({ request, params }: Route.ActionArgs) {
   if (!params.id) throw new Response(null, { status: 400 });
   if (intent === "addPhoto") {
     const file = form.get("file");
-    const kind: PhotoKind = text(form, "kind") === "field" ? "field" : "guide";
+    const kind: PhotoKind = formText(form, "kind") === "field" ? "field" : "guide";
     const result = await addPhoto(env.DB, env.FILES, view, params.id, {
       kind,
       file: file instanceof File ? file : new File([], ""),
-      captionFr: text(form, "captionFr"),
-      captionEn: text(form, "captionEn"),
+      captionFr: formText(form, "captionFr"),
+      captionEn: formText(form, "captionEn"),
     });
     return "error" in result ? { photoError: result.error } : { ok: true };
   }
   if (intent === "caption") {
-    const result = await updateCaption(env.DB, view, photoId, text(form, "captionFr"), text(form, "captionEn"));
+    const result = await updateCaption(env.DB, view, photoId, formText(form, "captionFr"), formText(form, "captionEn"));
     return "error" in result ? { photoError: result.error } : { ok: true };
   }
   if (intent === "up" || intent === "down") await movePhoto(env.DB, view, photoId, intent);

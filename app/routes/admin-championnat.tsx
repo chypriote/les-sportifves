@@ -18,7 +18,7 @@ import {
 import { Heading } from "../components/Heading";
 import { Layout } from "../components/Layout";
 import { useT } from "../i18n";
-import { formText } from "../people.server";
+import { formText } from "../form";
 import { requireAdmin } from "../session.server";
 import type { Route } from "./+types/admin-championnat";
 

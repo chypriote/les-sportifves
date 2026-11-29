@@ -3,7 +3,7 @@ import { Form, Link, useActionData, useLoaderData } from "react-router";
 import { Heading } from "../components/Heading";
 import { Layout } from "../components/Layout";
 import { useLang, useT } from "../i18n";
-import { formText } from "../people.server";
+import { formText } from "../form";
 import { getLicencesPage, importLicences, linkLicence, skipLicence } from "../licences.server";
 import { requireAdmin, today } from "../session.server";
 import type { Route } from "./+types/admin-licences";

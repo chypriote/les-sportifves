@@ -5,7 +5,7 @@ import { Layout } from "../components/Layout";
 import { useLang, useT } from "../i18n";
 import { helloAssoClientFromEnv } from "../helloasso.server";
 import { firstLoad, importPayments, listSeasonsWithForms, setFormSlug } from "../payments.server";
-import { formText } from "../people.server";
+import { formText } from "../form";
 import { requireAdmin } from "../session.server";
 import { createDraftSeason, getDraftSeason, listPastSeasons, publishDraft } from "../seasons.server";
 import type { FirstLoadResult } from "../payments.server";
