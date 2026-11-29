@@ -11,7 +11,7 @@ import {
   paymentFields,
   updatePayment,
 } from "../payments.server";
-import { formText } from "../people.server";
+import { formText } from "../form";
 import { requireAdmin } from "../session.server";
 import type { Route } from "./+types/admin-payments";
 

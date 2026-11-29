@@ -1,11 +1,11 @@
-import { and, asc, eq, gt, inArray, isNull, or } from "drizzle-orm";
+import { and, asc, eq, inArray, or } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import { shortNames } from "./adherents";
 import { FORMATS, memberships, people, seasons, teamPlayers, teams, type Format } from "./db/schema";
+import { activeMembership } from "./memberships.server";
 
 export type TeamError = "teamName" | "teamFormat" | "teamNotFound" | "captainNoMembership" | "playerNoMembership";
 
-const active = (today: string) => or(isNull(memberships.endDate), gt(memberships.endDate, today));
 
 async function currentSeasonId(d1: D1Database) {
   const [s] = await drizzle(d1).select({ id: seasons.id }).from(seasons).where(eq(seasons.isCurrent, true));
@@ -134,7 +134,7 @@ async function currentTeams(d1: D1Database, today: string) {
     .from(memberships)
     .innerJoin(seasons, eq(seasons.id, memberships.seasonId))
     .innerJoin(people, eq(people.id, memberships.personId))
-    .where(and(eq(seasons.isCurrent, true), active(today)));
+    .where(and(eq(seasons.isCurrent, true), activeMembership(today)));
   const byId = new Map(members.map((m) => [m.person.id, m.person]));
   const names = shortNames(members.map((m) => m.person));
   const links = await db.select().from(teamPlayers);

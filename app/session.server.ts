@@ -1,14 +1,18 @@
 import { redirect } from "react-router";
 import { env } from "cloudflare:workers";
 import { createAuth } from "./auth.server";
-import { langFromPath } from "./i18n";
+import { langFromPath, prefixFor } from "./i18n";
 import { consoleMailer } from "./mail.server";
 import { isSevenCaptain } from "./teams.server";
 import { isSessionLead } from "./sessions.server";
-import { viewerFor, type View } from "./views.server";
+import { viewerByEmail, type View } from "./views.server";
 
 export function authFor(request: Request) {
   return createAuth(env, new URL(request.url).origin, consoleMailer);
+}
+
+export function signInRedirect(request: Request) {
+  return redirect(`${prefixFor(langFromPath(new URL(request.url).pathname))}/sign-in`);
 }
 
 export const today = () => new Date().toISOString().slice(0, 10);
@@ -16,7 +20,7 @@ export const today = () => new Date().toISOString().slice(0, 10);
 async function currentViewer(request: Request): Promise<{ view: View; personId: string | null } | null> {
   const session = await authFor(request).api.getSession({ headers: request.headers });
   if (!session) return null;
-  return viewerFor(env.DB, session.user.email, today());
+  return viewerByEmail(env.DB, session.user.email, today());
 }
 
 export async function currentView(request: Request): Promise<View | null> {
@@ -28,8 +32,7 @@ export async function requireAdherent(request: Request): Promise<{ view: "adhere
   const viewer = await currentViewer(request);
   if (viewer && viewer.view !== "visitor" && viewer.personId) return { view: viewer.view, personId: viewer.personId };
   if (viewer === null) {
-    const lang = langFromPath(new URL(request.url).pathname);
-    throw redirect(lang === "en" ? "/en/sign-in" : "/sign-in");
+    throw signInRedirect(request);
   }
   throw new Response("Forbidden", { status: 403 });
 }
@@ -38,8 +41,7 @@ export async function requireAdmin(request: Request): Promise<void> {
   const view = await currentView(request);
   if (view === "admin") return;
   if (view === null) {
-    const lang = langFromPath(new URL(request.url).pathname);
-    throw redirect(lang === "en" ? "/en/sign-in" : "/sign-in");
+    throw signInRedirect(request);
   }
   throw new Response("Forbidden", { status: 403 });
 }
@@ -61,8 +63,7 @@ export async function requireSevenCaptain(request: Request): Promise<void> {
 export async function requireSessionAccess(request: Request): Promise<{ personId: string; isAdmin: boolean }> {
   const viewer = await currentViewer(request);
   if (viewer === null) {
-    const lang = langFromPath(new URL(request.url).pathname);
-    throw redirect(lang === "en" ? "/en/sign-in" : "/sign-in");
+    throw signInRedirect(request);
   }
   if (viewer.personId) {
     if (viewer.view === "admin") return { personId: viewer.personId, isAdmin: true };

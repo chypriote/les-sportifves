@@ -7,7 +7,7 @@ import { Heading } from "../components/Heading";
 import { Layout } from "../components/Layout";
 import { listOwnLicences } from "../licences.server";
 import { useT } from "../i18n";
-import { formText } from "../people.server";
+import { formText } from "../form";
 import { requireAdherent, today } from "../session.server";
 import type { Route } from "./+types/my-record";
 

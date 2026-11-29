@@ -6,7 +6,7 @@ import { helloAssoClientFromEnv } from "../helloasso.server";
 import { useT } from "../i18n";
 import { consoleMailer } from "../mail.server";
 import { euros } from "../payments";
-import { formText } from "../people.server";
+import { formText } from "../form";
 import { requireAdmin } from "../session.server";
 import { assignToTeam, createTeam, deleteTeam } from "../sunday-teams.server";
 import { addParticipant, getTournamentPage, importParticipations, removeParticipation } from "../tournaments.server";

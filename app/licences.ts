@@ -1,5 +1,7 @@
 // The FSGT export: comma separator, every value quoted, UTF-8, dates as dd/mm/yyyy, French headers.
 
+import { orNull } from "./form";
+
 export type LicenceInput = {
   number: string;
   firstName: string;
@@ -120,7 +122,6 @@ export function parseLicenceCsv(
             ? "licenceDate"
             : null;
     if (problem) return void errors.push({ line, error: problem });
-    const orNull = (v: string) => v || null;
     rows.push({
       number,
       firstName: get("firstName"),

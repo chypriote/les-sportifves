@@ -5,7 +5,7 @@ import { Layout } from "../components/Layout";
 import { langFromPath, useLang, useT } from "../i18n";
 import { FixtureList } from "../components/FixtureList";
 import { listTeamFixtures, teamCalendarToken } from "../fixtures.server";
-import { formText } from "../people.server";
+import { formText } from "../form";
 import { requireAdmin } from "../session.server";
 import { getAdminTeam, removeTeam, renameTeam, setCaptain, setPlayers } from "../teams.server";
 import type { Route } from "./+types/admin-team";

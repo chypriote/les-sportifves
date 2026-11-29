@@ -1,6 +1,7 @@
 import { and, asc, eq, ne, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import { memberships, people, seasons, sessionLeads } from "./db/schema";
+import { formText, orNull } from "./form";
 import { GENDERS, type Gender } from "./people";
 
 
@@ -20,19 +21,17 @@ export type MembershipError = "season" | "membershipExists" | "endDate";
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
-const text = (form: FormData, name: string) => String(form.get(name) ?? "").trim();
-const orNull = (value: string) => value || null;
 const isDate = (value: string) => DATE.test(value) && !Number.isNaN(Date.parse(value));
 
 export function parsePersonForm(form: FormData): { value: PersonInput; error?: undefined } | { error: PersonError; value?: undefined } {
-  const firstName = text(form, "firstName");
-  const surname = text(form, "surname");
-  const email = text(form, "email").toLowerCase();
-  const gender = text(form, "gender");
-  const birthDate = text(form, "birthDate");
+  const firstName = formText(form, "firstName");
+  const surname = formText(form, "surname");
+  const email = formText(form, "email").toLowerCase();
+  const gender = formText(form, "gender");
+  const birthDate = formText(form, "birthDate");
   const payerEmails = [
     ...new Set(
-      text(form, "payerEmails")
+      formText(form, "payerEmails")
         .toLowerCase()
         .split(/[\s,;]+/)
         .filter(Boolean),
@@ -49,7 +48,7 @@ export function parsePersonForm(form: FormData): { value: PersonInput; error?: u
       firstName,
       surname,
       email: orNull(email),
-      phone: orNull(text(form, "phone")),
+      phone: orNull(formText(form, "phone")),
       gender: (orNull(gender) as Gender | null),
       birthDate: orNull(birthDate),
       payerEmails,
@@ -138,9 +137,5 @@ export async function getPersonPage(d1: D1Database, id: string) {
 }
 
 export function membershipFields(form: FormData) {
-  return { teamPreference: orNull(text(form, "teamPreference")), endDate: orNull(text(form, "endDate")) };
-}
-
-export function formText(form: FormData, name: string) {
-  return text(form, name);
+  return { teamPreference: orNull(formText(form, "teamPreference")), endDate: orNull(formText(form, "endDate")) };
 }

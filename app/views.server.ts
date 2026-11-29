@@ -1,14 +1,25 @@
-import { and, eq, gt, isNull, or, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import { memberships, people, seasons } from "./db/schema";
+import { activeMembership } from "./memberships.server";
 
 export type View = "visitor" | "adherent" | "admin";
 
-export async function viewFor(d1: D1Database, email: string, today: string): Promise<View> {
-  return (await viewerFor(d1, email, today)).view;
+const forbidden = () => new Response(null, { status: 403 });
+
+export function requireAdherentView(view: View | null) {
+  if (view !== "adherent" && view !== "admin") throw forbidden();
 }
 
-export async function viewerFor(
+export function requireAdminView(view: View | null) {
+  if (view !== "admin") throw forbidden();
+}
+
+export async function viewFor(d1: D1Database, email: string, today: string): Promise<View> {
+  return (await viewerByEmail(d1, email, today)).view;
+}
+
+export async function viewerByEmail(
   d1: D1Database,
   email: string,
   today: string,
@@ -28,7 +39,7 @@ export async function viewerFor(
       and(
         eq(memberships.personId, person.id),
         eq(seasons.isCurrent, true),
-        or(isNull(memberships.endDate), gt(memberships.endDate, today)),
+        activeMembership(today),
       ),
     );
   return { view: membership ? "adherent" : "visitor", personId: person.id };

@@ -1,7 +1,7 @@
 import { and, asc, desc, eq, gt, lt, max } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import { fieldPhotos, fields } from "./db/schema";
-import type { View } from "./views.server";
+import { requireAdherentView, requireAdminView, type View } from "./views.server";
 
 export type PhotoKind = "guide" | "field";
 export type FieldInput = {
@@ -20,15 +20,7 @@ export type FieldErrors = Partial<Record<"name" | "address" | "format" | "descri
 
 export const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
 
-const forbidden = () => new Response(null, { status: 403 });
 const notFound = () => new Response(null, { status: 404 });
-
-function requireAdherent(view: View | null) {
-  if (view !== "adherent" && view !== "admin") throw forbidden();
-}
-function requireAdmin(view: View | null) {
-  if (view !== "admin") throw forbidden();
-}
 
 const blank = (s: string) => (s.trim() === "" ? null : s.trim());
 
@@ -45,14 +37,14 @@ export function validateField(input: FieldInput): FieldErrors {
 }
 
 export async function listFields(d1: D1Database, view: View | null) {
-  requireAdherent(view);
+  requireAdherentView(view);
   const rows = await drizzle(d1).select().from(fields).orderBy(asc(fields.name));
   // Away Fields have no page; only Admins list them, to edit them.
   return view === "admin" ? rows : rows.filter((f) => f.isUsed);
 }
 
 export async function getField(d1: D1Database, view: View | null, id: string) {
-  requireAdherent(view);
+  requireAdherentView(view);
   const db = drizzle(d1);
   const [field] = await db.select().from(fields).where(eq(fields.id, id));
   if (!field || (!field.isUsed && view !== "admin")) throw notFound();
@@ -70,7 +62,7 @@ export async function saveField(
   id: string | null,
   input: FieldInput,
 ): Promise<{ id: string } | { errors: FieldErrors }> {
-  requireAdmin(view);
+  requireAdminView(view);
   const errors = validateField(input);
   if (Object.keys(errors).length) return { errors };
   const used = input.isUsed;
@@ -100,7 +92,7 @@ export async function saveField(
 export type PhotoInput = { kind: PhotoKind; file: File; captionFr: string; captionEn: string };
 
 export async function addPhoto(d1: D1Database, bucket: R2Bucket, view: View | null, fieldId: string, input: PhotoInput) {
-  requireAdmin(view);
+  requireAdminView(view);
   const { file, kind } = input;
   const captionFr = input.captionFr.trim();
   if (!file.type.startsWith("image/") || file.size === 0 || file.size > MAX_PHOTO_BYTES) return { error: "file" as const };
@@ -134,7 +126,7 @@ export async function updateCaption(
   captionFr: string,
   captionEn: string,
 ) {
-  requireAdmin(view);
+  requireAdminView(view);
   if (!captionFr.trim()) return { error: "caption" as const };
   await drizzle(d1)
     .update(fieldPhotos)
@@ -144,14 +136,14 @@ export async function updateCaption(
 }
 
 export async function deletePhoto(d1: D1Database, bucket: R2Bucket, view: View | null, photoId: string) {
-  requireAdmin(view);
+  requireAdminView(view);
   const db = drizzle(d1);
   const [photo] = await db.delete(fieldPhotos).where(eq(fieldPhotos.id, photoId)).returning();
   if (photo) await bucket.delete(photo.r2Key);
 }
 
 export async function movePhoto(d1: D1Database, view: View | null, photoId: string, direction: "up" | "down") {
-  requireAdmin(view);
+  requireAdminView(view);
   const db = drizzle(d1);
   const [photo] = await db.select().from(fieldPhotos).where(eq(fieldPhotos.id, photoId));
   if (!photo) throw notFound();
@@ -171,7 +163,7 @@ export async function movePhoto(d1: D1Database, view: View | null, photoId: stri
 }
 
 export async function readPhoto(d1: D1Database, bucket: R2Bucket, view: View | null, photoId: string) {
-  requireAdherent(view);
+  requireAdherentView(view);
   const [photo] = await drizzle(d1).select().from(fieldPhotos).where(eq(fieldPhotos.id, photoId));
   const object = photo && (await bucket.get(photo.r2Key));
   if (!object) throw notFound();

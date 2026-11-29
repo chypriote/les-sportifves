@@ -2,6 +2,7 @@ import { asc, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import { currentAdherents } from "./adherents.server";
 import { licences, people } from "./db/schema";
+import { orNull } from "./form";
 import { isValidLicence, namesDiffer, nameKey, parseLicenceCsv, type LicenceInput, type RowError } from "./licences";
 
 export type LicenceError = RowError["error"] | "licenceFile" | "licencePerson" | "licenceExists";
@@ -54,7 +55,6 @@ export async function importLicences(d1: D1Database, text: string): Promise<{ er
 }
 
 const field = (form: FormData, name: string) => String(form.get(name) ?? "").trim();
-const orNull = (v: string) => v || null;
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 const isIso = (v: string) => ISO.test(v) && !Number.isNaN(Date.parse(v));
 
