@@ -27,11 +27,6 @@ export function Layout({ children, public: isPublic = false }: { children: React
           <img src="/logo.png" alt="" width={36} height={36} />
           <span>Les Sportif.ve.s</span>
         </Link>
-        {isPublic && hasPanel && (
-          <Link className="button" to={panelPath(view, lang)}>
-            {t("panel.go")}
-          </Link>
-        )}
         {links.length > 0 && (
           <nav className="links">
             {links.map((link, i) => (
@@ -42,6 +37,11 @@ export function Layout({ children, public: isPublic = false }: { children: React
           </nav>
         )}
         <LanguageSwitcher />
+        {isPublic && hasPanel && (
+          <Link className="button" to={panelPath(view, lang)}>
+            {t("panel.go")}
+          </Link>
+        )}
       </header>
       {hasPanel && !isPublic ? (
         <div className="admin">

@@ -274,6 +274,8 @@ section li > a {
 }
 
 section > img {
+  display: block;
+  margin-inline: auto;
   max-width: 100%;
   height: auto;
   border-radius: 8px;
@@ -284,7 +286,7 @@ section li img {
   width: auto;
   max-width: 100%;
   max-height: 64px;
-  margin-bottom: 12px;
+  margin: 0 auto 12px;
 }
 
 section iframe {
@@ -347,15 +349,15 @@ section > .button {
 }
 
 .hero h2 {
-  font-size: clamp(44px, 8vw, 88px);
-  margin: 0 0 20px;
-  max-width: 16ch;
+  font-size: clamp(56px, 11vw, 128px);
+  margin: 0 0 24px;
+  max-width: 18ch;
 }
 
 .hero p {
   max-width: 52ch;
-  font-size: 18px;
-  margin: 0 0 28px;
+  font-size: 17px;
+  margin: 0 0 32px;
 }
 
 .hero .button {
