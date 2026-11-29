@@ -289,6 +289,7 @@ Detail: [How are the app's own French and English texts kept and edited?](https:
 | Monday Sessions | — | Invitation list (short form) and note | | | Registers, invites, edits the lists and the note; sees the order and counts | Same, + cancel, + each Adherent's count |
 | Sunday Tournaments | Dates and Fields, on the feed | Who took part | | | | Edit; Wait List, Payments, Sunday Teams |
 | Open Events | On the feed | See | | | | Edit |
+| Vault (Shared Logins) | — | — | — | — | — | See, edit, reveal passwords |
 | Past Seasons, Draft Season | — | — | — | — | — | See, edit |
 
 ## 16. Platform, accounts and hand-off
@@ -300,7 +301,7 @@ Detail: [How are the app's own French and English texts kept and edited?](https:
 - The app does not connect to Mailchimp (newsletters) or to FSGT.
 - Domain: a `.fr` name if possible, a `.com` name if not, paid by the association, with auto-renew. If Cloudflare cannot register the `.fr` name, another registrar holds it and the DNS stays on Cloudflare.
 - Email addresses: Google Workspace for Nonprofits if the association is eligible, else Cloudflare Email Routing (`contact@` and `bureau@` forwarded to 2 or more Bureau members). The contact form goes to `contact@`.
-- `docs/handover.md` lists every account, its owner role, who holds its login, and the steps to add or remove a person. The repository never holds a password. At each Season start, the Bureau checks that every account has 2 current owners.
+- `docs/handover.md` lists every account, its owner role, who holds its login, and the steps to add or remove a person. The repository never holds a password. For a service in the Vault, the file says "in the Vault". It also holds the step to change every Shared Login password (part 19). At least 2 Super Administrators keep a copy of the Vault key in their own password manager; the file says who holds it and never the key. At each Season start, the Bureau checks that every account has 2 current owners.
 
 Detail: [Which platform and sign-in method do we choose?](https://github.com/chypriote/les-sportifves/issues/10), [Which accounts does the association own, and how do they pass on?](https://github.com/chypriote/les-sportifves/issues/25)
 
@@ -314,7 +315,7 @@ Detail: [Which platform and sign-in method do we choose?](https://github.com/chy
 - Adherents who register themselves for a Monday Session.
 - A Captain who asks an Admin for access to Licences.
 - A reset of a Team's iCal link.
-- A shared password vault, and the move of the code to a GitHub organisation of the association.
+- The move of the code to a GitHub organisation of the association.
 
 ## 18. To check before the build
 
@@ -322,3 +323,18 @@ Detail: [Which platform and sign-in method do we choose?](https://github.com/chy
 - If the association is eligible for Google Workspace for Nonprofits.
 - If Cloudflare can register the `.fr` name.
 - Who holds the FSGT login, and which Mailchimp plan the association has.
+
+## 19. Vault
+
+The Vault is the list of Shared Logins that Admins keep for services where the association has one login that several people use. It is built after version 1.
+
+- A Shared Login holds: service name, link, username, password and one free-text note.
+- Only Admins see and edit the Vault. Captains, Session Leads and Adherents do not see it.
+- The Vault is for a service with one shared login, such as the shared Gmail address or the domain registrar when it is not Cloudflare. A service where each Admin has a personal login (Cloudflare, HelloAsso, FSGT) stays out. Admins add a Shared Login for any later service with one shared login.
+- The app encrypts each password with a key kept as a Worker secret. The app never shows the key.
+- "Show" and "Copy" need no extra sign-in. An open Admin session shows every password. The association accepts this risk.
+- Each Shared Login shows its last change and its last reveals (who and when). A reveal is a Show or a Copy.
+- Delete is for good, after a confirm step. There is no trash and no password history.
+- The app keeps no list of passwords to rotate. The step is written in `docs/handover.md`: when an Admin leaves, and when passwords are loaded from WhatsApp, an Admin changes every Shared Login password.
+
+Detail: [Admin password Vault](https://github.com/chypriote/les-sportifves/issues/104)

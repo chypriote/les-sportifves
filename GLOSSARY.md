@@ -148,6 +148,14 @@ _Avoid_: Calendar (alone), agenda
 A record that one person, Adherent or Tournament Guest, took part in one Sunday Tournament. A person takes part by paying.
 _Avoid_: Entry, registration
 
+**Vault**:
+The list of Shared Logins that Admins keep in the app. Only Admins see it.
+_Avoid_: Password manager, safe
+
+**Shared Login**:
+One item of the Vault: the service name, a link, a username, a password and one free note, for a service with one login that several Admins use. Shows its last change and its last reveals.
+_Avoid_: Account (alone), credential, shared credentials, password
+
 ## Website
 
 **Public Page**:
