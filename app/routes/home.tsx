@@ -33,7 +33,14 @@ export default function Home() {
           )}
           {view === "admin" && (
             <p>
-              <Link to={lang === "en" ? "/en/admin/people" : "/admin/people"}>{t("admin.people.title")}</Link>
+              <Link to={lang === "en" ? "/en/admin/people" : "/admin/people"}>{t("admin.people.title")}</Link>{" "}
+              <Link to={lang === "en" ? "/en/admin/payments" : "/admin/payments"}>{t("admin.payments.title")}</Link>{" "}
+              <Link to={lang === "en" ? "/en/admin/seasons" : "/admin/seasons"}>{t("admin.seasons.title")}</Link>
+            </p>
+          )}
+          {view !== "visitor" && (
+            <p>
+              <Link to={lang === "en" ? "/en/payments" : "/payments"}>{t("payments.title")}</Link>
             </p>
           )}
           {view !== "visitor" && <Link to={`${prefixFor(lang)}/fields`}>{t("fields.link")}</Link>}

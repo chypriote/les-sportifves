@@ -1,0 +1,69 @@
+{
+  "data": [
+    {
+      "id": 1001,
+      "date": "2026-09-03T10:12:00+02:00",
+      "formSlug": "adhesion-2026-27",
+      "formType": "Membership",
+      "amount": { "total": 3000, "vat": 0, "discount": 0 },
+      "payer": { "firstName": "Ada", "lastName": "Lovelace", "email": "Ada@Example.org" },
+      "items": [
+        {
+          "id": 1,
+          "name": "Adhésion",
+          "type": "Membership",
+          "state": "Processed",
+          "amount": 3000,
+          "user": { "firstName": "Ada", "lastName": "Lovelace" },
+          "customFields": [
+            { "name": "Téléphone", "type": "Phone", "answer": "0612345678" },
+            { "name": "Préférence d'équipe", "type": "TextInput", "answer": "Les Rouges, avec Grace" }
+          ]
+        }
+      ],
+      "payments": [{ "id": 5001, "amount": 3000, "date": "2026-09-03T10:12:30+02:00", "state": "Authorized", "type": "Offline", "paymentMeans": "Card" }]
+    },
+    {
+      "id": 1002,
+      "date": "2026-09-05T18:00:00+02:00",
+      "formSlug": "adhesion-2026-27",
+      "formType": "Membership",
+      "amount": { "total": 3000, "vat": 0, "discount": 0 },
+      "payer": { "firstName": "Marie", "lastName": "Parent", "email": "parent@example.org" },
+      "items": [
+        {
+          "id": 2,
+          "name": "Adhésion",
+          "type": "Membership",
+          "state": "Processed",
+          "amount": 3000,
+          "user": { "firstName": "Grace", "lastName": "Hopper" },
+          "customFields": []
+        }
+      ],
+      "payments": [
+        { "id": 5002, "amount": 1500, "date": "2026-09-05T18:01:00+02:00", "state": "Authorized", "type": "Offline", "paymentMeans": "Card", "installmentNumber": 1 },
+        { "id": 5003, "amount": 1500, "date": "2026-10-05T04:00:00+02:00", "state": "Pending", "type": "Offline", "paymentMeans": "Card", "installmentNumber": 2 }
+      ]
+    },
+    {
+      "id": 1003,
+      "date": "2026-09-06T09:00:00+02:00",
+      "formSlug": "adhesion-2026-27",
+      "formType": "Membership",
+      "amount": { "total": 3000, "vat": 0, "discount": 0 },
+      "payer": { "firstName": "Linus", "lastName": "Nobody", "email": "stranger@example.org" },
+      "items": [
+        {
+          "id": 3,
+          "name": "Adhésion",
+          "type": "Membership",
+          "state": "Processed",
+          "amount": 3000,
+          "customFields": [{ "name": "Équipe souhaitée", "type": "TextInput", "answer": "Peu importe" }]
+        }
+      ],
+      "payments": [{ "id": 5004, "amount": 3000, "date": "2026-09-06T09:00:10+02:00", "state": "Authorized", "type": "Offline", "paymentMeans": "Card" }]
+    }
+  ]
+}
