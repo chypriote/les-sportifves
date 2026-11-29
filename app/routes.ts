@@ -34,5 +34,7 @@ export default [
   route("en/admin/payments", "routes/admin-payments.tsx", { id: "admin-payments-en" }),
   route("payments", "routes/payments.tsx"),
   route("en/payments", "routes/payments.tsx", { id: "payments-en" }),
+  route("admin/change-requests", "routes/admin-change-requests.tsx"),
+  route("en/admin/change-requests", "routes/admin-change-requests.tsx", { id: "admin-change-requests-en" }),
   route("api/auth/*", "routes/auth-api.tsx"),
 ] satisfies RouteConfig;

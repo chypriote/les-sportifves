@@ -194,3 +194,19 @@ export const sections = sqliteTable(
   },
   (t) => [uniqueIndex("sections_page_position").on(t.page, t.position)],
 );
+
+// An Adherent's message asking the Admins to change their own data; an Admin marks it done after making the change.
+export const changeRequests = sqliteTable(
+  "change_requests",
+  {
+    id: text("id").primaryKey(),
+    personId: text("person_id")
+      .notNull()
+      .references(() => people.id),
+    body: text("body").notNull(),
+    state: text("state", { enum: ["open", "done"] }).notNull().default("open"),
+    createdAt: text("created_at").notNull(),
+    doneAt: text("done_at"),
+  },
+  (t) => [index("change_requests_person").on(t.personId)],
+);

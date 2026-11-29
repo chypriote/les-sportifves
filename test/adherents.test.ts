@@ -177,8 +177,7 @@ describe("Adherent pages", () => {
   it("shows an Admin their own record, and offers no way to edit it", async () => {
     const data = (await call(recordLoader, "/me", await cookieFor("boss@example.org"))) as { person: { id: string } };
     expect(data.person.id).toBe("boss");
-    // No action, so nothing can be posted to either page.
-    expect("action" in (await import("../app/routes/my-record"))).toBe(false);
+    // The own record only takes Change Requests (test/change-requests.test.ts); the list takes nothing.
     expect("action" in (await import("../app/routes/adherents"))).toBe(false);
   });
 });
