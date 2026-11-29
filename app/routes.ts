@@ -20,5 +20,9 @@ export default [
   route("en/admin/people", "routes/admin-people.tsx", { id: "admin-people-en" }),
   route("admin/people/:id", "routes/admin-person.tsx"),
   route("en/admin/people/:id", "routes/admin-person.tsx", { id: "admin-person-en" }),
+  route("adherents", "routes/adherents.tsx"),
+  route("en/adherents", "routes/adherents.tsx", { id: "adherents-en" }),
+  route("me", "routes/my-record.tsx"),
+  route("en/me", "routes/my-record.tsx", { id: "my-record-en" }),
   route("api/auth/*", "routes/auth-api.tsx"),
 ] satisfies RouteConfig;

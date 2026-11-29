@@ -3,16 +3,33 @@ import { env } from "cloudflare:workers";
 import { createAuth } from "./auth.server";
 import { langFromPath } from "./i18n";
 import { consoleMailer } from "./mail.server";
-import { viewFor, type View } from "./views.server";
+import { viewerFor, type View } from "./views.server";
 
 export function authFor(request: Request) {
   return createAuth(env, new URL(request.url).origin, consoleMailer);
 }
 
-export async function currentView(request: Request): Promise<View | null> {
+export const today = () => new Date().toISOString().slice(0, 10);
+
+async function currentViewer(request: Request): Promise<{ view: View; personId: string | null } | null> {
   const session = await authFor(request).api.getSession({ headers: request.headers });
   if (!session) return null;
-  return viewFor(env.DB, session.user.email, new Date().toISOString().slice(0, 10));
+  return viewerFor(env.DB, session.user.email, today());
+}
+
+export async function currentView(request: Request): Promise<View | null> {
+  return (await currentViewer(request))?.view ?? null;
+}
+
+// Adherents and Admins only; a signed-out person goes to sign-in, a Visitor gets a 403.
+export async function requireAdherent(request: Request): Promise<{ view: "adherent" | "admin"; personId: string }> {
+  const viewer = await currentViewer(request);
+  if (viewer && viewer.view !== "visitor" && viewer.personId) return { view: viewer.view, personId: viewer.personId };
+  if (viewer === null) {
+    const lang = langFromPath(new URL(request.url).pathname);
+    throw redirect(lang === "en" ? "/en/sign-in" : "/sign-in");
+  }
+  throw new Response("Forbidden", { status: 403 });
 }
 
 export async function requireAdmin(request: Request): Promise<void> {
