@@ -109,3 +109,9 @@ Admins also see every Adherent page. `/sessions` shows them the default Invitati
 - `/adherent` Adherent Page (#131). **Chosen by Nico: option C, accordion.** Mockup: https://claude.ai/artifact/TEWQfkifRpQepWK5mrKe1g
   - One narrow column: title, one intro line, then one accordion per Section: Assurance, Référents, Statuts. Each opens and closes. Admins see "Modifier les sections" next to the title.
   - The Règlement is not on this page. It gets its own page and its own link, so it can be shared. The Adherent Page links to it. That page is not designed yet.
+
+- `/me` Own record (#132). **Chosen by Nico: option A, revised.** Mockup: https://claude.ai/artifact/WCwbn68tEk988EDJN5j9AQ
+  - Top: photo, name and team on the left; the button "Demander une modification" on the right, level with the name.
+  - Two columns: "Informations" on the left, "Adhésion et équipe" on the right.
+  - Below, full width: "Documents", one line per document (photo, certificat médical, licence). Each line has its status pill far right. The licence shows its number only.
+  - "Mes demandes de modification" shows only when the person has sent a request.
