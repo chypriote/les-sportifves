@@ -232,6 +232,13 @@
       "when": 1796006581672,
       "tag": "0032_next_triathlon",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "6",
+      "when": 1796007033219,
+      "tag": "0033_fluffy_stranger",
+      "breakpoints": true
     }
   ]
 }
