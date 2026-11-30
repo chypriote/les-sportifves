@@ -447,6 +447,42 @@ describe("publishing and editing the Championnat Interne", () => {
     expect(((await call(pageLoader, "/championnat", null)) as Response).status).toBe(302);
   });
 
+  it("lists one entry per Wednesday, by Field then by time, with the resting Teams", async () => {
+    await publishFixtures(env.DB, "2026-27");
+    const page = (await call(pageLoader, "/championnat", "ada@example.org")) as { days: Awaited<ReturnType<typeof getPublishedChampionnat>>["days"] };
+    expect(page.days.map((d) => d.date)).toEqual([...page.days.map((d) => d.date)].sort());
+    const first = page.days[0];
+    expect(first.cancelled).toBe(false);
+    expect(first.fields.map((f) => f.fieldId)).toEqual(["F1", "F2"]);
+    expect(first.fields[0].games.map((g) => g.startTime)).toEqual(["20:00", "21:00"]);
+    const playing = first.fields.flatMap((f) => f.games.flatMap((g) => [g.teamA, g.teamB]));
+    expect(first.byes.sort()).toEqual(TEAMS.map((t) => `t${t}`).filter((t) => !playing.includes(t)).sort());
+    expect(first.byes).toHaveLength(2);
+  });
+
+  it("marks the Teams of the viewer", async () => {
+    await db.insert(teamPlayers).values({ teamId: "tB", personId: "ada" });
+    await publishFixtures(env.DB, "2026-27");
+    const page = (await call(pageLoader, "/championnat", "ada@example.org")) as { ownTeamIds: string[] };
+    expect(page.ownTeamIds).toEqual(["tB"]);
+  });
+
+  it("shows a cancelled Wednesday as cancelled, with no game and no resting Team", async () => {
+    await publishFixtures(env.DB, "2026-27");
+    await cancelDay(env.DB, "2026-27", "2026-09-09");
+    const page = (await call(pageLoader, "/championnat", "ada@example.org")) as { days: Awaited<ReturnType<typeof getPublishedChampionnat>>["days"] };
+    const day = page.days.find((d) => d.date === "2026-09-09")!;
+    expect(day).toMatchObject({ cancelled: true, fields: [], byes: [] });
+  });
+
+  it("never shows a draft, not even to an Admin", async () => {
+    for (const email of ["boss@example.org", "ada@example.org"]) {
+      const page = (await call(pageLoader, "/championnat", email)) as { days: unknown[]; fixtures: unknown[] };
+      expect(page.days).toEqual([]);
+      expect(page.fixtures).toEqual([]);
+    }
+  });
+
   it("lets an Admin publish and edit through the page action, and no Adherent", async () => {
     const post = (email: string, form: Record<string, string>) => call(adminAction, "/admin/championnat", email, { seasonId: "2026-27", ...form });
     expect(((await post("ada@example.org", { intent: "publish" })) as Response).status).toBe(403);
