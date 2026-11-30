@@ -1505,3 +1505,110 @@ input[type="radio"] {
 .rule-number {
   font: 900 26px/1 var(--head);
 }
+
+/* /championnat: one card per Wednesday. */
+.ical-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.wednesdays {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.wednesday {
+  padding: var(--space-4);
+}
+
+.wednesday h2 {
+  margin: 0 0 var(--space-3);
+}
+
+.wednesday .cancelled {
+  margin: 0;
+  color: var(--danger-ink);
+  font-weight: 600;
+}
+
+.field-group + .field-group {
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
+}
+
+.fixture-row {
+  display: grid;
+  grid-template-columns: 180px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+}
+
+.fixture-when {
+  color: var(--mute);
+  font-size: 13px;
+}
+
+.fixture-when a {
+  color: var(--mute);
+  text-decoration: none;
+}
+
+.fixture-when a:hover {
+  text-decoration: underline;
+}
+
+.fixture-teams {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-3);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.fixture-teams .home {
+  text-align: right;
+}
+
+.fixture-teams .vs {
+  color: var(--mute);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.team-name {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.team-name.own {
+  text-decoration: underline;
+}
+
+.rest-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  margin: var(--space-3) 0 0;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
+  color: var(--mute);
+  font-size: 13px;
+}
+
+@media (max-width: 760px) {
+  .fixture-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-1);
+  }
+
+  .fixture-when {
+    text-align: center;
+  }
+}
