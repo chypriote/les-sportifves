@@ -54,6 +54,8 @@ function TypeIcon({ tournament, label }: { tournament: boolean; label: string })
   );
 }
 
+const kind = (p: { tournamentId: string | null; manualType: string | null }) => (p.manualType !== null ? "manual" : p.tournamentId ? "tournament" : "membership");
+
 export default function AdminPayments() {
   const t = useT();
   const fmt = useDates();
@@ -68,7 +70,7 @@ export default function AdminPayments() {
   const needle = search.trim().toLowerCase();
   const shown = payments.filter((p) => {
     if (!p.personId) return false;
-    if (type && (type === "tournament") !== Boolean(p.tournamentId)) return false;
+    if (type && type !== kind(p)) return false;
     if (!needle) return true;
     return [p.firstName, p.surname, p.email, p.payerEmail].some((v) => v?.toLowerCase().includes(needle));
   });
@@ -142,6 +144,7 @@ export default function AdminPayments() {
           <option value="">{t("payment.type.all")}</option>
           <option value="membership">{t("payment.type.membership")}</option>
           <option value="tournament">{t("payment.type.tournament")}</option>
+          <option value="manual">{t("payment.type.manual")}</option>
         </select>
       </div>
 
@@ -168,18 +171,26 @@ export default function AdminPayments() {
                     {p.tournamentDate && <small className="payments-sub">{fmt.date(p.tournamentDate)}</small>}
                   </td>
                   <td>
-                    <TypeIcon tournament={Boolean(p.tournamentId)} label={t(p.tournamentId ? "payment.type.tournament" : "payment.type.membership")} />
+                    {p.manualType !== null ? (
+                      <>
+                        {p.manualType} <span className="pill neutral">{t("payment.manual")}</span>
+                      </>
+                    ) : (
+                      <TypeIcon tournament={Boolean(p.tournamentId)} label={t(p.tournamentId ? "payment.type.tournament" : "payment.type.membership")} />
+                    )}
                   </td>
                   <td>
                     {p.priceName && <small className="payments-sub">{p.priceName}</small>}
                     {euros(p.amountCents)} €
                   </td>
                   <td>
-                    <button type="button" className="secondary icon-button" aria-label={t("payment.edit")} title={t("payment.edit")} onClick={() => setEditing(p.id)}>
-                      <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false" {...stroke}>
-                        <path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4" />
-                      </svg>
-                    </button>
+                    {p.manualType === null && (
+                      <button type="button" className="secondary icon-button" aria-label={t("payment.edit")} title={t("payment.edit")} onClick={() => setEditing(p.id)}>
+                        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false" {...stroke}>
+                          <path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4" />
+                        </svg>
+                      </button>
+                    )}
                   </td>
                 </tr>
                 {editing === p.id && (

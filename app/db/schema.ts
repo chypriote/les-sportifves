@@ -213,6 +213,7 @@ export const openEventLinks = sqliteTable(
 );
 
 // A Payment imported from HelloAsso, for a Membership Fee or (tournamentId set) for a Sunday Tournament.
+// A manual Payment is typed by an Admin: manualType holds its free text type, and helloassoId is "manual:<id>".
 // For a Membership Fee, personId stays null until the row matches one person or an Admin links it.
 export const payments = sqliteTable(
   "payments",
@@ -232,6 +233,7 @@ export const payments = sqliteTable(
     // The name of the HelloAsso price that the person chose, copied as text.
     priceName: text("price_name"),
     tournamentId: text("tournament_id").references(() => sundayTournaments.id),
+    manualType: text("manual_type"),
   },
   (t) => [uniqueIndex("payments_helloasso_id").on(t.helloassoId), index("payments_person").on(t.personId)],
 );

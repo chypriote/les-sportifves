@@ -5139,3 +5139,21 @@ button.danger.filled {
   gap: 0.5rem;
   align-items: center;
 }
+
+/* Manual Payments on the person record: the line, then the edit form or the delete question under it. */
+.payment-rows li:has(.payment-line) {
+  display: block;
+}
+
+.payment-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.payment-line .pill,
+.pay-label .pill,
+.payments-table .pill {
+  margin-left: var(--space-2);
+}
