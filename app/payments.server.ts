@@ -6,7 +6,7 @@ import { addMembership, createPerson } from "./people.server";
 import { parseEuros, proRataCents } from "./payments";
 
 export type ImportResult = { created: number; pending: number; skipped: number };
-export type PaymentError = "formSlug" | "season" | "payment" | "person" | "amount" | "date" | "alreadyLinked";
+export type PaymentError = "formSlug" | "season" | "payment" | "person" | "amount" | "date" | "alreadyLinked" | "tournament";
 
 const SLUG = /^[a-z0-9][a-z0-9-]*$/;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -151,37 +151,75 @@ export function paymentFields(form: FormData) {
   return { value: { amountCents, paidAt } };
 }
 
+// personId and tournamentId are left alone when absent. tournamentId null makes it a Membership Fee Payment.
 export async function updatePayment(
   d1: D1Database,
   id: string,
-  v: { amountCents: number; paidAt: string },
+  v: { amountCents: number; paidAt: string; personId?: string; tournamentId?: string | null },
 ): Promise<{ error?: PaymentError }> {
+  const db = drizzle(d1);
   if (!(await getPayment(d1, id))) return { error: "payment" };
-  await drizzle(d1).update(payments).set(v).where(eq(payments.id, id));
+  if (v.personId !== undefined) {
+    const [person] = await db.select({ id: people.id }).from(people).where(eq(people.id, v.personId));
+    if (!person) return { error: "person" };
+  }
+  if (v.tournamentId) {
+    const [tournament] = await db.select({ id: sundayTournaments.id }).from(sundayTournaments).where(eq(sundayTournaments.id, v.tournamentId));
+    if (!tournament) return { error: "tournament" };
+  }
+  const { personId, ...rest } = v;
+  await db.update(payments).set({ ...rest, ...(personId === undefined ? {} : { personId }) }).where(eq(payments.id, id));
   return {};
 }
 
-export async function listAllPayments(d1: D1Database) {
+// The people a waiting Payment may belong to: those with the payer's e-mail, else those with the payer's name.
+export function suggestPerson(
+  payment: { payerEmail: string; payerFirstName: string; payerSurname: string },
+  everyone: { id: string; firstName: string; surname: string; email: string | null; payerEmails: string[] }[],
+): string | null {
+  const email = payment.payerEmail.toLowerCase();
+  const sameEmail = everyone.filter((p) => email && (p.email?.toLowerCase() === email || p.payerEmails.some((e) => e.toLowerCase() === email)));
+  if (sameEmail.length) return sameEmail[0].id;
+  const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+  return everyone.find((p) => same(p.firstName, payment.payerFirstName) && same(p.surname, payment.payerSurname))?.id ?? null;
+}
+
+export async function listAllPayments(d1: D1Database, seasonId: string) {
   const db = drizzle(d1);
   const rows = await db
     .select({
       id: payments.id,
-      seasonName: seasons.name,
       personId: payments.personId,
       firstName: people.firstName,
       surname: people.surname,
+      email: people.email,
       amountCents: payments.amountCents,
       paidAt: payments.paidAt,
       payerEmail: payments.payerEmail,
       payerFirstName: payments.payerFirstName,
       payerSurname: payments.payerSurname,
+      tournamentId: payments.tournamentId,
+      tournamentDate: sundayTournaments.date,
     })
     .from(payments)
-    .innerJoin(seasons, eq(seasons.id, payments.seasonId))
     .leftJoin(people, eq(people.id, payments.personId))
+    .leftJoin(sundayTournaments, eq(sundayTournaments.id, payments.tournamentId))
+    .where(eq(payments.seasonId, seasonId))
     .orderBy(desc(payments.paidAt));
-  const everyone = await db.select({ id: people.id, firstName: people.firstName, surname: people.surname }).from(people).orderBy(asc(people.surname), asc(people.firstName));
-  return { payments: rows, people: everyone };
+  const everyone = await db
+    .select({ id: people.id, firstName: people.firstName, surname: people.surname, email: people.email, payerEmails: people.payerEmails })
+    .from(people)
+    .orderBy(asc(people.surname), asc(people.firstName));
+  const tournaments = await db
+    .select({ id: sundayTournaments.id, date: sundayTournaments.date })
+    .from(sundayTournaments)
+    .where(eq(sundayTournaments.seasonId, seasonId))
+    .orderBy(asc(sundayTournaments.date));
+  return {
+    payments: rows.map((p) => ({ ...p, suggestedPersonId: p.personId ? null : suggestPerson(p, everyone) })),
+    people: everyone.map(({ id, firstName, surname }) => ({ id, firstName, surname })),
+    tournaments,
+  };
 }
 
 export async function listSeasonsWithForms(d1: D1Database) {

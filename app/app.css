@@ -4729,3 +4729,123 @@ button.danger.filled {
     display: none;
   }
 }
+
+
+/* Admin Payments */
+.payments-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
+}
+
+.payments-total {
+  margin: 0;
+}
+
+.status-bar {
+  margin: 0 0 var(--space-3);
+  padding: var(--space-2) var(--space-4);
+  border-radius: 8px;
+  font: 700 13px var(--body);
+}
+
+.status-bar.warn {
+  background: var(--warn);
+  color: var(--warn-ink);
+}
+
+.to-handle {
+  display: grid;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+  padding: var(--space-3);
+  background: var(--warn-soft);
+  border: 1px solid var(--warn-line);
+  border-radius: 8px;
+}
+
+.to-handle form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.to-handle select {
+  margin-top: 0;
+}
+
+.to-handle-payer {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 200px;
+  font-size: 13px;
+}
+
+.tool-line {
+  display: flex;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+.tool-line input {
+  flex: 1;
+  margin-top: 0;
+}
+
+.tool-line select {
+  margin-top: 0;
+}
+
+.type-icon {
+  display: inline-flex;
+  color: var(--mute);
+}
+
+.payments-sub {
+  display: block;
+  color: var(--mute);
+}
+
+.edit-row td {
+  padding: var(--space-3);
+  background: var(--surface);
+  border: 1px solid var(--ink);
+}
+
+.edit-under-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3);
+}
+
+.edit-buttons {
+  display: flex;
+  gap: var(--space-2);
+}
+
+@media (max-width: 760px) {
+  .payments-table thead {
+    display: none;
+  }
+
+  .payments-table,
+  .payments-table tbody,
+  .payments-table tr,
+  .payments-table td {
+    display: block;
+  }
+
+  .payments-table tr:not(.edit-row) {
+    margin-bottom: var(--space-2);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+  }
+
+  .payments-table td {
+    border-bottom: 0;
+  }
+}
