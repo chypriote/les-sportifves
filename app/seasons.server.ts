@@ -73,6 +73,8 @@ export async function draftPool(d1: D1Database, seasonId: string) {
       gender: people.gender,
       playerLevel: memberships.playerLevel,
       regularity: memberships.regularity,
+      fiveASide: memberships.fiveASide,
+      sevenASide: memberships.sevenASide,
     })
     .from(memberships)
     .innerJoin(people, eq(people.id, memberships.personId))
