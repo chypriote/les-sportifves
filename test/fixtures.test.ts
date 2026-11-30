@@ -44,12 +44,12 @@ async function cookieFor(email: string) {
   return res.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ");
 }
 
-async function call(fn: unknown, path: string, email: string | null, params: Record<string, string> = {}, form?: Record<string, string>) {
+async function call(fn: unknown, path: string, email: string | null, params: Record<string, string> = {}, form?: Record<string, string | string[]>) {
   const headers: Record<string, string> = email ? { cookie: await cookieFor(email) } : {};
   let body: FormData | undefined;
   if (form) {
     body = new FormData();
-    for (const [k, v] of Object.entries(form)) body.append(k, v);
+    for (const [k, v] of Object.entries(form)) for (const x of [v].flat()) body.append(k, x);
   }
   const request = new Request(ORIGIN + path, { method: body ? "POST" : "GET", headers, body });
   try {
@@ -189,6 +189,31 @@ describe("Opponent colours", () => {
     expect(await setOpponentKits(env.DB, "opp", { home: ["#111111", "#222222", "#333333", "#444444"], away: [] })).toEqual({ error: "opponentColours" });
     expect(await setOpponentKits(env.DB, "opp", { home: ["#12345"], away: [] })).toEqual({ error: "opponentColours" });
     expect(await setOpponentKits(env.DB, "nope", { home: [], away: [] })).toEqual({ error: "opponentNotFound" });
+  });
+});
+
+describe("/admin/opponents", () => {
+  it("saves the name and the colours together, and refuses a bad name without touching the colours", async () => {
+    await db.insert(opponents).values({ id: "opp", name: "Libre" });
+    const save = (name: string, kitHome: string[]) =>
+      call(adminOpponentsAction, "/admin/opponents", "boss@example.org", {}, { intent: "save", id: "opp", name, kitHome });
+    await save("Rivaux FC", ["#111111"]);
+    expect((await listOpponents(env.DB))[0]).toMatchObject({ name: "Rivaux FC", kitHome: ["#111111"] });
+    expect(await save(" ", ["#222222"])).toEqual({ error: "opponentName" });
+    expect((await listOpponents(env.DB))[0]).toMatchObject({ name: "Rivaux FC", kitHome: ["#111111"] });
+  });
+
+  it("archives, unarchives, and refuses to delete an Opponent that has Fixtures", async () => {
+    await createFixture(env.DB, "t7", base);
+    const [o] = await db.select().from(opponents);
+    const run = (intent: string) => call(adminOpponentsAction, "/admin/opponents", "boss@example.org", {}, { intent, id: o.id });
+    await run("archive");
+    expect((await listOpponents(env.DB)).map((x) => x.id)).toEqual([]);
+    expect((await listOpponents(env.DB, true)).map((x) => x.id)).toEqual([o.id]);
+    await run("unarchive");
+    expect((await listOpponents(env.DB)).map((x) => x.id)).toEqual([o.id]);
+    expect(await run("delete")).toEqual({ error: "opponentHasFixtures" });
+    expect(await db.select().from(opponents)).toHaveLength(1);
   });
 });
 

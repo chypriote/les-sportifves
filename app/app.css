@@ -4318,3 +4318,95 @@ a[aria-disabled="true"] {
     display: inline;
   }
 }
+
+/* /admin/opponents: list on the left, card of the selected Opponent on the right. */
+.opponent-admin {
+  display: grid;
+  grid-template-columns: minmax(260px, 1fr) minmax(320px, 1.2fr);
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.opponent-admin-tools {
+  display: flex;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+.opponent-admin-tools input {
+  flex: 1;
+}
+
+.opponent-admin-tools .icon-button.active {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.opponent-admin-list ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.opponent-admin-list li a {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 9px 8px;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.opponent-admin-list li a[aria-current="true"] {
+  background: var(--selected);
+}
+
+.opponent-admin-name {
+  display: inline-flex;
+  align-items: center;
+  flex: 1;
+  gap: var(--space-2);
+  min-width: 0;
+  font-weight: 600;
+}
+
+.opponent-admin-back {
+  display: none;
+  margin-bottom: var(--space-3);
+}
+
+.opponent-admin-actions {
+  display: flex;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+
+.opponent-admin-actions button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.opponent-admin-actions .danger {
+  color: var(--danger-ink);
+  border-color: var(--danger);
+}
+
+@media (max-width: 760px) {
+  .opponent-admin {
+    grid-template-columns: 1fr;
+  }
+
+  .opponent-admin[data-card-open="true"] .opponent-admin-list,
+  .opponent-admin[data-card-open="false"] .opponent-admin-card {
+    display: none;
+  }
+
+  .opponent-admin-back {
+    display: inline-block;
+  }
+
+  .opponent-admin-actions .label {
+    display: none;
+  }
+}
