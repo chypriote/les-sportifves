@@ -1,0 +1,1 @@
+ALTER TABLE `opponents` ADD `archived` integer DEFAULT false NOT NULL;
