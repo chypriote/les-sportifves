@@ -62,8 +62,12 @@ _Avoid_: Attendance rate, assiduité
 How well an Adherent plays, as a number from 1 (grand débutant) to 5 (confirmé). The Adherent answers in the HelloAsso membership form, for one Season. Admins read it when they form Teams. It is not the Level of a Sunday Tournament.
 _Avoid_: Level (alone), rank, skill
 
+**Health Questionnaire**:
+The document in which an Adherent answers the health questions, for one Season. It tells whether the Adherent needs a Medical Certificate.
+_Avoid_: Health form, questionnaire de santé (in code)
+
 **Medical Certificate**:
-The document that shows an Adherent may play football, for one Season, with a validity date.
+The document that shows an Adherent may play football, for one Season, with a validity date. An Adherent needs one only when their Health Questionnaire says so.
 _Avoid_: Certificat médical (in code), health form
 
 **Membership Fee**:
