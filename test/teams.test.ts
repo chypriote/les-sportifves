@@ -10,7 +10,7 @@ import { action as adminTeamAction } from "../app/routes/admin-team";
 import { action as adminTeamsAction, loader as adminTeamsLoader } from "../app/routes/admin-teams";
 import { loader as teamLoader } from "../app/routes/team";
 import { loader as teamsLoader } from "../app/routes/teams";
-import { createTeam, removeTeam, navAccess, renameTeam, roleLabel, setCaptain, setPlayers } from "../app/teams.server";
+import { createTeam, listTeams, removeTeam, navAccess, renameTeam, roleLabel, setCaptain, setPlayers, setTeamKits } from "../app/teams.server";
 
 const ORIGIN = "https://example.test";
 const db = drizzle(env.DB);
@@ -98,6 +98,26 @@ describe("Team management", () => {
     expect(await createTeam(env.DB, { name: " ", format: "five" })).toEqual({ error: "teamName" });
     expect(await createTeam(env.DB, { name: "X", format: "nine" })).toEqual({ error: "teamFormat" });
     expect(await renameTeam(env.DB, "t7", "")).toEqual({ error: "teamName" });
+  });
+
+  it("stores one colour for a 5-a-side Team, and a home and an away kit of 1 to 3 colours for a 7-a-side Team", async () => {
+    expect((await listTeams(env.DB, "2026-10-01")).find((t) => t.id === "t5a")).toMatchObject({ kitHome: null, kitAway: null });
+    expect(await setTeamKits(env.DB, "t5a", { home: ["#D64545"], away: [] })).toEqual({});
+    expect(await setTeamKits(env.DB, "t7", { home: ["#3BAA74", "#ffffff"], away: ["#1b2a41", "#f2c94c", "#ffffff"] })).toEqual({});
+    const list = await listTeams(env.DB, "2026-10-01");
+    expect(list.find((t) => t.id === "t5a")).toMatchObject({ kitHome: ["#d64545"], kitAway: null });
+    expect(list.find((t) => t.id === "t7")).toMatchObject({ kitHome: ["#3baa74", "#ffffff"], kitAway: ["#1b2a41", "#f2c94c", "#ffffff"] });
+    expect(await setTeamKits(env.DB, "t7", { home: [], away: [] })).toEqual({});
+    expect((await listTeams(env.DB, "2026-10-01")).find((t) => t.id === "t7")).toMatchObject({ kitHome: null, kitAway: null });
+  });
+
+  it("refuses colours that do not fit the Format or are not colours", async () => {
+    expect(await setTeamKits(env.DB, "t5a", { home: ["#d64545", "#ffffff"], away: [] })).toEqual({ error: "teamColours" });
+    expect(await setTeamKits(env.DB, "t5a", { home: ["#d64545"], away: ["#ffffff"] })).toEqual({ error: "teamColours" });
+    expect(await setTeamKits(env.DB, "t7", { home: ["#111111", "#222222", "#333333", "#444444"], away: [] })).toEqual({ error: "teamColours" });
+    expect(await setTeamKits(env.DB, "t7", { home: ["red"], away: [] })).toEqual({ error: "teamColours" });
+    expect(await setTeamKits(env.DB, "nope", { home: [], away: [] })).toEqual({ error: "teamNotFound" });
+    expect((await listTeams(env.DB, "2026-10-01")).find((t) => t.id === "t7")).toMatchObject({ kitHome: null, kitAway: null });
   });
 
   it("needs a Membership for the Season to be Captain or player", async () => {

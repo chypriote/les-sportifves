@@ -14,6 +14,7 @@ import {
   mergeOpponents,
   listTeamFixtures,
   renameOpponent,
+  setOpponentKits,
   updateFixture,
   type FixtureInput,
 } from "../app/fixtures.server";
@@ -168,6 +169,25 @@ describe("Opponents", () => {
     expect(await deleteOpponent(env.DB, used.id)).toEqual({ error: "opponentHasFixtures" });
     expect(await deleteOpponent(env.DB, "free")).toEqual({});
     expect((await db.select().from(opponents)).map((o) => o.name)).toEqual(["Rivaux FC"]);
+  });
+});
+
+describe("Opponent colours", () => {
+  it("stores a home and an away kit of 1 to 3 colours, shown in the list and on the Opponent page", async () => {
+    await db.insert(opponents).values({ id: "opp", name: "Libre" });
+    expect((await listOpponents(env.DB))[0]).toMatchObject({ kitHome: null, kitAway: null });
+    expect(await setOpponentKits(env.DB, "opp", { home: ["#444B52", "#e8833a"], away: ["#e8833a"] })).toEqual({});
+    expect((await listOpponents(env.DB))[0]).toMatchObject({ kitHome: ["#444b52", "#e8833a"], kitAway: ["#e8833a"] });
+    expect((await getOpponentPage(env.DB, "opp"))?.opponent).toMatchObject({ kitHome: ["#444b52", "#e8833a"], kitAway: ["#e8833a"] });
+    expect(await setOpponentKits(env.DB, "opp", { home: [], away: ["#e8833a"] })).toEqual({});
+    expect((await listOpponents(env.DB))[0]).toMatchObject({ kitHome: null, kitAway: ["#e8833a"] });
+  });
+
+  it("refuses more than 3 colours, a text that is not a colour, and an unknown Opponent", async () => {
+    await db.insert(opponents).values({ id: "opp", name: "Libre" });
+    expect(await setOpponentKits(env.DB, "opp", { home: ["#111111", "#222222", "#333333", "#444444"], away: [] })).toEqual({ error: "opponentColours" });
+    expect(await setOpponentKits(env.DB, "opp", { home: ["#12345"], away: [] })).toEqual({ error: "opponentColours" });
+    expect(await setOpponentKits(env.DB, "nope", { home: [], away: [] })).toEqual({ error: "opponentNotFound" });
   });
 });
 

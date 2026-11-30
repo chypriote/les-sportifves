@@ -2,10 +2,11 @@ import { and, asc, eq, inArray, or } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import { shortNames } from "./adherents";
 import { FORMATS, memberships, people, seasons, teamPlayers, teams, type Format } from "./db/schema";
+import { parseKit } from "./kits";
 import { activeMembership } from "./memberships.server";
 import type { NavAccess } from "./panel";
 
-export type TeamError = "teamName" | "teamFormat" | "teamNotFound" | "captainNoMembership" | "playerNoMembership";
+export type TeamError = "teamName" | "teamFormat" | "teamNotFound" | "teamColours" | "captainNoMembership" | "playerNoMembership";
 
 
 async function currentSeasonId(d1: D1Database) {
@@ -46,6 +47,19 @@ export async function renameTeam(d1: D1Database, id: string, name: string): Prom
   const clean = parseName(name);
   if (!clean) return { error: "teamName" };
   await drizzle(d1).update(teams).set({ name: clean }).where(eq(teams.id, id));
+  return {};
+}
+
+// A 5-a-side Team has one colour and no away kit. A 7-a-side Team has a home and an away kit.
+export async function setTeamKits(d1: D1Database, id: string, input: { home: string[]; away: string[] }): Promise<{ error?: TeamError }> {
+  const db = drizzle(d1);
+  const [team] = await db.select({ format: teams.format }).from(teams).where(eq(teams.id, id));
+  if (!team) return { error: "teamNotFound" };
+  const five = team.format === "five";
+  const kitHome = parseKit(input.home, five ? 1 : 3);
+  const kitAway = parseKit(input.away, five ? 0 : 3);
+  if (kitHome === "invalid" || kitAway === "invalid") return { error: "teamColours" };
+  await db.update(teams).set({ kitHome, kitAway }).where(eq(teams.id, id));
   return {};
 }
 
@@ -125,7 +139,7 @@ export async function phonesVisibleTo(d1: D1Database, viewerId: string): Promise
 async function currentTeams(d1: D1Database, today: string) {
   const db = drizzle(d1);
   const list = await db
-    .select({ id: teams.id, name: teams.name, format: teams.format, captainId: teams.captainId, seasonId: teams.seasonId })
+    .select({ id: teams.id, name: teams.name, format: teams.format, captainId: teams.captainId, seasonId: teams.seasonId, kitHome: teams.kitHome, kitAway: teams.kitAway })
     .from(teams)
     .innerJoin(seasons, eq(seasons.id, teams.seasonId))
     .where(eq(seasons.isCurrent, true))
@@ -146,6 +160,8 @@ export type TeamSummary = {
   id: string;
   name: string;
   format: Format;
+  kitHome: string[] | null;
+  kitAway: string[] | null;
   captain: { id: string; name: string } | null;
   players: { id: string; name: string }[];
 };
@@ -156,6 +172,8 @@ function summarise(c: Awaited<ReturnType<typeof currentTeams>>): TeamSummary[] {
     id: t.id,
     name: t.name,
     format: t.format,
+    kitHome: t.kitHome,
+    kitAway: t.kitAway,
     captain: person(t.captainId),
     players: c.links
       .filter((l) => l.teamId === t.id)
