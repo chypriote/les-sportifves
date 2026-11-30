@@ -20,7 +20,7 @@ export async function importWaitList(
   const result: WaitListImportResult = { waiting: 0, known: 0, women: 0, ambiguous: 0 };
   for (const r of await client.listEventRegistrations(tournament.registrationFormSlug)) {
     if (!r.free) continue;
-    const person = await personForPayer(d1, { id: r.id, amountCents: 0, date: r.registeredAt, payer: r.payer, teamPreference: null });
+    const person = await personForPayer(d1, { id: r.id, amountCents: 0, date: r.registeredAt, payer: r.payer, teamPreference: null, priceName: null });
     if (!person) {
       result.ambiguous++;
       continue;

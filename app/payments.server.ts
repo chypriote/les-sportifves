@@ -1,7 +1,7 @@
 import { and, asc, desc, eq, isNull, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
-import { paymentsFromExport, type HelloAssoClient, type HelloAssoPayment } from "./helloasso.server";
-import { memberships, payments, people, seasons, sundayTournaments } from "./db/schema";
+import { paymentsFromExport, type HelloAssoClient, type HelloAssoPayment, type HelloAssoPrices } from "./helloasso.server";
+import { memberships, payments, people, seasonPrices, seasons, sundayTournaments } from "./db/schema";
 import { addMembership, createPerson } from "./people.server";
 import { parseEuros, proRataCents } from "./payments";
 
@@ -19,6 +19,59 @@ export async function setFormSlug(d1: D1Database, seasonId: string, slug: string
   if (!season) return { error: "season" };
   await db.update(seasons).set({ helloassoFormSlug: clean || null }).where(eq(seasons.id, seasonId));
   return {};
+}
+
+export type PriceFormats = { name: string; fiveASide: boolean; sevenASide: boolean };
+
+// The prices of a Season's membership form, by name, with the Formats that an Admin ticked.
+export async function listPrices(d1: D1Database, seasonId: string): Promise<PriceFormats[]> {
+  return drizzle(d1)
+    .select({ name: seasonPrices.name, fiveASide: seasonPrices.fiveASide, sevenASide: seasonPrices.sevenASide })
+    .from(seasonPrices)
+    .where(eq(seasonPrices.seasonId, seasonId))
+    .orderBy(asc(seasonPrices.name));
+}
+
+// A price the app did not know yet gets no Format; a known price keeps its ticks.
+async function addPrices(d1: D1Database, seasonId: string, names: string[]) {
+  for (const name of names) await drizzle(d1).insert(seasonPrices).values({ seasonId, name }).onConflictDoNothing();
+}
+
+// Reads the prices of the Season's form from HelloAsso.
+export async function syncPrices(d1: D1Database, client: HelloAssoPrices, seasonId: string): Promise<{ error?: PaymentError }> {
+  const [season] = await drizzle(d1).select().from(seasons).where(eq(seasons.id, seasonId));
+  if (!season) return { error: "season" };
+  if (!season.helloassoFormSlug) return { error: "formSlug" };
+  await addPrices(d1, seasonId, await client.listMembershipPrices(season.helloassoFormSlug));
+  return {};
+}
+
+export async function setPriceFormats(d1: D1Database, seasonId: string, prices: PriceFormats[]) {
+  const db = drizzle(d1);
+  for (const { name, fiveASide, sevenASide } of prices) {
+    await db
+      .insert(seasonPrices)
+      .values({ seasonId, name, fiveASide, sevenASide })
+      .onConflictDoUpdate({ target: [seasonPrices.seasonId, seasonPrices.name], set: { fiveASide, sevenASide } });
+  }
+}
+
+// One "price" per row; "five" and "seven" hold the names of the ticked prices.
+export function priceFormatsFromForm(form: FormData): PriceFormats[] {
+  const five = new Set(form.getAll("five").map(String));
+  const seven = new Set(form.getAll("seven").map(String));
+  return form.getAll("price").map((value) => ({ name: String(value), fiveASide: five.has(String(value)), sevenASide: seven.has(String(value)) }));
+}
+
+// The Formats that a price gives; none for no price name or a price with no tick.
+async function formatsOfPrice(d1: D1Database, seasonId: string, priceName: string | null) {
+  const none = { fiveASide: false, sevenASide: false };
+  if (!priceName) return none;
+  const [price] = await drizzle(d1)
+    .select({ fiveASide: seasonPrices.fiveASide, sevenASide: seasonPrices.sevenASide })
+    .from(seasonPrices)
+    .where(and(eq(seasonPrices.seasonId, seasonId), eq(seasonPrices.name, priceName)));
+  return price ?? none;
 }
 
 export async function peopleWithEmail(d1: D1Database, email: string): Promise<string[]> {
@@ -76,9 +129,11 @@ async function recordPayment(d1: D1Database, seasonId: string, p: HelloAssoPayme
     payerFirstName: p.payer.firstName,
     payerSurname: p.payer.lastName,
     teamPreference: p.teamPreference,
+    priceName: p.priceName,
   });
+  if (p.priceName) await addPrices(d1, seasonId, [p.priceName]);
   if (!personId) return "pending";
-  await addMembership(d1, { personId, seasonId, teamPreference: p.teamPreference });
+  await addMembership(d1, { personId, seasonId, teamPreference: p.teamPreference, ...(await formatsOfPrice(d1, seasonId, p.priceName)) });
   return "created";
 }
 
@@ -118,7 +173,12 @@ export async function linkPayment(d1: D1Database, paymentId: string, personId: s
   const [person] = await drizzle(d1).select({ id: people.id }).from(people).where(eq(people.id, personId));
   if (!person) return { error: "person" };
   await drizzle(d1).update(payments).set({ personId }).where(eq(payments.id, paymentId));
-  await addMembership(d1, { personId, seasonId: payment.seasonId, teamPreference: payment.teamPreference });
+  await addMembership(d1, {
+    personId,
+    seasonId: payment.seasonId,
+    teamPreference: payment.teamPreference,
+    ...(await formatsOfPrice(d1, payment.seasonId, payment.priceName)),
+  });
   return {};
 }
 
@@ -198,6 +258,7 @@ export async function listAllPayments(d1: D1Database, seasonId: string) {
       payerEmail: payments.payerEmail,
       payerFirstName: payments.payerFirstName,
       payerSurname: payments.payerSurname,
+      priceName: payments.priceName,
       tournamentId: payments.tournamentId,
       tournamentDate: sundayTournaments.date,
     })
@@ -239,6 +300,7 @@ export async function paymentsOfPerson(d1: D1Database, personId: string) {
       isCurrentSeason: seasons.isCurrent,
       amountCents: payments.amountCents,
       paidAt: payments.paidAt,
+      priceName: payments.priceName,
       tournamentDate: sundayTournaments.date,
     })
     .from(payments)

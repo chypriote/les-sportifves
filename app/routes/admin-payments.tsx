@@ -116,7 +116,10 @@ export default function AdminPayments() {
                   <span>{p.payerEmail}</span>
                 </span>
                 <TypeIcon tournament={Boolean(p.tournamentId)} label={t(p.tournamentId ? "payment.type.tournament" : "payment.type.membership")} />
-                <span>{euros(p.amountCents)} €</span>
+                <span>
+                  {p.priceName && <small className="payments-sub">{p.priceName}</small>}
+                  {euros(p.amountCents)} €
+                </span>
                 <select name="personId" aria-label={t("payment.person")} defaultValue={p.suggestedPersonId ?? ""}>
                   <option value="" disabled />
                   {people.map((x) => (
@@ -167,7 +170,10 @@ export default function AdminPayments() {
                   <td>
                     <TypeIcon tournament={Boolean(p.tournamentId)} label={t(p.tournamentId ? "payment.type.tournament" : "payment.type.membership")} />
                   </td>
-                  <td>{euros(p.amountCents)} €</td>
+                  <td>
+                    {p.priceName && <small className="payments-sub">{p.priceName}</small>}
+                    {euros(p.amountCents)} €
+                  </td>
                   <td>
                     <button type="button" className="secondary icon-button" aria-label={t("payment.edit")} title={t("payment.edit")} onClick={() => setEditing(p.id)}>
                       <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false" {...stroke}>

@@ -7,7 +7,7 @@ import { PitchBanner } from "../components/PitchBanner";
 import { useDates } from "../dates";
 import { prefixFor, useLang, useT } from "../i18n";
 import { helloAssoClientFromEnv } from "../helloasso.server";
-import { firstLoad, importPayments } from "../payments.server";
+import { firstLoad, importPayments, priceFormatsFromForm, setPriceFormats, syncPrices } from "../payments.server";
 import { formText } from "../form";
 import { requireAdmin } from "../session.server";
 import { createDraftSeason, listSeasonOverviews, publishDraft, updateSeason } from "../seasons.server";
@@ -45,7 +45,21 @@ export async function action({ request }: Route.ActionArgs) {
       endDate: formText(form, "endDate"),
       formLink: formText(form, "formLink"),
     });
-    return updated.error ? { error: updated.error, failedSeason: seasonId } : { saved: seasonId };
+    if (updated.error) return { error: updated.error, failedSeason: seasonId };
+    // The Season is saved; the prices of its form are listed for the Admin to tick the Formats.
+    const client = helloAssoClientFromEnv(env);
+    if (client && formText(form, "formLink")) {
+      try {
+        await syncPrices(env.DB, client, seasonId);
+      } catch {
+        return { saved: seasonId, error: "helloassoFailed" as const };
+      }
+    }
+    return { saved: seasonId };
+  }
+  if (intent === "setPriceFormats") {
+    await setPriceFormats(env.DB, seasonId, priceFormatsFromForm(form));
+    return { error: undefined };
   }
   if (intent === "firstLoad") {
     const file = form.get("file");
@@ -135,6 +149,30 @@ function SeasonCard({ season, organization, children }: { season: Overview; orga
               </svg>
             </button>
           </div>
+          {season.prices.length > 0 && (
+            <Form method="post">
+              <input type="hidden" name="intent" value="setPriceFormats" />
+              <input type="hidden" name="seasonId" value={season.id} />
+              <h3>{t("seasons.prices")}</h3>
+              <ul className="payment-rows">
+                {season.prices.map((p) => (
+                  <li key={p.name}>
+                    <input type="hidden" name="price" value={p.name} />
+                    <span>{p.name}</span>
+                    <label className="chip">
+                      <input type="checkbox" name="five" value={p.name} defaultChecked={p.fiveASide} /> {t("teams.five")}
+                    </label>
+                    <label className="chip">
+                      <input type="checkbox" name="seven" value={p.name} defaultChecked={p.sevenASide} /> {t("teams.seven")}
+                    </label>
+                  </li>
+                ))}
+              </ul>
+              <div className="form-actions buttons">
+                <button type="submit">{t("save")}</button>
+              </div>
+            </Form>
+          )}
           <p className="season-facts">
             {t("seasons.adherents")}: {season.adherents}
           </p>

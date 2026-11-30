@@ -1,6 +1,6 @@
 import { asc, count, desc, eq, inArray, isNull, lt, max, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
-import { memberships, payments, people, seasons, teamPlayers, teams } from "./db/schema";
+import { memberships, payments, people, seasonPrices, seasons, teamPlayers, teams } from "./db/schema";
 import { formSlugFromLink } from "./tournaments";
 
 export type SeasonError = "seasonDates" | "seasonExists" | "draftExists" | "noCurrentSeason" | "noDraft" | "formLink" | "season";
@@ -134,8 +134,8 @@ export async function publishDraft(d1: D1Database): Promise<{ id: string } | { e
   return { id: draft.id };
 }
 
-// Every Season, latest first, with what the Seasons page shows: Adherents, and the Membership Fee Payments
-// (the last one's date, how many have no person yet).
+// Every Season, latest first, with what the Seasons page shows: Adherents, the Membership Fee Payments
+// (the last one's date, how many have no person yet) and the prices of the form with their Formats.
 export async function listSeasonOverviews(d1: D1Database) {
   const db = drizzle(d1);
   const all = await db.select().from(seasons).orderBy(desc(seasons.startDate));
@@ -150,6 +150,7 @@ export async function listSeasonOverviews(d1: D1Database) {
     .from(payments)
     .where(isNull(payments.tournamentId))
     .groupBy(payments.seasonId);
+  const prices = await db.select().from(seasonPrices).orderBy(asc(seasonPrices.name));
   return all.map((s) => {
     const fee = fees.find((f) => f.seasonId === s.id);
     return {
@@ -164,6 +165,7 @@ export async function listSeasonOverviews(d1: D1Database) {
       payments: fee?.n ?? 0,
       toLink: fee?.toLink ?? 0,
       lastPaymentDate: fee?.last ?? null,
+      prices: prices.filter((p) => p.seasonId === s.id).map(({ name, fiveASide, sevenASide }) => ({ name, fiveASide, sevenASide })),
     };
   });
 }

@@ -29,6 +29,7 @@ export type OwnPayment = {
   isCurrentSeason: boolean;
   amountCents: number;
   paidAt: string;
+  priceName: string | null;
   tournamentDate: string | null;
 };
 

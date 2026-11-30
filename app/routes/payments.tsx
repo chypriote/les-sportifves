@@ -47,7 +47,10 @@ function SeasonCard({ season, open }: { season: SeasonPayments; open: boolean })
               <PaymentIcon tournament={tournament} />
               <span className="pay-label">{t(tournament ? "payments.tournament" : "payments.membership")}</span>
               <span className="pay-date">{fmt.date(p.paidAt)}</span>
-              <span className="pay-amount">{euros(p.amountCents)} €</span>
+              <span className="pay-amount">
+                {p.priceName && <small className="payments-sub">{p.priceName}</small>}
+                {euros(p.amountCents)} €
+              </span>
             </li>
           );
         })}

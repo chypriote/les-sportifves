@@ -297,6 +297,15 @@ export default function AdminPerson() {
                       <label>
                         {t("membership.endDate")} <input type="date" name="endDate" defaultValue={m.endDate ?? ""} />
                       </label>
+                      <fieldset className="chips">
+                        <legend>{t("membership.formats")}</legend>
+                        <label className="chip">
+                          <input type="checkbox" name="formats" value="five" defaultChecked={m.fiveASide} /> {t("teams.five")}
+                        </label>
+                        <label className="chip">
+                          <input type="checkbox" name="formats" value="seven" defaultChecked={m.sevenASide} /> {t("teams.seven")}
+                        </label>
+                      </fieldset>
                       <div className="form-actions buttons">
                         <button type="submit">{t("save")}</button>
                       </div>
@@ -340,7 +349,10 @@ export default function AdminPerson() {
                     <li key={p.id}>
                       <span>{p.tournamentDate ? `${t("payment.tournament")} ${fmt.date(p.tournamentDate)}` : t("payment.membership")}</span>
                       <span className="mute">{fmt.date(p.paidAt)}</span>
-                      <strong>{euros(p.amountCents)} €</strong>
+                      <strong>
+                        {p.priceName && <small className="payments-sub">{p.priceName}</small>}
+                        {euros(p.amountCents)} €
+                      </strong>
                     </li>
                   ))}
                 </ul>,
