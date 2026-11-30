@@ -35,3 +35,11 @@ export function pickBalanced<T extends { side: Side | null }>(ordered: T[], n: n
 export function tallySides(sides: (Side | null)[]) {
   return { women: sides.filter((s) => s === "women").length, men: sides.filter((s) => s === "men").length };
 }
+
+export type SessionState = "upcoming" | "played" | "cancelled";
+
+// today and date are YYYY-MM-DD. A Session today is still to come.
+export function sessionState(s: { date: string; cancelled: boolean }, today: string): SessionState {
+  if (s.cancelled) return "cancelled";
+  return s.date >= today ? "upcoming" : "played";
+}

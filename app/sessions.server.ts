@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, lt } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, lt, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import { shortNames } from "./adherents";
 import {
@@ -31,10 +31,17 @@ export async function ensureSessions(d1: D1Database): Promise<void> {
   for (let i = 0; i < rows.length; i += 20) await db.insert(mondaySessions).values(rows.slice(i, i + 20)).onConflictDoNothing();
 }
 
+// invited: the size of the Invitation list, the only list every Adherent sees.
 // Admins also see the Sessions of past Seasons, read only.
 export async function listSessions(d1: D1Database, withPast = false) {
   return drizzle(d1)
-    .select({ id: mondaySessions.id, date: mondaySessions.date, cancelled: mondaySessions.cancelled, isCurrent: seasons.isCurrent })
+    .select({
+      id: mondaySessions.id,
+      date: mondaySessions.date,
+      cancelled: mondaySessions.cancelled,
+      isCurrent: seasons.isCurrent,
+      invited: sql<number>`(select count(*) from ${mondayInvitations} where ${mondayInvitations.sessionId} = ${mondaySessions.id})`,
+    })
     .from(mondaySessions)
     .innerJoin(seasons, eq(seasons.id, mondaySessions.seasonId))
     .where(withPast ? eq(seasons.isDraft, false) : eq(seasons.isCurrent, true))
