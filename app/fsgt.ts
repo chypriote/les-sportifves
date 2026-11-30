@@ -224,9 +224,6 @@ export function planFsgtUpdate(page: FsgtPlanPage, known: FsgtKnown, answers: Fs
   const { lines } = page;
   const lower = (s: string) => s.toLowerCase();
   const sameName = <T extends { name: string }>(rows: T[], name: string) => rows.find((x) => lower(x.name) === lower(name));
-  // The answer "new" looks for the stored name as the database lowers it: letters A to Z only.
-  const asciiLower = (s: string) => s.replace(/[A-Z]/g, (c) => c.toLowerCase());
-  const sameStoredName = <T extends { name: string }>(rows: T[], name: string) => rows.find((x) => asciiLower(x.name) === lower(name));
   const byKey = new Map(known.aliases.map((a) => [a.alias, { ...a }]));
   const byId = new Map([...byKey.values()].filter((a) => a.fsgtId && a.alias.startsWith("team:")).map((a) => [a.fsgtId!, a]));
   const teams = [...known.teams];
@@ -268,8 +265,8 @@ export function planFsgtUpdate(page: FsgtPlanPage, known: FsgtKnown, answers: Fs
     if (fsgtId && scope === "team") byId.set(fsgtId, added);
   };
   const rememberTeam = (side: FsgtSide, hit: Hit) => remember("team", side.name, side.id, hit.kind, hit.recordId);
-  const opponentNamed = (name: string, archived: boolean, find = sameName) => {
-    const same = find(opponents, name);
+  const opponentNamed = (name: string, archived: boolean) => {
+    const same = sameName(opponents, name);
     if (same) return same.id;
     const opponent = { id: newId(), name, archived };
     plan.opponents.push(opponent);
@@ -312,7 +309,7 @@ export function planFsgtUpdate(page: FsgtPlanPage, known: FsgtKnown, answers: Fs
       } else if (answer.startsWith("opp:")) {
         const id = answer.slice(4);
         if (opponents.some((x) => x.id === id)) rememberTeam(side, { kind: "opponent", recordId: id });
-      } else if (answer === "new") rememberTeam(side, { kind: "opponent", recordId: opponentNamed(side.name, false, sameStoredName) });
+      } else if (answer === "new") rememberTeam(side, { kind: "opponent", recordId: opponentNamed(side.name, false) });
     }
     // The names still unclear. When no side is one of our Teams yet, every name is asked once;
     // then only the clubs and Fields of the lines that have one of our Teams.
@@ -337,7 +334,7 @@ export function planFsgtUpdate(page: FsgtPlanPage, known: FsgtKnown, answers: Fs
     for (const [key, asked] of fieldsAsked) {
       const answer = answers.fields[key];
       if (!answer) continue;
-      let id = answer === "new" ? sameStoredName(fields, asked.name)?.id : fields.find((f) => f.id === answer)?.id;
+      let id = answer === "new" ? sameName(fields, asked.name)?.id : fields.find((f) => f.id === answer)?.id;
       if (!id && answer === "new") {
         id = newId();
         plan.fields.push({ id, name: asked.name, address: addressOf.get(key) ?? asked.name });

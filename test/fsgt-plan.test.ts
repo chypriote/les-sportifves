@@ -121,6 +121,16 @@ describe("the plan of an FSGT update", () => {
     expect(p.update?.newFixtures).toMatchObject([{ opponentId: "new1", fieldId: "new2" }]);
   });
 
+  it("uses the Opponent and the Field that have the same name for the answer \"new\", accented capitals too", () => {
+    const ETOILE = { id: "15300", name: "ÉTOILE FC" };
+    const answers = { teams: { [aliasKey("team", ETOILE.name)]: "new" }, fields: { [aliasKey("field", "École n°1")]: "new" }, ticked: null };
+    const k = known({ opponents: [{ id: "mardi", name: "FC Mardi" }, { id: "etoile", name: "Étoile FC" }], fields: [{ id: "choisy", name: "Choisy" }, { id: "ecole", name: "École n°1" }] });
+    const p = plan([game({ away: ETOILE, fieldName: "École n°1" })], k, answers);
+    expect([p.opponents, p.fields]).toEqual([[], []]);
+    expect(p.aliases).toEqual([teamAlias(ETOILE, "opponent", "etoile"), fieldAlias("École n°1", "ecole")]);
+    expect(p.update?.newFixtures).toMatchObject([{ opponentId: "etoile", fieldId: "ecole" }]);
+  });
+
   it("asks nothing about a known alias, by id or by name", () => {
     const renamed = plan([game({ away: { id: MARDI.id, name: "FC MARDI" } })]);
     expect(renamed.outcome).toEqual({ status: "done", games: 1 });
