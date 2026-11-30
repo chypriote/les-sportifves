@@ -3,6 +3,7 @@ import { drizzle } from "drizzle-orm/d1";
 import { listMissingCertificates } from "./documents.server";
 import { memberships, people, seasons, sessionLeads, teams } from "./db/schema";
 import { formText, orNull } from "./form";
+import { PLAYER_LEVELS, REGULARITIES, type PlayerLevel, type Regularity } from "./memberships";
 import { activeMembership } from "./memberships.server";
 import { GENDERS, type Gender } from "./people";
 import { teamNamesByPerson } from "./teams.server";
@@ -19,7 +20,8 @@ export type PersonInput = {
 };
 
 export type PersonError = "firstName" | "surname" | "email" | "gender" | "birthDate" | "payerEmails" | "emailTaken";
-export type MembershipError = "season" | "membershipExists" | "endDate";
+export type MembershipError = "season" | "membershipExists" | "endDate" | "playerLevel" | "regularity";
+type MembershipAnswers = { playerLevel?: PlayerLevel | null; regularity?: Regularity | null };
 
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -94,7 +96,7 @@ export async function setAdmin(d1: D1Database, id: string, isAdmin: boolean) {
 
 export async function addMembership(
   d1: D1Database,
-  m: { personId: string; seasonId: string; teamPreference: string | null },
+  m: { personId: string; seasonId: string; teamPreference: string | null } & MembershipAnswers,
 ): Promise<{ error?: MembershipError }> {
   const db = drizzle(d1);
   const [season] = await db.select({ id: seasons.id }).from(seasons).where(eq(seasons.id, m.seasonId));
@@ -111,7 +113,7 @@ export async function addMembership(
 export async function updateMembership(
   d1: D1Database,
   id: string,
-  m: { teamPreference: string | null; endDate: string | null },
+  m: { teamPreference: string | null; endDate: string | null } & MembershipAnswers,
 ): Promise<{ error?: "endDate" }> {
   if (m.endDate && !isDate(m.endDate)) return { error: "endDate" };
   await drizzle(d1).update(memberships).set(m).where(eq(memberships.id, id));
@@ -195,6 +197,8 @@ export async function getPersonPage(d1: D1Database, id: string) {
       isCurrent: seasons.isCurrent,
       teamPreference: memberships.teamPreference,
       endDate: memberships.endDate,
+      playerLevel: memberships.playerLevel,
+      regularity: memberships.regularity,
     })
     .from(memberships)
     .innerJoin(seasons, eq(seasons.id, memberships.seasonId))
@@ -229,4 +233,17 @@ export async function getPersonStatus(d1: D1Database, person: { id: string; isAd
 
 export function membershipFields(form: FormData) {
   return { teamPreference: orNull(formText(form, "teamPreference")), endDate: orNull(formText(form, "endDate")) };
+}
+
+// The Player Level and Régularité selects of the Membership form; an empty choice is "no answer".
+export function membershipAnswers(
+  form: FormData,
+): { value: Required<MembershipAnswers>; error?: undefined } | { error: "playerLevel" | "regularity"; value?: undefined } {
+  const level = formText(form, "playerLevel");
+  const regularity = formText(form, "regularity");
+  const playerLevel = PLAYER_LEVELS.find((l) => String(l) === level);
+  if (level && !playerLevel) return { error: "playerLevel" };
+  const known = REGULARITIES.find((r) => r === regularity);
+  if (regularity && !known) return { error: "regularity" };
+  return { value: { playerLevel: playerLevel ?? null, regularity: known ?? null } };
 }

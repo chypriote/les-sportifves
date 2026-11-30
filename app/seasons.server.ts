@@ -71,7 +71,7 @@ export async function draftPool(d1: D1Database, seasonId: string) {
       surname: people.surname,
       teamPreference: memberships.teamPreference,
       gender: people.gender,
-      level: memberships.level,
+      playerLevel: memberships.playerLevel,
       regularity: memberships.regularity,
     })
     .from(memberships)

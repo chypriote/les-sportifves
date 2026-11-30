@@ -17,7 +17,9 @@
           "user": { "firstName": "Ada", "lastName": "Lovelace" },
           "customFields": [
             { "name": "Téléphone", "type": "Phone", "answer": "0612345678" },
-            { "name": "Préférence d'équipe", "type": "TextInput", "answer": "Les Rouges, avec Grace" }
+            { "name": "Préférence d'équipe", "type": "TextInput", "answer": "Les Rouges, avec Grace" },
+            { "name": "Quel est ton niveau de jeu ? (1 = grand débutant, 5 = confirmé)", "type": "ChoiceList", "answer": "4" },
+            { "name": "Régularité le mercredi", "type": "ChoiceList", "answer": "Une fois sur deux" }
           ]
         }
       ],
@@ -60,7 +62,11 @@
           "type": "Membership",
           "state": "Processed",
           "amount": 3000,
-          "customFields": [{ "name": "Équipe souhaitée", "type": "TextInput", "answer": "Peu importe" }]
+          "customFields": [
+            { "name": "Équipe souhaitée", "type": "TextInput", "answer": "Peu importe" },
+            { "name": "Quel est ton niveau de jeu ? (1 = grand débutant, 5 = confirmé)", "type": "ChoiceList", "answer": "1 (grand débutant)" },
+            { "name": "Régularité le mercredi", "type": "ChoiceList", "answer": "Rarement" }
+          ]
         }
       ],
       "payments": [{ "id": 5004, "amount": 3000, "date": "2026-09-06T09:00:10+02:00", "state": "Authorized", "type": "Offline", "paymentMeans": "Card" }]

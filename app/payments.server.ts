@@ -76,9 +76,11 @@ async function recordPayment(d1: D1Database, seasonId: string, p: HelloAssoPayme
     payerFirstName: p.payer.firstName,
     payerSurname: p.payer.lastName,
     teamPreference: p.teamPreference,
+    playerLevel: p.playerLevel,
+    regularity: p.regularity,
   });
   if (!personId) return "pending";
-  await addMembership(d1, { personId, seasonId, teamPreference: p.teamPreference });
+  await addMembership(d1, { personId, seasonId, teamPreference: p.teamPreference, playerLevel: p.playerLevel, regularity: p.regularity });
   return "created";
 }
 
@@ -118,7 +120,13 @@ export async function linkPayment(d1: D1Database, paymentId: string, personId: s
   const [person] = await drizzle(d1).select({ id: people.id }).from(people).where(eq(people.id, personId));
   if (!person) return { error: "person" };
   await drizzle(d1).update(payments).set({ personId }).where(eq(payments.id, paymentId));
-  await addMembership(d1, { personId, seasonId: payment.seasonId, teamPreference: payment.teamPreference });
+  await addMembership(d1, {
+    personId,
+    seasonId: payment.seasonId,
+    teamPreference: payment.teamPreference,
+    playerLevel: payment.playerLevel,
+    regularity: payment.regularity,
+  });
   return {};
 }
 
