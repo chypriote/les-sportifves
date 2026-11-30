@@ -137,17 +137,17 @@ function EventForm({ event, onDone }: { event: Event | null; onDone: () => void 
         </div>
       ) : (
         <div className="form-actions">
-          <button type="submit" name="intent" value="save">
-            {event ? t("save") : t("openEvent.create")}
-          </button>
-          <button type="button" className="secondary" onClick={onDone}>
-            {t("openEvent.cancel")}
-          </button>
           {event && (
-            <button type="button" className="danger spacer" onClick={() => setConfirming(true)}>
+            <button type="button" className="danger" onClick={() => setConfirming(true)}>
               {t("openEvent.delete")}
             </button>
           )}
+          <button type="button" className="secondary spacer" onClick={onDone}>
+            {t("openEvent.cancel")}
+          </button>
+          <button type="submit" name="intent" value="save">
+            {event ? t("save") : t("openEvent.create")}
+          </button>
         </div>
       )}
     </fetcher.Form>
