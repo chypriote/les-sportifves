@@ -11,16 +11,16 @@ import {
   getOpponentPage,
   getTeamFeed,
   listOpponents,
-  mergeOpponents,
   listTeamFixtures,
   renameOpponent,
+  setOpponentArchived,
   setOpponentKits,
   updateFixture,
   type FixtureInput,
 } from "../app/fixtures.server";
-import { action as adminFixtureAction } from "../app/routes/admin-fixture";
+import { action as adminFixtureAction, loader as adminFixtureLoader } from "../app/routes/admin-fixture";
 import { action as adminOpponentsAction } from "../app/routes/admin-opponents";
-import { loader as opponentLoader } from "../app/routes/opponent";
+import { action as opponentAction, loader as opponentLoader } from "../app/routes/opponent";
 import { loader as teamLoader } from "../app/routes/team";
 import { loader as teamFeedLoader } from "../app/routes/team-calendar";
 
@@ -216,7 +216,7 @@ describe("Access", () => {
   });
 });
 
-describe("Opponent page and merge", () => {
+describe("Opponent page and archive", () => {
   it("lists every Fixture against an Opponent, across Seasons, to Adherents", async () => {
     await db.insert(seasons).values({ id: "2025-26", name: "2025-26", startDate: "2025-09-01", endDate: "2026-06-30" });
     await db.insert(teams).values({ id: "old7", seasonId: "2025-26", name: "Condors", format: "seven" });
@@ -234,26 +234,37 @@ describe("Opponent page and merge", () => {
     expect(((await call(opponentLoader, "/opponents/x", null, { id: o.id })) as Response).status).toBe(302);
   });
 
-  it("merges two Opponents: the Fixtures move to the one that is kept", async () => {
+  it("archives and unarchives an Opponent: hidden from lists and the picker, page and Fixtures stay", async () => {
     await createFixture(env.DB, "t7", base);
-    await createFixture(env.DB, "t7", { ...base, date: "2026-10-11", newOpponent: "Rivaux FC" });
-    const [keep, drop] = await db.select().from(opponents).orderBy(opponents.name);
-    expect(await mergeOpponents(env.DB, keep.id, keep.id)).toEqual({ error: "opponentMergeSame" });
-    expect(await mergeOpponents(env.DB, keep.id, "nope")).toEqual({ error: "opponentNotFound" });
-    expect(await mergeOpponents(env.DB, keep.id, drop.id)).toEqual({});
-    expect(await db.select().from(opponents)).toEqual([keep]);
-    expect((await db.select().from(fixtures)).map((f) => f.opponentId)).toEqual([keep.id, keep.id]);
+    const [o] = await db.select().from(opponents);
+    expect(await setOpponentArchived(env.DB, "nope", true)).toEqual({ error: "opponentNotFound" });
+    expect(await setOpponentArchived(env.DB, o.id, true)).toEqual({});
+    expect(await listOpponents(env.DB)).toEqual([]);
+    expect(await listOpponents(env.DB, true)).toMatchObject([{ name: "FC Rivaux", archived: true }]);
+    const pick = (await call(adminFixtureLoader, "/admin/teams/t7/fixtures/new", "boss@example.org", { teamId: "t7" })) as { opponents: unknown[] };
+    expect(pick.opponents).toEqual([]);
+    const page = (await call(opponentLoader, `/opponents/${o.id}`, "adh@example.org", { id: o.id })) as {
+      opponent: { archived: boolean };
+      fixtures: unknown[];
+      isAdmin: boolean;
+    };
+    expect(page).toMatchObject({ opponent: { archived: true }, isAdmin: false });
+    expect(page.fixtures).toHaveLength(1);
+    expect(await setOpponentArchived(env.DB, o.id, false)).toEqual({});
+    expect(await listOpponents(env.DB)).toHaveLength(1);
   });
 
-  it("lets only Admins merge", async () => {
+  it("lets only Admins archive and unarchive", async () => {
     await createFixture(env.DB, "t7", base);
-    await createFixture(env.DB, "t7", { ...base, newOpponent: "Autre" });
-    const [a, b] = await db.select().from(opponents);
-    const form = { intent: "merge", keepId: a.id, dropId: b.id };
-    expect(((await call(adminOpponentsAction, "/admin/opponents", "cap@example.org", {}, form)) as Response).status).toBe(403);
-    expect(await db.select().from(opponents)).toHaveLength(2);
-    await call(adminOpponentsAction, "/admin/opponents", "boss@example.org", {}, form);
-    expect(await db.select().from(opponents)).toHaveLength(1);
+    const [o] = await db.select().from(opponents);
+    for (const intent of ["archive", "unarchive"]) {
+      expect(((await call(adminOpponentsAction, "/admin/opponents", "cap@example.org", {}, { intent, id: o.id })) as Response).status).toBe(403);
+    }
+    expect(((await call(opponentAction, `/opponents/${o.id}`, "cap@example.org", { id: o.id }, { intent: "unarchive" })) as Response).status).toBe(403);
+    await call(adminOpponentsAction, "/admin/opponents", "boss@example.org", {}, { intent: "archive", id: o.id });
+    expect((await db.select().from(opponents))[0].archived).toBe(true);
+    await call(opponentAction, `/opponents/${o.id}`, "boss@example.org", { id: o.id }, { intent: "unarchive" });
+    expect((await db.select().from(opponents))[0].archived).toBe(false);
   });
 });
 
