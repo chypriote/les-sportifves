@@ -12,13 +12,14 @@ import {
   settings,
   sundayTournaments,
   tournamentParticipations,
+  waitListEntries,
 } from "../app/db/schema";
 import { createHelloAssoClient } from "../app/helloasso.server";
 import { paymentsOfPerson, proRataFor } from "../app/payments.server";
 import { loader as adminLoader } from "../app/routes/admin-tournaments";
 import { loader as tournamentsLoader } from "../app/routes/tournaments";
 import { deleteField } from "../app/fields.server";
-import { firstSundays, formSlugFromLink } from "../app/tournaments";
+import { firstSundays, formSlugFromLink, splitTournaments } from "../app/tournaments";
 import {
   addParticipant,
   ensureTournaments,
@@ -254,6 +255,21 @@ describe("what people see", () => {
     expect(seen).toHaveLength(9);
     expect(seen[0].participants).toEqual(["Ada L."]);
     expect(JSON.stringify(seen)).not.toContain("example.org");
+  });
+
+  it("never shows the Wait List", async () => {
+    const [t] = await listTournaments(env.DB, "2026-27");
+    await db.insert(people).values({ id: "waiting", firstName: "Wanda", surname: "Waiting", email: "wanda@example.org" });
+    await db.insert(waitListEntries).values({ id: "w1", tournamentId: t.id, personId: "waiting", registeredAt: "2026-09-01T10:00:00Z" });
+    expect(JSON.stringify(await listParticipantNames(env.DB, "2026-27"))).not.toContain("Wanda");
+  });
+
+  it("splits Tournaments into next, last and earlier", () => {
+    const days = ["2026-09-06", "2026-10-04", "2026-11-01", "2026-12-06"].map((date) => ({ date }));
+    expect(splitTournaments(days, "2026-11-15")).toEqual({ next: days[3], last: days[2], earlier: [days[1], days[0]] });
+    expect(splitTournaments(days, "2026-11-01").next).toEqual(days[2]);
+    expect(splitTournaments(days, "2026-01-01")).toEqual({ next: days[0], last: null, earlier: [] });
+    expect(splitTournaments(days, "2027-01-01")).toEqual({ next: null, last: days[3], earlier: [days[2], days[1], days[0]] });
   });
 
   it("gives a Tournament Guest the short form too", async () => {

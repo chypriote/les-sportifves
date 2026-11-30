@@ -1689,3 +1689,59 @@ input[type="radio"] {
     text-align: center;
   }
 }
+
+/* /tournaments: next card, name chips, folded earlier lines. */
+.card.next-card {
+  border-color: var(--accent);
+}
+
+.card h3 {
+  margin: 0 0 var(--space-2);
+}
+
+.field-link {
+  color: var(--mute);
+  text-decoration: none;
+}
+
+a.field-link:hover {
+  text-decoration: underline;
+}
+
+.note {
+  margin: var(--space-3) 0 0;
+}
+
+section ul.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+section ul.chips > li.chip {
+  padding: 2px 10px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--pill-neutral);
+  color: var(--pill-neutral-ink);
+  font-size: 12px;
+}
+
+summary:has(.count) {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+summary .count {
+  color: var(--mute);
+  font-weight: 400;
+}
+
+section > .card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: var(--space-4);
+}
