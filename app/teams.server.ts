@@ -180,10 +180,36 @@ export async function getAdminTeam(d1: D1Database, id: string) {
   return { team, members, playerIds: players.map((p) => p.id) };
 }
 
-export async function listAdminTeams(d1: D1Database, forSeasonId?: string) {
-  const seasonId = forSeasonId ?? (await currentSeasonId(d1));
-  if (!seasonId) return [];
-  return drizzle(d1).select().from(teams).where(and(eq(teams.seasonId, seasonId), eq(teams.archived, false))).orderBy(asc(teams.name));
+export type AdminTeam = typeof teams.$inferSelect & { past: boolean; captains: string[]; playerCount: number };
+
+// Teams of one Season (the current one by default), with their Captains and player count. Past Seasons
+// are left out unless `includePast`. A Draft Season has its own list, asked for by id.
+export async function listAdminTeams(d1: D1Database, forSeasonId?: string, includePast = false): Promise<AdminTeam[]> {
+  const db = drizzle(d1);
+  const rows = await db
+    .select({ team: teams, current: seasons.isCurrent, draft: seasons.isDraft })
+    .from(teams)
+    .innerJoin(seasons, eq(seasons.id, teams.seasonId))
+    .orderBy(asc(teams.name));
+  const shown = rows.filter((r) => !r.team.archived && (forSeasonId ? r.team.seasonId === forSeasonId : r.current || (includePast && !r.draft)));
+  if (!shown.length) return [];
+  const ids = shown.map((r) => r.team.id);
+  const captainIds = shown.flatMap((r) => captainsOf(r.team));
+  const holders = captainIds.length ? await db.select({ id: people.id, firstName: people.firstName, surname: people.surname }).from(people).where(inArray(people.id, captainIds)) : [];
+  const names = new Map(holders.map((p) => [p.id, `${p.surname.toLocaleUpperCase()} ${p.firstName}`]));
+  const counts = new Map<string, number>();
+  for (const l of await db.select({ teamId: teamPlayers.teamId }).from(teamPlayers).where(inArray(teamPlayers.teamId, ids))) counts.set(l.teamId, (counts.get(l.teamId) ?? 0) + 1);
+  return shown.map((r) => ({
+    ...r.team,
+    past: !r.current && !r.draft,
+    captains: captainsOf(r.team).map((id) => names.get(id)!),
+    playerCount: counts.get(r.team.id) ?? 0,
+  }));
+}
+
+// The Seasons a Team can be created in.
+export async function listTeamSeasons(d1: D1Database) {
+  return drizzle(d1).select({ id: seasons.id, name: seasons.name, isCurrent: seasons.isCurrent }).from(seasons).where(or(eq(seasons.isCurrent, true), eq(seasons.isDraft, true))).orderBy(asc(seasons.startDate));
 }
 
 // Who the viewer may see the full phone number of: a 5-a-side Captain gets the other 5-a-side
