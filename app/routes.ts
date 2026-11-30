@@ -105,6 +105,8 @@ export default [
   route("en/admin/championnat", "routes/admin-championnat.tsx", { id: "admin-championnat-en" }),
   route("championnat", "routes/championnat.tsx"),
   route("en/championnat", "routes/championnat.tsx", { id: "championnat-en" }),
+  route("calendrier-foot-7", "routes/calendar-seven.tsx"),
+  route("en/calendrier-foot-7", "routes/calendar-seven.tsx", { id: "calendar-seven-en" }),
   route("championnat/:token/calendar.ics", "routes/championnat-feed.tsx"),
   route("api/auth/*", "routes/auth-api.tsx"),
 ] satisfies RouteConfig;

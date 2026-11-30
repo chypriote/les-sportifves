@@ -5,7 +5,7 @@ import { useLang, useT } from "../i18n";
 export type FixtureRow = {
   id: string;
   date: string;
-  kickoff: string;
+  kickoff: string | null;
   isHome: boolean;
   status: "scheduled" | "postponed" | "cancelled";
   note: string | null;
@@ -13,7 +13,7 @@ export type FixtureRow = {
   theirScore: number | null;
   opponentId: string;
   opponent: string;
-  field: string;
+  field: string | null;
   team?: string;
   season?: string;
 };
@@ -33,9 +33,9 @@ export function FixtureList({ fixtures, editPrefix }: { fixtures: FixtureRow[]; 
           {fixtures.map((f) => (
             <li key={f.id}>
               {f.season && `${f.season} `}
-              {fmt.date(f.date)} {fmt.time(f.kickoff)} - {f.team && `${f.team} - `}
+              {fmt.date(f.date)} {f.kickoff && fmt.time(f.kickoff)} - {f.team && `${f.team} - `}
               {f.isHome ? t("fixtures.home") : t("fixtures.away")} {t("fixtures.vs")}{" "}
-              <Link to={`${prefix}/opponents/${f.opponentId}`}>{f.opponent}</Link> ({f.field})
+              <Link to={`${prefix}/opponents/${f.opponentId}`}>{f.opponent}</Link>{f.field && ` (${f.field})`}
               {f.ourScore !== null && ` - ${f.ourScore}-${f.theirScore}`}
               {f.status !== "scheduled" && ` [${t(`fixtures.status.${f.status}`)}]`}
               {f.status === "postponed" && f.note && ` ${f.note}`}

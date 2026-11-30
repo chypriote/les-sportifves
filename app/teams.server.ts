@@ -140,7 +140,7 @@ export async function getAdminTeam(d1: D1Database, id: string) {
 export async function listAdminTeams(d1: D1Database, forSeasonId?: string) {
   const seasonId = forSeasonId ?? (await currentSeasonId(d1));
   if (!seasonId) return [];
-  return drizzle(d1).select().from(teams).where(eq(teams.seasonId, seasonId)).orderBy(asc(teams.name));
+  return drizzle(d1).select().from(teams).where(and(eq(teams.seasonId, seasonId), eq(teams.archived, false))).orderBy(asc(teams.name));
 }
 
 // Who the viewer may see the full phone number of: a 5-a-side Captain gets the other 5-a-side
@@ -297,5 +297,6 @@ export async function navAccess(d1: D1Database, personId: string, isAdmin: boole
   return {
     licences: captained.some((t) => t.format === "seven"),
     calendarFive: isAdmin || [...captained, ...playing].some((t) => t.format === "five"),
+    calendarSeven: isAdmin || [...captained, ...playing].some((t) => t.format === "seven"),
   };
 }
