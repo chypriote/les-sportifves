@@ -47,3 +47,9 @@ describe("/fields", () => {
     expect(adherent).not.toContain("/fields/new");
   });
 });
+
+describe("/fields card link", () => {
+  it("has its own class, apart from the muted Field link of /tournaments", () => {
+    expect(render("adherent", [field("a")])).toContain('class="field-card-link"');
+  });
+});
