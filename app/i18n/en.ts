@@ -435,7 +435,6 @@ export const en: Partial<Record<MessageKey, string>> = {
   "tournament.form1Missing": "Registration form: link missing",
   "tournament.form2Set": "Men's payment form: link set",
   "tournament.form2Missing": "Men's payment form: link missing",
-  "cancel": "Cancel",
   "tournament.participations": "Participations",
   "tournament.importDone": "Import done (created / new guests / already known / ambiguous email)",
   "tournament.add": "Add",
