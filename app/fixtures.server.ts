@@ -1,8 +1,8 @@
-import { and, asc, count, eq, inArray, isNull } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, isNull } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import { buildCalendar, type CalendarEvent } from "./calendar";
 import { parseKit } from "./kits";
-import { FIXTURE_STATUSES, fields, fixtures, opponents, seasons, teams, type FixtureStatus } from "./db/schema";
+import { FIXTURE_STATUSES, fields, fixtures, opponentGroups, opponents, seasons, teams, type FixtureStatus } from "./db/schema";
 
 export type FixtureError =
   | "fixtureTeam"
@@ -15,6 +15,8 @@ export type FixtureError =
   | "fixtureNotFound"
   | "opponentName"
   | "opponentColours"
+  | "opponentGroup"
+  | "opponentSeason"
   | "opponentNotFound"
   | "opponentMergeSame"
   | "opponentHasFixtures";
@@ -200,7 +202,26 @@ export async function mergeOpponents(d1: D1Database, keepId: string, dropId: str
   return {};
 }
 
-// Every Fixture against the Opponent, across Seasons, oldest first.
+// A group is a short label such as "B"; an empty one removes the group.
+export async function setOpponentGroup(d1: D1Database, opponentId: string, seasonId: string, group: string): Promise<{ error?: FixtureError }> {
+  const db = drizzle(d1);
+  const name = group.trim();
+  if (name.length > 3) return { error: "opponentGroup" };
+  const [o] = await db.select({ id: opponents.id }).from(opponents).where(eq(opponents.id, opponentId));
+  if (!o) return { error: "opponentNotFound" };
+  const [s] = await db.select({ id: seasons.id }).from(seasons).where(eq(seasons.id, seasonId));
+  if (!s) return { error: "opponentSeason" };
+  if (!name) await db.delete(opponentGroups).where(and(eq(opponentGroups.opponentId, opponentId), eq(opponentGroups.seasonId, seasonId)));
+  else
+    await db
+      .insert(opponentGroups)
+      .values({ opponentId, seasonId, name })
+      .onConflictDoUpdate({ target: [opponentGroups.opponentId, opponentGroups.seasonId], set: { name } });
+  return {};
+}
+
+// The record counts the Fixtures that have a score; a postponed or cancelled one has none.
+// The Season blocks come newest first, each with its Fixtures in date order.
 export async function getOpponentPage(d1: D1Database, id: string) {
   const db = drizzle(d1);
   const [opponent] = await db.select().from(opponents).where(eq(opponents.id, id));
@@ -210,25 +231,39 @@ export async function getOpponentPage(d1: D1Database, id: string) {
       id: fixtures.id,
       date: fixtures.date,
       kickoff: fixtures.kickoff,
-      isHome: fixtures.isHome,
       status: fixtures.status,
-      note: fixtures.note,
       ourScore: fixtures.ourScore,
       theirScore: fixtures.theirScore,
-      opponentId: fixtures.opponentId,
-      opponent: opponents.name,
       field: fields.name,
+      fieldId: fields.id,
       team: teams.name,
+      seasonId: seasons.id,
       season: seasons.name,
     })
     .from(fixtures)
-    .innerJoin(opponents, eq(opponents.id, fixtures.opponentId))
     .innerJoin(fields, eq(fields.id, fixtures.fieldId))
     .innerJoin(teams, eq(teams.id, fixtures.teamId))
     .innerJoin(seasons, eq(seasons.id, fixtures.seasonId))
     .where(eq(fixtures.opponentId, id))
-    .orderBy(asc(fixtures.date), asc(fixtures.kickoff));
-  return { opponent, fixtures: rows };
+    .orderBy(desc(seasons.startDate), asc(fixtures.date), asc(fixtures.kickoff));
+  const groups = new Map((await db.select().from(opponentGroups).where(eq(opponentGroups.opponentId, id))).map((g) => [g.seasonId, g.name]));
+  const record = { played: 0, wins: 0, draws: 0, losses: 0 };
+  const seasonBlocks: { id: string; name: string; group: string | null; fixtures: typeof rows }[] = [];
+  for (const row of rows) {
+    if (row.ourScore !== null && row.theirScore !== null) {
+      record.played += 1;
+      if (row.ourScore > row.theirScore) record.wins += 1;
+      else if (row.ourScore === row.theirScore) record.draws += 1;
+      else record.losses += 1;
+    }
+    let block = seasonBlocks.at(-1);
+    if (!block || block.id !== row.seasonId) {
+      block = { id: row.seasonId, name: row.season, group: groups.get(row.seasonId) ?? null, fixtures: [] };
+      seasonBlocks.push(block);
+    }
+    block.fixtures.push(row);
+  }
+  return { opponent, record, seasons: seasonBlocks };
 }
 
 // Made on first use, so Teams that exist already need no migration. The update cannot overwrite a token.
