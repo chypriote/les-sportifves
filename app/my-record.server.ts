@@ -26,7 +26,7 @@ export async function getMyRecord(d1: D1Database, personId: string, today: strin
     .select({ cents: sql<number | null>`sum(${payments.amountCents})` })
     .from(payments)
     .innerJoin(seasons, eq(seasons.id, payments.seasonId))
-    .where(and(current, eq(payments.personId, personId), isNull(payments.tournamentId)));
+    .where(and(current, eq(payments.personId, personId), isNull(payments.tournamentId), isNull(payments.manualType)));
 
   const [certificate] = await db
     .select({ id: medicalCertificates.id, validUntil: medicalCertificates.validUntil })

@@ -16,9 +16,10 @@ export function euros(cents: number): string {
   return (cents / 100).toFixed(2);
 }
 
-export function parseEuros(value: string): number | null {
+// A manual Payment can be negative (a reimbursement); an imported one cannot.
+export function parseEuros(value: string, negative = false): number | null {
   const n = Number(value.trim().replace(",", "."));
-  return Number.isFinite(n) && n >= 0 && value.trim() !== "" ? Math.round(n * 100) : null;
+  return Number.isFinite(n) && (negative || n >= 0) && value.trim() !== "" ? Math.round(n * 100) : null;
 }
 
 export type OwnPayment = {
@@ -30,6 +31,7 @@ export type OwnPayment = {
   amountCents: number;
   paidAt: string;
   tournamentDate: string | null;
+  manualType: string | null;
 };
 
 export type SeasonPayments = {
