@@ -1,8 +1,6 @@
-import { applyD1Migrations } from "cloudflare:test";
 import { env } from "cloudflare:workers";
-import { drizzle } from "drizzle-orm/d1";
 import { beforeEach, describe, expect, it } from "vitest";
-import { fieldPhotos, fields, shoeAdvice } from "../app/db/schema";
+import { fields, shoeAdvice } from "../app/db/schema";
 import {
   addPhoto,
   deletePhoto,
@@ -17,8 +15,7 @@ import {
 } from "../app/fields.server";
 import { localized } from "../app/i18n";
 import type { View } from "../app/views.server";
-
-const db = drizzle(env.DB);
+import { db, resetDb } from "./harness";
 
 const used: FieldInput = {
   name: "Stade Nord",
@@ -34,10 +31,7 @@ const used: FieldInput = {
 const away: FieldInput = { ...used, name: "Chez l'adversaire", address: "2 avenue Foch", isUsed: false };
 
 beforeEach(async () => {
-  await applyD1Migrations(env.DB, env.TEST_MIGRATIONS);
-  await db.delete(fieldPhotos);
-  await db.delete(fields);
-  await db.delete(shoeAdvice);
+  await resetDb();
   await db.insert(shoeAdvice).values({ id: "crampons", nameFr: "Crampons moulés", textFr: "Pour le synthétique" });
 });
 

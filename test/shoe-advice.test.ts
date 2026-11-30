@@ -1,8 +1,6 @@
-import { applyD1Migrations } from "cloudflare:test";
 import { env } from "cloudflare:workers";
-import { drizzle } from "drizzle-orm/d1";
 import { beforeEach, describe, expect, it } from "vitest";
-import { fieldPhotos, fields, shoeAdvice } from "../app/db/schema";
+import { fields, shoeAdvice } from "../app/db/schema";
 import { getField, saveField, type FieldInput } from "../app/fields.server";
 import {
   deleteShoeAdvice,
@@ -14,8 +12,7 @@ import {
   type ShoeAdviceInput,
 } from "../app/shoe-advice.server";
 import type { View } from "../app/views.server";
-
-const db = drizzle(env.DB);
+import { db, resetDb } from "./harness";
 
 const image = (type = "image/png", bytes = [1, 2, 3]) => new File([new Uint8Array(bytes)], "a.png", { type });
 const indoor: ShoeAdviceInput = {
@@ -38,10 +35,7 @@ const field = (shoeAdviceId: string, name = "Stade Nord"): FieldInput => ({
 });
 
 beforeEach(async () => {
-  await applyD1Migrations(env.DB, env.TEST_MIGRATIONS);
-  await db.delete(fieldPhotos);
-  await db.delete(fields);
-  await db.delete(shoeAdvice);
+  await resetDb();
 });
 
 async function make(input: ShoeAdviceInput = indoor) {

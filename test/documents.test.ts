@@ -1,9 +1,7 @@
-import { applyD1Migrations } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { eq } from "drizzle-orm";
-import { drizzle } from "drizzle-orm/d1";
 import { beforeEach, describe, expect, it } from "vitest";
-import { adminNotes, medicalCertificates, memberships, people, seasons } from "../app/db/schema";
+import { medicalCertificates, memberships, people } from "../app/db/schema";
 import {
   listCertificates,
   listMissingCertificates,
@@ -11,28 +9,21 @@ import {
   uploadCertificate,
   uploadPhoto,
 } from "../app/documents.server";
+import { db, resetDb, addSeason, addCurrentSeason, addPerson, addMembership } from "./harness";
 
-const db = drizzle(env.DB);
 const admin = { view: "admin", personId: "ada" } as const;
 const mia = { view: "adherent", personId: "mia" } as const;
 const lou = { view: "adherent", personId: "lou" } as const;
 
 beforeEach(async () => {
-  await applyD1Migrations(env.DB, env.TEST_MIGRATIONS);
-  for (const table of [medicalCertificates, adminNotes, memberships, people, seasons]) await db.delete(table);
-  await db.insert(seasons).values([
-    { id: "s0", name: "2025-26", startDate: "2025-09-01", endDate: "2026-06-30", isCurrent: false },
-    { id: "s1", name: "2026-27", startDate: "2026-09-01", endDate: "2027-06-30", isCurrent: true },
-  ]);
-  await db.insert(people).values([
-    { id: "ada", firstName: "Ada", surname: "L", email: "ada@example.org", isAdmin: true },
-    { id: "mia", firstName: "Mia", surname: "M", email: "mia@example.org" },
-    { id: "lou", firstName: "Lou", surname: "N", email: "lou@example.org" },
-  ]);
-  await db.insert(memberships).values([
-    { id: "m1", personId: "mia", seasonId: "s1" },
-    { id: "m2", personId: "lou", seasonId: "s1" },
-  ]);
+  await resetDb();
+  await addSeason({ id: "s0", name: "2025-26", startDate: "2025-09-01", endDate: "2026-06-30" });
+  await addCurrentSeason({ id: "s1", name: "2026-27" });
+  await addPerson({ id: "ada", firstName: "Ada", surname: "L", isAdmin: true });
+  await addPerson({ id: "mia", firstName: "Mia", surname: "M" });
+  await addPerson({ id: "lou", firstName: "Lou", surname: "N" });
+  await addMembership("mia", "s1");
+  await addMembership("lou", "s1");
 });
 
 const file = (type = "image/png", bytes = [1, 2, 3]) => new File([new Uint8Array(bytes)], "f", { type });

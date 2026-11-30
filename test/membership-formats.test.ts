@@ -1,14 +1,11 @@
 import { env } from "cloudflare:workers";
-import { applyD1Migrations } from "cloudflare:test";
 import { eq } from "drizzle-orm";
-import { drizzle } from "drizzle-orm/d1";
 import { beforeEach, describe, expect, it } from "vitest";
-import { memberships, payments, people, seasonPrices, seasons } from "../app/db/schema";
+import { memberships, payments, seasons } from "../app/db/schema";
 import { createHelloAssoClient, type HelloAssoClient, type HelloAssoPayment } from "../app/helloasso.server";
 import { firstLoad, importPayments, linkPayment, listAllPayments, listPrices, paymentsOfPerson, priceFormatsFromForm, setPriceFormats, syncPrices } from "../app/payments.server";
 import { getPersonPage, membershipFields, updateMembership } from "../app/people.server";
-
-const db = drizzle(env.DB);
+import { db, resetDb, addCurrentSeason, addPerson, addMembership } from "./harness";
 
 const order = (id: number, email: string, price: string) => ({
   id,
@@ -52,21 +49,11 @@ const clientWith = (list: HelloAssoPayment[]): HelloAssoClient => ({
 });
 
 beforeEach(async () => {
-  await applyD1Migrations(env.DB, env.TEST_MIGRATIONS);
-  for (const table of [payments, memberships, seasonPrices, people, seasons]) await db.delete(table);
-  await db.insert(seasons).values({
-    id: "2026-27",
-    name: "2026-27",
-    startDate: "2026-09-01",
-    endDate: "2027-06-30",
-    isCurrent: true,
-    helloassoFormSlug: "adhesion-2026-27",
-  });
-  await db.insert(people).values([
-    { id: "ada", firstName: "Ada", surname: "Lovelace", email: "ada@example.org" },
-    { id: "grace", firstName: "Grace", surname: "Hopper", email: "grace@example.org" },
-    { id: "linus", firstName: "Linus", surname: "T", email: "linus@example.org" },
-  ]);
+  await resetDb();
+  await addCurrentSeason({ helloassoFormSlug: "adhesion-2026-27" });
+  await addPerson({ id: "ada", firstName: "Ada", surname: "Lovelace" });
+  await addPerson({ id: "grace", firstName: "Grace", surname: "Hopper" });
+  await addPerson({ id: "linus", firstName: "Linus", surname: "T" });
 });
 
 describe("HelloAsso client", () => {
@@ -160,7 +147,7 @@ describe("import", () => {
   it("sets the Formats when an Admin links a waiting Payment to a person", async () => {
     await ticks();
     await importPayments(env.DB, paid, "2026-27");
-    await db.insert(people).values({ id: "new", firstName: "N", surname: "N" });
+    await addPerson({ id: "new", firstName: "N", surname: "N", email: null });
     const [waiting] = await db.select().from(payments).where(eq(payments.helloassoId, "4"));
     await linkPayment(env.DB, waiting.id, "new");
     expect(await formatsOf("new")).toEqual({ fiveASide: true, sevenASide: true });
@@ -198,7 +185,7 @@ describe("Formats on the person record", () => {
   });
 
   it("stay when an edit does not name them", async () => {
-    await db.insert(memberships).values({ id: "m1", personId: "ada", seasonId: "2026-27", fiveASide: true });
+    await addMembership("ada", "2026-27", { id: "m1", fiveASide: true });
     await updateMembership(env.DB, "m1", { teamPreference: "Reds", endDate: null });
     expect(await formatsOf("ada")).toEqual({ fiveASide: true, sevenASide: false });
   });

@@ -1,4 +1,3 @@
-import { applyD1Migrations } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { renderToString } from "react-dom/server";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -15,10 +14,10 @@ import {
   storeImage,
 } from "../app/sections.server";
 import { canSee, emptyContent, hasEnglish, parseContent, pick, safeUrl, type Content } from "../app/sections";
+import { resetDb } from "./harness";
 
 beforeEach(async () => {
-  await applyD1Migrations(env.DB, env.TEST_MIGRATIONS);
-  await env.DB.exec("DELETE FROM sections");
+  await resetDb();
 });
 
 const form = (fields: Record<string, string>) => {

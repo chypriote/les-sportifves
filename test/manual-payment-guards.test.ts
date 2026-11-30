@@ -1,26 +1,18 @@
 import { env } from "cloudflare:workers";
-import { applyD1Migrations } from "cloudflare:test";
-import { drizzle } from "drizzle-orm/d1";
 import { beforeEach, describe, expect, it } from "vitest";
-import { memberships, payments, people, seasons, sundayTournaments } from "../app/db/schema";
 import { addManualPayment, deletePayment, paymentsOfPerson, updateManualPayment, updatePayment } from "../app/payments.server";
+import { resetDb, addSeason, addCurrentSeason, addPerson } from "./harness";
 
-const db = drizzle(env.DB);
 const refund = { personId: "ada", seasonId: "2026-27", paidAt: "2026-11-02", amountCents: -2000, type: "Remboursement" };
 const stored = { seasonId: "2026-27", paidAt: "2026-11-02", amountCents: -2000, manualType: "Remboursement" };
 const manualOf = async (personId: string) => (await paymentsOfPerson(env.DB, personId)).filter((p) => p.manualType !== null);
 
 beforeEach(async () => {
-  await applyD1Migrations(env.DB, env.TEST_MIGRATIONS);
-  for (const table of [payments, sundayTournaments, memberships, people, seasons]) await db.delete(table);
-  await db.insert(seasons).values([
-    { id: "2025-26", name: "2025-26", startDate: "2025-09-01", endDate: "2026-06-30" },
-    { id: "2026-27", name: "2026-27", startDate: "2026-09-01", endDate: "2027-06-30", isCurrent: true },
-  ]);
-  await db.insert(people).values([
-    { id: "ada", firstName: "Ada", surname: "Lovelace", email: "ada@example.org" },
-    { id: "bob", firstName: "Bob", surname: "Other", email: "bob@example.org" },
-  ]);
+  await resetDb();
+  await addSeason({ id: "2025-26", startDate: "2025-09-01", endDate: "2026-06-30" });
+  await addCurrentSeason();
+  await addPerson({ id: "ada", firstName: "Ada", surname: "Lovelace" });
+  await addPerson({ id: "bob", firstName: "Bob", surname: "Other" });
   await addManualPayment(env.DB, refund);
 });
 

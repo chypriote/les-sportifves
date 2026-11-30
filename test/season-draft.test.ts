@@ -1,32 +1,25 @@
-import { applyD1Migrations } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { eq } from "drizzle-orm";
-import { drizzle } from "drizzle-orm/d1";
 import { beforeEach, describe, expect, it } from "vitest";
-import { memberships, people, seasons, teamPlayers, teams } from "../app/db/schema";
+import { teams } from "../app/db/schema";
 import { draftPool, seasonTeams } from "../app/seasons.server";
 import { assignPlayer, toggleCaptain } from "../app/teams.server";
+import { db, resetDb, addSeason, addPerson, addMembership } from "./harness";
 
-const db = drizzle(env.DB);
 const S = "2027-28";
 const move = (personId: string, teamId: string | null, format: "five" | "seven" = "five") => assignPlayer(env.DB, { seasonId: S, format, personId, teamId });
 const teamOf = async (id: string) => (await seasonTeams(env.DB, S)).find((t) => t.id === id)!;
 
 beforeEach(async () => {
-  await applyD1Migrations(env.DB, env.TEST_MIGRATIONS);
-  for (const table of [teamPlayers, teams, memberships, people, seasons]) await db.delete(table);
-  await db.insert(seasons).values({ id: S, name: S, startDate: "2027-09-01", endDate: "2028-06-30", isDraft: true });
-  await db.insert(people).values([
-    { id: "ada", firstName: "Ada", surname: "L", gender: "woman" },
-    { id: "bob", firstName: "Bob", surname: "K", gender: "man" },
-    { id: "cyd", firstName: "Cyd", surname: "M" },
-    { id: "out", firstName: "Out", surname: "N" },
-  ]);
-  await db.insert(memberships).values([
-    { id: "m1", personId: "ada", seasonId: S, playerLevel: 4, regularity: "often", fiveASide: true },
-    { id: "m2", personId: "bob", seasonId: S },
-    { id: "m3", personId: "cyd", seasonId: S },
-  ]);
+  await resetDb();
+  await addSeason({ id: S, startDate: "2027-09-01", endDate: "2028-06-30", isDraft: true });
+  await addPerson({ id: "ada", firstName: "Ada", surname: "L", gender: "woman", email: null });
+  await addPerson({ id: "bob", firstName: "Bob", surname: "K", gender: "man", email: null });
+  await addPerson({ id: "cyd", firstName: "Cyd", surname: "M", email: null });
+  await addPerson({ id: "out", firstName: "Out", surname: "N", email: null });
+  await addMembership("ada", S, { playerLevel: 4, regularity: "often", fiveASide: true });
+  await addMembership("bob", S);
+  await addMembership("cyd", S);
   await db.insert(teams).values([
     { id: "f1", seasonId: S, name: "Lions", format: "five" },
     { id: "f2", seasonId: S, name: "Pumas", format: "five" },

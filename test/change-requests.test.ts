@@ -1,46 +1,23 @@
-import { applyD1Migrations } from "cloudflare:test";
 import { env } from "cloudflare:workers";
-import { drizzle } from "drizzle-orm/d1";
 import { beforeEach, describe, expect, it } from "vitest";
-import { createAuth } from "../app/auth.server";
-import { changeRequests, memberships, people, seasons, session, user, verification } from "../app/db/schema";
+import { changeRequests } from "../app/db/schema";
 import { filterChangeRequests, listAllChangeRequests, listOwnChangeRequests, markDone, sendChangeRequest } from "../app/change-requests.server";
 import { action as adminAction, loader as adminLoader } from "../app/routes/admin-change-requests";
 import { action as meAction, loader as meLoader } from "../app/routes/my-record";
+import { db, resetDb, addCurrentSeason, addPerson, addMembership, cookieFor, formData, callLoader } from "./harness";
 
-const ORIGIN = "https://example.test";
-const db = drizzle(env.DB);
 const today = new Date().toISOString().slice(0, 10);
 
 beforeEach(async () => {
-  await applyD1Migrations(env.DB, env.TEST_MIGRATIONS);
-  for (const table of [changeRequests, memberships, people, seasons, session, verification, user]) await db.delete(table);
-  await db.insert(seasons).values({ id: "s1", name: "x", startDate: "2000-01-01", endDate: "2999-12-31", isCurrent: true });
-  await db.insert(people).values([
-    { id: "ada", firstName: "Ada", surname: "L", email: "ada@example.org", isAdmin: true },
-    { id: "mia", firstName: "Mia", surname: "M", email: "mia@example.org" },
-    { id: "leo", firstName: "Leo", surname: "N", email: "leo@example.org" },
-  ]);
-  await db.insert(memberships).values([
-    { id: "m1", personId: "mia", seasonId: "s1" },
-    { id: "m2", personId: "leo", seasonId: "s1" },
-  ]);
+  await resetDb();
+  await addCurrentSeason({ id: "s1", name: "x", startDate: "2000-01-01", endDate: "2999-12-31" });
+  await addPerson({ id: "ada", firstName: "Ada", surname: "L", isAdmin: true });
+  await addPerson({ id: "mia", firstName: "Mia", surname: "M" });
+  await addPerson({ id: "leo", firstName: "Leo", surname: "N" });
+  await addMembership("mia", "s1");
+  await addMembership("leo", "s1");
 });
 
-async function cookieFor(email: string) {
-  const mailbox: string[] = [];
-  const auth = createAuth(env, ORIGIN, {
-    async send(m) {
-      mailbox.push(m.text);
-    },
-  });
-  await auth.api.signInMagicLink({
-    headers: new Headers({ origin: ORIGIN }),
-    body: { email, callbackURL: "/", errorCallbackURL: "/sign-in" },
-  });
-  const res = await auth.handler(new Request(mailbox[0].match(/https?:\/\/\S+/)![0], { headers: { origin: ORIGIN } }));
-  return res.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ");
-}
 const run = async (fn: () => unknown) => {
   try {
     return await fn();
@@ -48,13 +25,8 @@ const run = async (fn: () => unknown) => {
     return e as Response;
   }
 };
-const form = (o: Record<string, string>) => {
-  const f = new FormData();
-  for (const [k, v] of Object.entries(o)) f.set(k, v);
-  return f;
-};
-const call = (fn: (a: never) => unknown, path: string, cookie: string, body?: FormData) =>
-  run(() => fn({ request: new Request(`${ORIGIN}${path}`, { method: body ? "POST" : "GET", headers: cookie ? { cookie } : {}, body }), params: {}, context: {} } as never));
+const form = formData;
+const call = (fn: unknown, path: string, cookie: string, body?: FormData) => callLoader(fn, { path, cookie }, body);
 
 describe("Change Requests", () => {
   it("are sent as a message and start open", async () => {

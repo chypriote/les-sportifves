@@ -1,7 +1,5 @@
 import { env } from "cloudflare:workers";
-import { applyD1Migrations } from "cloudflare:test";
 import { eq } from "drizzle-orm";
-import { drizzle } from "drizzle-orm/d1";
 import { beforeEach, describe, expect, it } from "vitest";
 import { memberships, payments, people, seasons, sundayTournaments } from "../app/db/schema";
 import { createHelloAssoClient, helloAssoClientFromEnv, type HelloAssoClient } from "../app/helloasso.server";
@@ -22,8 +20,7 @@ import { loader as adminLoader, action as adminAction } from "../app/routes/admi
 import { action as seasonsAction } from "../app/routes/admin-seasons";
 import { loader as paymentsLoader } from "../app/routes/payments";
 import orders from "./fixtures/helloasso-orders.json";
-
-const db = drizzle(env.DB);
+import { db, resetDb, addSeason, addCurrentSeason, addPerson } from "./harness";
 
 // Answers like the recorded ones; no request ever leaves the tests.
 function recordedFetch(calls: string[] = []): typeof fetch {
@@ -40,20 +37,10 @@ const fakeClient = (): HelloAssoClient =>
   createHelloAssoClient({ clientId: "id", clientSecret: "secret", organizationSlug: "asso" }, recordedFetch());
 
 beforeEach(async () => {
-  await applyD1Migrations(env.DB, env.TEST_MIGRATIONS);
-  for (const table of [payments, sundayTournaments, memberships, people, seasons]) await db.delete(table);
-  await db.insert(seasons).values({
-    id: "2026-27",
-    name: "2026-27",
-    startDate: "2026-09-01",
-    endDate: "2027-06-30",
-    isCurrent: true,
-    helloassoFormSlug: "adhesion-2026-27",
-  });
-  await db.insert(people).values([
-    { id: "ada", firstName: "Ada", surname: "Lovelace", email: "ada@example.org" },
-    { id: "grace", firstName: "Grace", surname: "Hopper", email: "grace@example.org", payerEmails: ["parent@example.org"] },
-  ]);
+  await resetDb();
+  await addCurrentSeason({ helloassoFormSlug: "adhesion-2026-27" });
+  await addPerson({ id: "ada", firstName: "Ada", surname: "Lovelace" });
+  await addPerson({ id: "grace", firstName: "Grace", surname: "Hopper", payerEmails: ["parent@example.org"] });
 });
 
 describe("HelloAsso client on recorded answers", () => {
@@ -168,7 +155,7 @@ describe("Payments seen", () => {
 
 describe("Payments of past Seasons", () => {
   it("are listed to their owner with the current ones", async () => {
-    await db.insert(seasons).values({ id: "2025-26", name: "2025-26", startDate: "2025-09-01", endDate: "2026-06-30", isCurrent: false });
+    await addSeason({ id: "2025-26", startDate: "2025-09-01", endDate: "2026-06-30" });
     await db.insert(payments).values({ id: "old", helloassoId: "old", seasonId: "2025-26", personId: "ada", amountCents: 2000, paidAt: "2025-09-10", payerEmail: "ada@example.org", payerFirstName: "Ada", payerSurname: "Lovelace" });
     await importPayments(env.DB, fakeClient(), "2026-27");
     const mine = await paymentsOfPerson(env.DB, "ada");
@@ -254,7 +241,7 @@ describe("first load from an export file", () => {
   });
 
   it("loads a past Season and refuses an unknown one", async () => {
-    await db.insert(seasons).values({ id: "2024-25", name: "2024-25", startDate: "2024-09-01", endDate: "2025-06-30" });
+    await addSeason({ id: "2024-25", startDate: "2024-09-01", endDate: "2025-06-30" });
     await firstLoad(env.DB, "2024-25", file);
     expect((await db.select().from(memberships).where(eq(memberships.seasonId, "2024-25"))).length).toBe(2);
     expect(await firstLoad(env.DB, "nope", file)).toEqual({ error: "season" });
@@ -267,7 +254,7 @@ describe("first load from an export file", () => {
 
 describe("Admin Payments page data", () => {
   it("lists the Payments of one Season, with a suggestion for a waiting one", async () => {
-    await db.insert(seasons).values({ id: "2025-26", name: "2025-26", startDate: "2025-09-01", endDate: "2026-06-30" });
+    await addSeason({ id: "2025-26", startDate: "2025-09-01", endDate: "2026-06-30" });
     await db.insert(payments).values({ id: "old", helloassoId: "old", seasonId: "2025-26", personId: "ada", amountCents: 2000, paidAt: "2025-09-10", payerEmail: "ada@example.org", payerFirstName: "Ada", payerSurname: "Lovelace" });
     await importPayments(env.DB, fakeClient(), "2026-27");
     await db.insert(payments).values({ id: "same-name", helloassoId: "same-name", seasonId: "2026-27", amountCents: 3000, paidAt: "2026-09-08", payerEmail: "other@example.org", payerFirstName: "grace", payerSurname: "HOPPER" });

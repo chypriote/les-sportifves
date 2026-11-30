@@ -1,61 +1,28 @@
-import { applyD1Migrations } from "cloudflare:test";
 import { env } from "cloudflare:workers";
-import { drizzle } from "drizzle-orm/d1";
 import { addManualPayment } from "../app/payments.server";
 import { beforeEach, describe, expect, it } from "vitest";
-import { createAuth } from "../app/auth.server";
 import {
   changeRequests,
   licences,
   medicalCertificates,
-  memberships,
   payments,
-  people,
-  seasons,
-  session,
   teamPlayers,
   teams,
-  user,
-  verification,
 } from "../app/db/schema";
 import { loader } from "../app/routes/my-record";
-
-const ORIGIN = "https://example.test";
-const db = drizzle(env.DB);
+import { db, resetDb, addCurrentSeason, addPerson, addMembership, callLoader } from "./harness";
 
 beforeEach(async () => {
-  await applyD1Migrations(env.DB, env.TEST_MIGRATIONS);
-  for (const table of [changeRequests, licences, medicalCertificates, payments, teamPlayers, teams, memberships, people, seasons, session, verification, user])
-    await db.delete(table);
-  await db.insert(seasons).values({ id: "s1", name: "2026-27", startDate: "2000-01-01", endDate: "2999-12-31", isCurrent: true });
-  await db.insert(people).values([
-    { id: "mia", firstName: "Mia", surname: "M", email: "mia@example.org", photoKey: "photos/mia" },
-    { id: "leo", firstName: "Leo", surname: "N", email: "leo@example.org" },
-  ]);
-  await db.insert(memberships).values([
-    { id: "m1", personId: "mia", seasonId: "s1" },
-    { id: "m2", personId: "leo", seasonId: "s1" },
-  ]);
+  await resetDb();
+  await addCurrentSeason({ id: "s1", name: "2026-27", startDate: "2000-01-01", endDate: "2999-12-31" });
+  await addPerson({ id: "mia", firstName: "Mia", surname: "M", photoKey: "photos/mia" });
+  await addPerson({ id: "leo", firstName: "Leo", surname: "N" });
+  await addMembership("mia", "s1");
+  await addMembership("leo", "s1");
 });
 
-async function cookieFor(email: string) {
-  const mailbox: string[] = [];
-  const auth = createAuth(env, ORIGIN, {
-    async send(m) {
-      mailbox.push(m.text);
-    },
-  });
-  await auth.api.signInMagicLink({
-    headers: new Headers({ origin: ORIGIN }),
-    body: { email, callbackURL: "/", errorCallbackURL: "/sign-in" },
-  });
-  const res = await auth.handler(new Request(mailbox[0].match(/https?:\/\/\S+/)![0], { headers: { origin: ORIGIN } }));
-  return res.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ");
-}
-
 async function load(email: string) {
-  const request = new Request(`${ORIGIN}/me`, { headers: { cookie: await cookieFor(email) } });
-  return (await loader({ request, params: {}, context: {} } as never)) as Awaited<ReturnType<typeof loader>>;
+  return (await callLoader(loader, { path: "/me", email })) as Awaited<ReturnType<typeof loader>>;
 }
 
 describe("/me loader", () => {

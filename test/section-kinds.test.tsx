@@ -1,14 +1,13 @@
-import { applyD1Migrations } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { renderToString } from "react-dom/server";
 import { beforeEach, describe, expect, it } from "vitest";
 import { SectionView } from "../app/components/SectionView";
 import { addSection, getSection, listSections, moveSection, removeSection, saveSection } from "../app/sections.server";
 import { emptyContent, imagesOf, itemRows, parseContent, videoId, type Content, type Kind } from "../app/sections";
+import { resetDb } from "./harness";
 
 beforeEach(async () => {
-  await applyD1Migrations(env.DB, env.TEST_MIGRATIONS);
-  await env.DB.exec("DELETE FROM sections");
+  await resetDb();
 });
 
 const form = (fields: Record<string, string>) => {

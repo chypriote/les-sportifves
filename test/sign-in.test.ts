@@ -1,17 +1,14 @@
-import { applyD1Migrations } from "cloudflare:test";
 import { env } from "cloudflare:workers";
-import { drizzle } from "drizzle-orm/d1";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createAuth, MAGIC_LINK_MINUTES } from "../app/auth.server";
-import { memberships, people, seasons, session, user, verification } from "../app/db/schema";
+import { people, seasons, verification } from "../app/db/schema";
 import { seedSql } from "../app/db/seed";
 import { fr } from "../app/i18n/fr";
 import type { Mail } from "../app/mail.server";
 import { viewFor } from "../app/views.server";
+import { ORIGIN, db, resetDb, addSeason, addCurrentSeason, addMembership } from "./harness";
 
-const ORIGIN = "https://example.test";
 const TODAY = "2026-11-29";
-const db = drizzle(env.DB);
 
 let sent: Mail[];
 const auth = () =>
@@ -22,14 +19,9 @@ const auth = () =>
   });
 
 beforeEach(async () => {
-  await applyD1Migrations(env.DB, env.TEST_MIGRATIONS);
-  for (const table of [memberships, people, seasons, session, verification, user]) {
-    await db.delete(table);
-  }
-  await db
-    .insert(seasons)
-    .values({ id: "2026-27", name: "2026-27", startDate: "2026-09-01", endDate: "2027-06-30", isCurrent: true });
-  await db.insert(seasons).values({ id: "2025-26", name: "2025-26", startDate: "2025-09-01", endDate: "2026-06-30" });
+  await resetDb();
+  await addCurrentSeason();
+  await addSeason({ id: "2025-26", startDate: "2025-09-01", endDate: "2026-06-30" });
   sent = [];
 });
 
@@ -59,7 +51,7 @@ async function signIn(email: string) {
 describe("views after sign-in", () => {
   it("gives the Adherent view to a person with a Membership in the current Season", async () => {
     await addPerson("ada", "ada@example.org");
-    await db.insert(memberships).values({ id: "m1", personId: "ada", seasonId: "2026-27" });
+    await addMembership("ada", "2026-27", { id: "m1" });
     const { session: s } = await signIn("ada@example.org");
     expect(await viewFor(env.DB, s!.user.email, TODAY)).toBe("adherent");
   });
@@ -72,7 +64,7 @@ describe("views after sign-in", () => {
 
   it("gives the Visitor view to any other email, known or not", async () => {
     await addPerson("old", "old@example.org");
-    await db.insert(memberships).values({ id: "m0", personId: "old", seasonId: "2025-26" });
+    await addMembership("old", "2025-26");
     for (const email of ["old@example.org", "nobody@example.org"]) {
       const { session: s } = await signIn(email);
       expect(s).not.toBeNull();
@@ -82,14 +74,14 @@ describe("views after sign-in", () => {
 
   it("gives the Visitor view once the Membership has ended", async () => {
     await addPerson("ada", "ada@example.org");
-    await db.insert(memberships).values({ id: "m1", personId: "ada", seasonId: "2026-27", endDate: "2026-11-29" });
+    await addMembership("ada", "2026-27", { id: "m1", endDate: "2026-11-29" });
     expect(await viewFor(env.DB, "ada@example.org", "2026-11-28")).toBe("adherent");
     expect(await viewFor(env.DB, "ada@example.org", "2026-11-29")).toBe("visitor");
   });
 
   it("matches the email whatever its case", async () => {
     await addPerson("ada", "Ada@Example.org");
-    await db.insert(memberships).values({ id: "m1", personId: "ada", seasonId: "2026-27" });
+    await addMembership("ada", "2026-27", { id: "m1" });
     const { session: s } = await signIn("ADA@example.org");
     expect(await viewFor(env.DB, s!.user.email, TODAY)).toBe("adherent");
   });

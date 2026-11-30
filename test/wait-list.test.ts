@@ -1,14 +1,9 @@
 import { env } from "cloudflare:workers";
-import { applyD1Migrations } from "cloudflare:test";
 import { eq } from "drizzle-orm";
-import { drizzle } from "drizzle-orm/d1";
 import { beforeEach, describe, expect, it } from "vitest";
 import {
-  fields,
   memberships,
-  payments,
   people,
-  seasons,
   sundayTournaments,
   tournamentParticipations,
   waitListEntries,
@@ -18,8 +13,7 @@ import type { Mail, Mailer } from "../app/mail.server";
 import { loader as tournamentLoader } from "../app/routes/admin-tournament";
 import { getWaitList, importWaitList, inviteFromWaitList, removeFromWaitList } from "../app/wait-list.server";
 import { invitationMail, orderWaitList } from "../app/wait-list";
-
-const db = drizzle(env.DB);
+import { db, resetDb, addSeason, addCurrentSeason } from "./harness";
 
 const reg = (id: string, email: string, registeredAt: string, free = true): HelloAssoRegistration => ({
   id,
@@ -39,14 +33,9 @@ function recorder() {
 }
 
 beforeEach(async () => {
-  await applyD1Migrations(env.DB, env.TEST_MIGRATIONS);
-  for (const table of [waitListEntries, tournamentParticipations, payments, sundayTournaments, memberships, people, fields, seasons]) {
-    await db.delete(table);
-  }
-  await db.insert(seasons).values([
-    { id: "2025-26", name: "2025-26", startDate: "2025-09-01", endDate: "2026-06-30" },
-    { id: "2026-27", name: "2026-27", startDate: "2026-09-01", endDate: "2027-06-30", isCurrent: true },
-  ]);
+  await resetDb();
+  await addSeason({ id: "2025-26", startDate: "2025-09-01", endDate: "2026-06-30" });
+  await addCurrentSeason();
   await db.insert(sundayTournaments).values([
     { id: "old", seasonId: "2025-26", month: "2026-06", date: "2026-06-07", registrationFormSlug: "old-1" },
     { id: "t1", seasonId: "2026-27", month: "2026-09", date: "2026-09-06", registrationFormSlug: "t1-1", paymentFormSlug: "t1-2" },

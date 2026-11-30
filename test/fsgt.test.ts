@@ -1,14 +1,12 @@
-import { applyD1Migrations } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import { beforeEach, describe, expect, it } from "vitest";
-import { fields, fixtures, fsgtAliases, fsgtRests, fsgtTournaments, opponents, people, seasons, teams } from "../app/db/schema";
+import { fields, fixtures, fsgtAliases, fsgtRests, fsgtTournaments, opponents, teams } from "../app/db/schema";
 import { aliasKey, parseFsgtPage } from "../app/fsgt";
 import { createFsgtTournament, getFsgtCalendar, updateFromFsgt, updateFsgtAlias, usualDate } from "../app/fsgt.server";
 import { updateFixture, type FixtureInput } from "../app/fixtures.server";
-
-const db = drizzle(env.DB);
+import { db, resetDb, addSeason, addCurrentSeason, addPerson } from "./harness";
 
 const row = (date: string, home: [string, string], away: [string, string], last: string) => `
 <table border="0" width="100%" id="AutoNumber1" cellspacing="0" cellpadding="0"><tr>
@@ -110,13 +108,10 @@ let html = page("<B>5 - 7</B>");
 const fetchPage = async () => html;
 
 beforeEach(async () => {
-  await applyD1Migrations(env.DB, env.TEST_MIGRATIONS);
-  for (const table of [fsgtRests, fixtures, fsgtAliases, fsgtTournaments, opponents, teams, fields, people, seasons]) await db.delete(table);
-  await db.insert(seasons).values([
-    { id: "2026-27", name: "2026-27", startDate: "2026-09-01", endDate: "2027-06-30", isCurrent: true },
-    { id: "2025-26", name: "2025-26", startDate: "2025-09-01", endDate: "2026-06-30" },
-  ]);
-  await db.insert(people).values({ id: "adh", firstName: "Ada", surname: "Adh", email: "adh@example.org" });
+  await resetDb();
+  await addCurrentSeason();
+  await addSeason({ id: "2025-26", startDate: "2025-09-01", endDate: "2026-06-30" });
+  await addPerson({ id: "adh", firstName: "Ada", surname: "Adh" });
   await db.insert(teams).values({ id: "racing", seasonId: "2026-27", name: "Racing Sportif.ve.s", format: "seven", captainId: "adh" });
   html = page("<B>5 - 7</B>");
 });

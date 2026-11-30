@@ -1,31 +1,22 @@
-import { applyD1Migrations } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { eq } from "drizzle-orm";
-import { drizzle } from "drizzle-orm/d1";
 import { beforeEach, describe, expect, it } from "vitest";
-import { memberships, payments, people, seasons, teams } from "../app/db/schema";
+import { payments, seasons } from "../app/db/schema";
 import { addManualPayment } from "../app/payments.server";
 import { createDraftSeason, listSeasonOverviews, updateSeason } from "../app/seasons.server";
+import { db, resetDb, addSeason, addCurrentSeason, addPerson, addMembership } from "./harness";
 
-const db = drizzle(env.DB);
 const LINK = "https://www.helloasso.com/associations/club/evenements/adhesion-2026";
 
 beforeEach(async () => {
-  await applyD1Migrations(env.DB, env.TEST_MIGRATIONS);
-  for (const table of [payments, memberships, teams, people, seasons]) await db.delete(table);
-  await db.insert(seasons).values([
-    { id: "2025-26", name: "2025-26", startDate: "2025-09-01", endDate: "2026-06-30" },
-    { id: "2026-27", name: "2026-27", startDate: "2026-09-01", endDate: "2027-06-30", isCurrent: true },
-  ]);
-  await db.insert(people).values([
-    { id: "ada", firstName: "Ada", surname: "L" },
-    { id: "bob", firstName: "Bob", surname: "K" },
-  ]);
-  await db.insert(memberships).values([
-    { id: "m1", personId: "ada", seasonId: "2026-27" },
-    { id: "m2", personId: "bob", seasonId: "2026-27" },
-    { id: "m3", personId: "ada", seasonId: "2025-26" },
-  ]);
+  await resetDb();
+  await addSeason({ id: "2025-26", startDate: "2025-09-01", endDate: "2026-06-30" });
+  await addCurrentSeason();
+  await addPerson({ id: "ada", firstName: "Ada", surname: "L", email: null });
+  await addPerson({ id: "bob", firstName: "Bob", surname: "K", email: null });
+  await addMembership("ada", "2026-27");
+  await addMembership("bob", "2026-27");
+  await addMembership("ada", "2025-26");
   const pay = { amountCents: 3000, payerEmail: "a@x.org", payerFirstName: "A", payerSurname: "L" };
   await db.insert(payments).values([
     { id: "p1", helloassoId: "h1", seasonId: "2026-27", personId: "ada", paidAt: "2026-09-02T10:00:00Z", ...pay },

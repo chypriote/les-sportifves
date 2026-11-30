@@ -1,10 +1,7 @@
-import { applyD1Migrations } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { eq } from "drizzle-orm";
-import { drizzle } from "drizzle-orm/d1";
 import { beforeEach, describe, expect, it } from "vitest";
-import { createAuth } from "../app/auth.server";
-import { fields, fixtures, memberships, opponentGroups, opponents, people, seasons, session, teamPlayers, teams, user, verification } from "../app/db/schema";
+import { fields, fixtures, opponents, teams } from "../app/db/schema";
 import {
   createFixture,
   deleteOpponent,
@@ -24,39 +21,10 @@ import { action as adminOpponentsAction } from "../app/routes/admin-opponents";
 import { action as opponentAction, loader as opponentLoader } from "../app/routes/opponent";
 import { loader as teamLoader } from "../app/routes/team";
 import { loader as teamFeedLoader } from "../app/routes/team-calendar";
+import { db, resetDb, addSeason, addCurrentSeason, addPerson, addMembership, callLoader } from "./harness";
 
-const ORIGIN = "https://example.test";
-const db = drizzle(env.DB);
-const mailbox: string[] = [];
-
-async function cookieFor(email: string) {
-  const auth = createAuth(env, ORIGIN, {
-    async send(m) {
-      mailbox.push(m.text);
-    },
-  });
-  await auth.api.signInMagicLink({
-    headers: new Headers({ origin: ORIGIN }),
-    body: { email, callbackURL: "/", errorCallbackURL: "/sign-in" },
-  });
-  const url = mailbox.at(-1)!.match(/https?:\/\/\S+/)![0];
-  const res = await auth.handler(new Request(url, { headers: { origin: ORIGIN } }));
-  return res.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ");
-}
-
-async function call(fn: unknown, path: string, email: string | null, params: Record<string, string> = {}, form?: Record<string, string | string[]>) {
-  const headers: Record<string, string> = email ? { cookie: await cookieFor(email) } : {};
-  let body: FormData | undefined;
-  if (form) {
-    body = new FormData();
-    for (const [k, v] of Object.entries(form)) for (const x of [v].flat()) body.append(k, x);
-  }
-  const request = new Request(ORIGIN + path, { method: body ? "POST" : "GET", headers, body });
-  try {
-    return await (fn as (a: never) => unknown)({ request, params, context: {} } as never);
-  } catch (e) {
-    return e as Response;
-  }
+function call(fn: unknown, path: string, email: string | null, params: Record<string, string> = {}, form?: Record<string, string | string[]>) {
+  return callLoader(fn, { path, email, params }, form);
 }
 
 const base: FixtureInput = {
@@ -75,18 +43,13 @@ const base: FixtureInput = {
 };
 
 beforeEach(async () => {
-  await applyD1Migrations(env.DB, env.TEST_MIGRATIONS);
-  for (const table of [fixtures, opponentGroups, opponents, teamPlayers, teams, fields, memberships, people, seasons, session, verification, user]) await db.delete(table);
-  await db.insert(seasons).values({ id: "2026-27", name: "2026-27", startDate: "2026-09-01", endDate: "2027-06-30", isCurrent: true });
-  await db.insert(people).values([
-    { id: "adh", firstName: "Ada", surname: "Adh", email: "adh@example.org" },
-    { id: "cap", firstName: "Cap", surname: "Tain", email: "cap@example.org" },
-    { id: "boss", firstName: "Boss", surname: "Bureau", email: "boss@example.org", isAdmin: true },
-  ]);
-  await db.insert(memberships).values([
-    { id: "m1", personId: "adh", seasonId: "2026-27" },
-    { id: "m2", personId: "cap", seasonId: "2026-27" },
-  ]);
+  await resetDb();
+  await addCurrentSeason();
+  await addPerson({ id: "adh", firstName: "Ada", surname: "Adh" });
+  await addPerson({ id: "cap", firstName: "Cap", surname: "Tain" });
+  await addPerson({ id: "boss", firstName: "Boss", surname: "Bureau", isAdmin: true });
+  await addMembership("adh", "2026-27");
+  await addMembership("cap", "2026-27");
   await db.insert(teams).values([
     { id: "t7", seasonId: "2026-27", name: "Condors", format: "seven", captainId: "cap" },
     { id: "t5", seasonId: "2026-27", name: "Aigles", format: "five" },
@@ -266,7 +229,7 @@ describe("Access", () => {
 
 describe("Opponent page and archive", () => {
   it("groups the Fixtures against an Opponent by Season, newest first, for Adherents only", async () => {
-    await db.insert(seasons).values({ id: "2025-26", name: "2025-26", startDate: "2025-09-01", endDate: "2026-06-30" });
+    await addSeason({ id: "2025-26", startDate: "2025-09-01", endDate: "2026-06-30" });
     await db.insert(teams).values({ id: "old7", seasonId: "2025-26", name: "Condors", format: "seven" });
     await createFixture(env.DB, "t7", base);
     const [o] = await db.select().from(opponents);

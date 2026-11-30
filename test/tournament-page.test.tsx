@@ -1,30 +1,24 @@
 import { env } from "cloudflare:workers";
-import { applyD1Migrations } from "cloudflare:test";
 import { eq } from "drizzle-orm";
-import { drizzle } from "drizzle-orm/d1";
 import { renderToString } from "react-dom/server";
 import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it } from "vitest";
 import { GenderMark, LevelPill } from "../app/components/Marks";
-import { memberships, people, seasons, sundayTeams, sundayTournaments, tournamentParticipations, waitListEntries } from "../app/db/schema";
+import { people, sundayTeams, sundayTournaments, tournamentParticipations, waitListEntries } from "../app/db/schema";
 import type { Mail, Mailer } from "../app/mail.server";
 import { setTeamCount } from "../app/sunday-teams.server";
 import { getTournamentPage } from "../app/tournaments.server";
 import { rankReasons } from "../app/wait-list";
 import { getWaitList, replaceInvited } from "../app/wait-list.server";
-
-const db = drizzle(env.DB);
+import { db, resetDb, addCurrentSeason, addPerson, addMembership } from "./harness";
 
 beforeEach(async () => {
-  await applyD1Migrations(env.DB, env.TEST_MIGRATIONS);
-  for (const table of [waitListEntries, tournamentParticipations, sundayTeams, sundayTournaments, memberships, people, seasons]) await db.delete(table);
-  await db.insert(seasons).values({ id: "s", name: "s", startDate: "2026-09-01", endDate: "2027-06-30", isCurrent: true });
+  await resetDb();
+  await addCurrentSeason({ id: "s" });
   await db.insert(sundayTournaments).values({ id: "t1", seasonId: "s", month: "2026-10", date: "2026-10-04", paymentFormSlug: "pay" });
-  await db.insert(people).values([
-    { id: "ada", firstName: "Ada", surname: "Lovelace", email: "ada@example.org", gender: "woman" },
-    { id: "guest", firstName: "Guy", surname: "Guest", email: "guy@example.org", gender: "man" },
-  ]);
-  await db.insert(memberships).values({ id: "m", personId: "ada", seasonId: "s" });
+  await addPerson({ id: "ada", firstName: "Ada", surname: "Lovelace", gender: "woman" });
+  await addPerson({ id: "guest", firstName: "Guy", surname: "Guest", email: "guy@example.org", gender: "man" });
+  await addMembership("ada", "s");
   await db.insert(tournamentParticipations).values([
     { id: "p-ada", tournamentId: "t1", personId: "ada", level: "advanced", playWith: "Guy" },
     { id: "p-guest", tournamentId: "t1", personId: "guest" },

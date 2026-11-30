@@ -1,26 +1,20 @@
 import { env } from "cloudflare:workers";
-import { applyD1Migrations } from "cloudflare:test";
-import { drizzle } from "drizzle-orm/d1";
 import { beforeEach, describe, expect, it } from "vitest";
-import { people, seasons, sundayTeams, sundayTournaments, tournamentParticipations } from "../app/db/schema";
+import { sundayTournaments, tournamentParticipations } from "../app/db/schema";
 import { loader as pageLoader } from "../app/routes/admin-tournament";
 import { assignToTeam, createTeam, deleteTeam } from "../app/sunday-teams.server";
 import { getTournamentPage, listParticipantNames, removeParticipation } from "../app/tournaments.server";
-
-const db = drizzle(env.DB);
+import { db, resetDb, addCurrentSeason, addPerson } from "./harness";
 
 beforeEach(async () => {
-  await applyD1Migrations(env.DB, env.TEST_MIGRATIONS);
-  for (const table of [tournamentParticipations, sundayTeams, sundayTournaments, people, seasons]) await db.delete(table);
-  await db.insert(seasons).values({ id: "s", name: "s", startDate: "2026-09-01", endDate: "2027-06-30", isCurrent: true });
+  await resetDb();
+  await addCurrentSeason({ id: "s" });
   await db.insert(sundayTournaments).values([
     { id: "t1", seasonId: "s", month: "2026-10", date: "2026-10-04" },
     { id: "t2", seasonId: "s", month: "2026-11", date: "2026-11-01" },
   ]);
-  await db.insert(people).values([
-    { id: "ada", firstName: "Ada", surname: "Lovelace", email: "ada@example.org" },
-    { id: "bob", firstName: "Bob", surname: "Martin", email: "bob@example.org" },
-  ]);
+  await addPerson({ id: "ada", firstName: "Ada", surname: "Lovelace" });
+  await addPerson({ id: "bob", firstName: "Bob", surname: "Martin" });
   await db.insert(tournamentParticipations).values([
     { id: "p-ada", tournamentId: "t1", personId: "ada" },
     { id: "p-bob", tournamentId: "t1", personId: "bob" },

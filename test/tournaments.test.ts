@@ -1,16 +1,11 @@
 import { env } from "cloudflare:workers";
-import { applyD1Migrations } from "cloudflare:test";
 import { eq } from "drizzle-orm";
-import { drizzle } from "drizzle-orm/d1";
 import { beforeEach, describe, expect, it } from "vitest";
 import {
   fields,
   memberships,
   payments,
   people,
-  seasons,
-  settings,
-  sundayTournaments,
   tournamentParticipations,
   waitListEntries,
 } from "../app/db/schema";
@@ -34,8 +29,7 @@ import {
   updateTournament,
 } from "../app/tournaments.server";
 import orders from "./fixtures/helloasso-event-orders.json";
-
-const db = drizzle(env.DB);
+import { db, resetDb, addCurrentSeason, addPerson, addMembership } from "./harness";
 
 function recordedFetch(): typeof fetch {
   return (async (input: RequestInfo | URL) => {
@@ -53,17 +47,14 @@ function recordedFetch(): typeof fetch {
 const client = () => createHelloAssoClient({ clientId: "id", clientSecret: "secret", organizationSlug: "asso" }, recordedFetch());
 
 beforeEach(async () => {
-  await applyD1Migrations(env.DB, env.TEST_MIGRATIONS);
-  for (const table of [settings, waitListEntries, tournamentParticipations, payments, sundayTournaments, memberships, people, fields, seasons]) {
-    await db.delete(table);
-  }
-  await db.insert(seasons).values({ id: "2026-27", name: "2026-27", startDate: "2026-09-01", endDate: "2027-06-30", isCurrent: true });
+  await resetDb();
+  await addCurrentSeason();
   await db.insert(fields).values([
     { id: "away", name: "Away", address: "x" },
     { id: "gym", name: "Gymnase", address: "y", isUsed: true, fiveASide: true },
   ]);
-  await db.insert(people).values({ id: "ada", firstName: "Ada", surname: "Lovelace", email: "ada@example.org" });
-  await db.insert(memberships).values({ id: "m1", personId: "ada", seasonId: "2026-27" });
+  await addPerson({ id: "ada", firstName: "Ada", surname: "Lovelace" });
+  await addMembership("ada", "2026-27");
 });
 
 describe("first Sundays", () => {
@@ -227,8 +218,8 @@ describe("import", () => {
 
   it("leaves a payer whose email belongs to two people to an Admin", async () => {
     const id = await linked();
-    await db.insert(people).values({ id: "x", firstName: "X", surname: "Y", payerEmails: ["katherine@example.org"] });
-    await db.insert(people).values({ id: "z", firstName: "Z", surname: "Y", payerEmails: ["katherine@example.org"] });
+    await addPerson({ id: "x", firstName: "X", surname: "Y", payerEmails: ["katherine@example.org"], email: null });
+    await addPerson({ id: "z", firstName: "Z", surname: "Y", payerEmails: ["katherine@example.org"], email: null });
     expect(await importParticipations(env.DB, client(), id)).toEqual({ created: 1, guests: 0, skipped: 0, ambiguous: 1 });
   });
 
@@ -242,7 +233,7 @@ describe("import", () => {
     const id = await linked();
     await importParticipations(env.DB, client(), id);
     const [guest] = await db.select().from(people).where(eq(people.email, "katherine@example.org"));
-    await db.insert(memberships).values({ id: "m2", personId: guest.id, seasonId: "2026-27" });
+    await addMembership(guest.id, "2026-27");
     expect(await db.select().from(tournamentParticipations).where(eq(tournamentParticipations.personId, guest.id))).toHaveLength(1);
   });
 
@@ -281,7 +272,7 @@ describe("what people see", () => {
 
   it("never shows the Wait List", async () => {
     const [t] = await listTournaments(env.DB, "2026-27");
-    await db.insert(people).values({ id: "waiting", firstName: "Wanda", surname: "Waiting", email: "wanda@example.org" });
+    await addPerson({ id: "waiting", firstName: "Wanda", surname: "Waiting", email: "wanda@example.org" });
     await db.insert(waitListEntries).values({ id: "w1", tournamentId: t.id, personId: "waiting", registeredAt: "2026-09-01T10:00:00Z" });
     expect(JSON.stringify(await listParticipantNames(env.DB, "2026-27"))).not.toContain("Wanda");
   });
@@ -295,7 +286,7 @@ describe("what people see", () => {
   });
 
   it("gives a Tournament Guest the short form too", async () => {
-    await db.insert(people).values({ id: "guest", firstName: "Gus", surname: "Visitor", email: "gus@example.org" });
+    await addPerson({ id: "guest", firstName: "Gus", surname: "Visitor", email: "gus@example.org" });
     const [t] = await listTournaments(env.DB, "2026-27");
     await addParticipant(env.DB, t.id, "guest");
     expect((await listParticipantNames(env.DB, "2026-27"))[0].participants).toEqual(["Gus V."]);

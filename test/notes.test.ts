@@ -1,27 +1,19 @@
-import { applyD1Migrations } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { eq } from "drizzle-orm";
-import { drizzle } from "drizzle-orm/d1";
 import { beforeEach, describe, expect, it } from "vitest";
-import { createAuth } from "../app/auth.server";
-import { adminNotes, memberships, people, seasons, session, user, verification } from "../app/db/schema";
+import { adminNotes, memberships, people, seasons } from "../app/db/schema";
 import { addNote, deleteNote, editNote, listNotes } from "../app/notes.server";
 import { loader, action } from "../app/routes/admin-person";
-
-const ORIGIN = "https://example.test";
-const db = drizzle(env.DB);
+import { db, resetDb, addCurrentSeason, addPerson, addMembership, cookieFor, formData, callLoader } from "./harness";
 
 beforeEach(async () => {
-  await applyD1Migrations(env.DB, env.TEST_MIGRATIONS);
-  for (const table of [adminNotes, memberships, people, seasons, session, verification, user]) await db.delete(table);
-  await db.insert(seasons).values({ id: "s1", name: "2026-27", startDate: "2026-09-01", endDate: "2027-06-30", isCurrent: true });
-  await db.insert(people).values([
-    { id: "ada", firstName: "Ada", surname: "L", email: "ada@example.org", isAdmin: true },
-    { id: "bob", firstName: "Bob", surname: "B", email: "bob@example.org", isAdmin: true },
-    { id: "guest", firstName: "Gus", surname: "G", email: null },
-    { id: "member", firstName: "Mia", surname: "M", email: "mia@example.org" },
-  ]);
-  await db.insert(memberships).values({ id: "m1", personId: "member", seasonId: "s1" });
+  await resetDb();
+  await addCurrentSeason({ id: "s1", name: "2026-27" });
+  await addPerson({ id: "ada", firstName: "Ada", surname: "L", isAdmin: true });
+  await addPerson({ id: "bob", firstName: "Bob", surname: "B", isAdmin: true });
+  await addPerson({ id: "guest", firstName: "Gus", surname: "G", email: null });
+  await addPerson({ id: "member", firstName: "Mia", surname: "M", email: "mia@example.org" });
+  await addMembership("member", "s1");
 });
 
 const first = async (personId: string) => (await db.select().from(adminNotes)).find((n) => n.personId === personId)!;
@@ -39,7 +31,7 @@ describe("Admin Notes", () => {
     await addNote(env.DB, "ada", "guest", "Guest of the March tournament");
     await addNote(env.DB, "ada", "member", "Joined in 2026");
     await db.update(seasons).set({ isCurrent: false });
-    await db.insert(seasons).values({ id: "s2", name: "2027-28", startDate: "2027-09-01", endDate: "2028-06-30", isCurrent: true });
+    await addCurrentSeason({ id: "s2", name: "2027-28", startDate: "2027-09-01", endDate: "2028-06-30" });
     await db.delete(memberships);
     expect((await listNotes(env.DB, "bob", "guest")).map((n) => n.body)).toEqual(["Guest of the March tournament"]);
     expect((await listNotes(env.DB, "bob", "member")).map((n) => n.body)).toEqual(["Joined in 2026"]);
@@ -83,40 +75,9 @@ describe("Admin Notes", () => {
 });
 
 describe("Admin Notes visibility", () => {
-  async function cookieFor(email: string) {
-    const mailbox: string[] = [];
-    const auth = createAuth(env, ORIGIN, {
-      async send(m) {
-        mailbox.push(m.text);
-      },
-    });
-    await auth.api.signInMagicLink({
-      headers: new Headers({ origin: ORIGIN }),
-      body: { email, callbackURL: "/", errorCallbackURL: "/sign-in" },
-    });
-    const res = await auth.handler(new Request(mailbox[0].match(/https?:\/\/\S+/)![0], { headers: { origin: ORIGIN } }));
-    return res.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ");
-  }
-  const run = async (fn: () => unknown) => {
-    try {
-      return await fn();
-    } catch (e) {
-      return e as Response;
-    }
-  };
-  const body = (o: Record<string, string>) => {
-    const f = new FormData();
-    for (const [k, v] of Object.entries(o)) f.set(k, v);
-    return f;
-  };
+  const body = formData;
   const call = (kind: "loader" | "action", cookie: string, form?: FormData) =>
-    run(() =>
-      ({ loader, action })[kind]({
-        request: new Request(`${ORIGIN}/admin/people/member`, { method: form ? "POST" : "GET", headers: cookie ? { cookie } : {}, body: form }),
-        params: { id: "member" },
-        context: {},
-      } as never),
-    );
+    callLoader({ loader, action }[kind], { path: "/admin/people/member", cookie, params: { id: "member" } }, form);
 
   it("are seen and written by Admins only", async () => {
     await addNote(env.DB, "ada", "member", "secret");

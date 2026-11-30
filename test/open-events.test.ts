@@ -1,16 +1,14 @@
 import { env } from "cloudflare:workers";
-import { applyD1Migrations } from "cloudflare:test";
-import { drizzle } from "drizzle-orm/d1";
 import { beforeEach, describe, expect, it } from "vitest";
 import { parisToUtc } from "../app/calendar";
-import { fields, openEventLinks, openEvents, people, seasons, sundayTournaments, tournamentParticipations, memberships, payments } from "../app/db/schema";
+import { fields, openEventLinks, sundayTournaments, tournamentParticipations } from "../app/db/schema";
 import { calendarFeed, deleteOpenEvent, listOpenEvents, saveOpenEvent, splitOpenEvents } from "../app/open-events.server";
 import { loader as adminLoader } from "../app/routes/admin-open-events";
 import { loader as feedLoader } from "../app/routes/calendar-feed";
 import { loader as listLoader } from "../app/routes/open-events";
 import { updateTournament } from "../app/tournaments.server";
+import { db, resetDb, addSeason, addCurrentSeason, addPerson } from "./harness";
 
-const db = drizzle(env.DB);
 const input = {
   name: "Journée portes ouvertes",
   date: "2026-10-17",
@@ -24,17 +22,8 @@ const input = {
 };
 
 beforeEach(async () => {
-  await applyD1Migrations(env.DB, env.TEST_MIGRATIONS);
-  for (const table of [tournamentParticipations, payments, sundayTournaments, openEventLinks, openEvents, memberships, people, fields, seasons]) {
-    await db.delete(table);
-  }
-  await db.insert(seasons).values({
-    id: "2026-27",
-    name: "2026-27",
-    startDate: "2026-09-01",
-    endDate: "2027-06-30",
-    isCurrent: true,
-  });
+  await resetDb();
+  await addCurrentSeason();
   await db.insert(fields).values({
     id: "gym",
     name: "Gymnase",
@@ -178,13 +167,7 @@ describe("Association Calendar feed", () => {
   });
 
   it("makes the Sunday Tournaments the Season lacks, for the current Season only", async () => {
-    await db.insert(seasons).values({
-      id: "2025-26",
-      name: "2025-26",
-      startDate: "2025-09-01",
-      endDate: "2026-06-30",
-      isCurrent: false,
-    });
+    await addSeason({ id: "2025-26", startDate: "2025-09-01", endDate: "2026-06-30" });
     await db.delete(sundayTournaments);
     await db.insert(sundayTournaments).values({
       id: "old",
@@ -203,12 +186,7 @@ describe("Association Calendar feed", () => {
   });
 
   it("shows no names", async () => {
-    await db.insert(people).values({
-      id: "ada",
-      firstName: "Ada",
-      surname: "Lovelace",
-      email: "ada@example.org",
-    });
+    await addPerson({ id: "ada", firstName: "Ada", surname: "Lovelace" });
     await db.insert(tournamentParticipations).values({ id: "p1", tournamentId: "t1", personId: "ada" });
     const ics = (await calendarFeed(env.DB, "asso")).replace(/^UID:.*$/gm, "");
     expect(ics).not.toMatch(/Ada|Lovelace|ada@/);
