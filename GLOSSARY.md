@@ -47,7 +47,7 @@ A person's FSGT licence, known by its licence number and valid between two dates
 _Avoid_: Card, membership
 
 **Membership**:
-An Adherent's registration for one Season. An Admin decides it; a Membership can end before the Season ends.
+An Adherent's registration for one Season. An Admin decides it; a Membership can end before the Season ends. It has the Formats the person paid for: 5-a-side, 7-a-side, both or none (a simple membership).
 _Avoid_: Subscription, registration, adhesion
 
 **Team Preference**:
@@ -55,8 +55,12 @@ What an Adherent asks for at registration about where to play: a Team, or player
 _Avoid_: Wish, request
 
 **Régularité**:
-How often a 5-a-side player can come on Wednesdays: "Tout le temps", "Régulièrement" or "De temps en temps". The Adherent answers in the HelloAsso membership form, for one Season. Admins read it when they form 5-a-side Teams.
+How often a 5-a-side player can come on Wednesdays: "Tout le temps", "Régulièrement", "Une fois sur deux", "De temps en temps" or "Rarement". The Adherent answers in the HelloAsso membership form, for one Season. Admins read it when they form 5-a-side Teams.
 _Avoid_: Attendance rate, assiduité
+
+**Player Level**:
+How well an Adherent plays, as a number from 1 (grand débutant) to 5 (confirmé). The Adherent answers in the HelloAsso membership form, for one Season. Admins read it when they form Teams. It is not the Level of a Sunday Tournament.
+_Avoid_: Level (alone), rank, skill
 
 **Medical Certificate**:
 The document that shows an Adherent may play football, for one Season, with a validity date.
@@ -67,7 +71,7 @@ The yearly amount an Adherent pays to join the association for a Season.
 _Avoid_: Subscription, dues
 
 **Payment**:
-An amount a person paid, either for a Membership Fee or for a Sunday Tournament.
+An amount a person paid, either for a Membership Fee or for a Sunday Tournament. The app imports it from HelloAsso with the name of the price. A manual Payment is one that an Admin types, for example a reimbursement with a negative amount.
 _Avoid_: Transaction
 
 ## Teams and games

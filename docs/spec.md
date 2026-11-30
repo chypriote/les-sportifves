@@ -43,11 +43,13 @@ Detail: [Which platform and sign-in method do we choose?](https://github.com/chy
 
 ### How a Membership starts
 
-- For each Season, an Admin picks the HelloAsso membership form.
+- For each Season, an Admin picks the HelloAsso membership form. The app then lists the prices of that form. For each price, the Admin ticks the Formats that it gives: 5-a-side, 7-a-side, both or none (a simple membership). The app does not guess the Formats from the price name.
 - The app imports the Membership Fee Payments of that form from HelloAsso and creates the Memberships at once. It matches a Payment to a person by email. A row with no clear match waits for an Admin.
 - Admins can add, edit or end a Membership by hand.
+- A Membership has its Formats: 5-a-side, 7-a-side, both or none. The import sets them from the price that the person paid. An Admin can change them on the person record, for example when a person adds or drops a Format during the Season; the Payment keeps the price that was paid.
 - The Team Preference is free text from the HelloAsso form. The app copies it to the Membership. Admins can edit it.
-- Régularité is how often a 5-a-side player can come on Wednesdays (Championnat Interne): "Tout le temps", "Régulièrement" or "De temps en temps". It is a question in the HelloAsso membership form. The app copies the answer to the Membership, for each Season. Admins can edit it. A Membership with no answer has none. It is only a help for Admins to balance Teams: no rule uses it. Admins see it in the Draft Season pool and Teams (5-a-side only) and on the person record; an Adherent sees their own and changes it with a Change Request.
+- Régularité is how often a 5-a-side player can come on Wednesdays (Championnat Interne): "Tout le temps", "Régulièrement", "Une fois sur deux", "De temps en temps" or "Rarement". The list is the list of the HelloAsso form, as it is. It is a question in the HelloAsso membership form. The app copies the answer to the Membership, for each Season. Admins can edit it. A Membership with no answer has none. It is only a help for Admins to balance Teams: no rule uses it. Admins see it in the Draft Season pool and Teams (5-a-side only) and on the person record; an Adherent sees their own and changes it with a Change Request.
+- The Player Level is a number from 1 (grand débutant) to 5 (confirmé). It is a question in the HelloAsso membership form. The app copies the answer to the Membership, for each Season. Admins can edit it. A Membership with no answer has none. Admins use it to balance 5-a-side and 7-a-side Teams: no rule uses it. It follows the rule of Régularité for who sees it: Admins see it in the Draft Season and on the person record; an Adherent sees their own and changes it with a Change Request. The Level of a Sunday Tournament (part 10) is a different thing and keeps its 3 values.
 - First load: the association imports its HelloAsso export files. Past Seasons are loaded on a best-effort basis.
 
 ### How a Membership ends
@@ -86,7 +88,11 @@ Detail: [Which platform and sign-in method do we choose?](https://github.com/chy
 ### Payments
 
 - A Payment is for a Membership Fee or for a Sunday Tournament. The app imports Payments from HelloAsso. The app takes no payment itself.
-- Admins see and edit all Payments. An Adherent sees their own.
+- An imported Payment keeps the name of the HelloAsso price that the person chose (for example "Early Bird foot à 5"), copied as text. It shows next to the amount. The app keeps no list of price types of its own.
+- An Admin can add a manual Payment from the person record, for example for a reimbursement. It has a person, a Season, a date, an amount and a free text type (for example "Remboursement"). The amount can be negative. It is marked "manuel".
+- A manual Payment is a record only. It creates no Membership, sets no Formats and does not change the pro rata. The app makes no refund itself.
+- An Admin can delete a manual Payment. An imported Payment cannot be deleted, because the next import would bring it back.
+- Admins see and edit all Payments. An Adherent sees their own, manual Payments included.
 
 Detail: [How do Adherents enter the app and renew each Season?](https://github.com/chypriote/les-sportifves/issues/13), [Who sees and edits each piece of data?](https://github.com/chypriote/les-sportifves/issues/9), [What do Admin notes on an Adherent hold?](https://github.com/chypriote/les-sportifves/issues/24)
 
@@ -94,7 +100,10 @@ Detail: [How do Adherents enter the app and renew each Season?](https://github.c
 
 - "Create new Season" makes a Draft Season with a start date and an end date. It copies the Team names and the Fields of the current Season. Team players, Captains and Session Leads are not copied.
 - Only Admins see the Draft Season.
-- Every person with a Membership in the Draft Season is in a pool. The pool shows each person with their Teams of the previous Season, a "Captain last Season" mark, their Team Preference and, for 5-a-side, their Régularité.
+- The Draft Season has one pool for each Format. A person is in the pool of a Format when their Membership in the Draft Season has that Format. A person with a simple membership is in no pool. The pool shows each person with their Teams of the previous Season, a "Captain last Season" mark, their Team Preference, their Player Level and, for 5-a-side, their Régularité.
+- For each Format, the Draft Season shows live counts of the people with that Format: women, men, total, and how many have no Team. The app has no table of Team-size scenarios; the Admin does the division.
+- A Team shows its number of women and men and the average Player Level of its players, with one decimal. A player with no Player Level does not count in the average. The app has no target ratio and gives no warning.
+- The pool has no note of its own. The app shows when a person plays in a Team of the other Format. Other remarks go in Admin Notes.
 - In the Draft Season, Admins assign players to Teams, assign Captains and Session Leads, generate the Championnat Interne Fixtures and load Licences.
 - "Publish" makes the Draft Season the current Season. From then, a person with no Membership in it gets the Visitor view. Until publish, a person who paid early for the Draft Season and has no Membership in the current Season has the Visitor view.
 
