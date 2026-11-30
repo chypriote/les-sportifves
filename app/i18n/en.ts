@@ -93,7 +93,7 @@ export const en: Partial<Record<MessageKey, string>> = {
   "error.noteForbidden": "Only the author can edit or delete this note.",
   "fields.title": "Fields",
   "fields.link": "Fields",
-  "fields.new": "Add a field",
+  "fields.new": "New field",
   "fields.edit": "Edit",
   "fields.back": "Back to fields",
   "fields.away": "Away field",
