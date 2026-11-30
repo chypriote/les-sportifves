@@ -1284,6 +1284,10 @@ input[type="radio"] {
 
 .opponent-list {
   display: none;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
 /* Jerseys and Team colours */
 .jerseys {
   position: relative;
@@ -1397,6 +1401,8 @@ input[type="radio"] {
 
   .opponent-record {
     gap: var(--space-2);
+  }
+}
 .team-card {
   position: relative;
   display: flex;
@@ -1449,6 +1455,8 @@ input[type="radio"] {
 @media (max-width: 760px) {
   .team-cards {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
 
 /* State pages (404, 403, sign-in required) and the empty list. */
 .state-frame {
@@ -1728,6 +1736,10 @@ input[type="radio"] {
 
 .team-people,
 .team-matches {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
 /* /licences */
 .licence-card h2 {
   margin-top: 0;
@@ -1769,6 +1781,9 @@ input[type="radio"] {
 .team-field,
 .team-score {
   margin-left: auto;
+  color: var(--mute);
+  font-size: 13px;
+}
 .licence-lines li {
   display: flex;
   align-items: center;
@@ -1780,6 +1795,10 @@ input[type="radio"] {
 
 .licence-name,
 .licence-number {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
 /* Admin people list */
 .tool-line {
   display: flex;
@@ -1855,9 +1874,16 @@ input[type="radio"] {
   .people-table td {
     padding: 2px 0;
     border: 0;
+  }
+}
 
 /* /championnat: one card per Wednesday. */
 .ical-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
 
 /* Admin Championnat */
 .season-select {
@@ -1973,6 +1999,10 @@ summary .summary-state {
 .day-head {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
 /* Draft Season */
 .pill.neutral {
   background: var(--pill-neutral);
@@ -2005,6 +2035,10 @@ summary .summary-state {
 }
 
 .draft-step summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
 /* Section editor */
 .section-list {
   list-style: none;
@@ -2050,6 +2084,10 @@ summary .summary-state {
 }
 
 .field-group + .field-group {
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
+}
 .section-title {
   flex: 1;
   min-width: 0;
@@ -2126,6 +2164,8 @@ summary .summary-state {
 @media (max-width: 760px) {
   .team-columns {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
 .fixture-when a {
   color: var(--mute);
   text-decoration: none;
@@ -2138,6 +2178,11 @@ summary .summary-state {
 .fixture-teams {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-3);
+  font-size: 15px;
+  font-weight: 600;
+}
 
 .day-head h3 {
   margin: 0;
@@ -2190,6 +2235,9 @@ summary .summary-state {
 
 .team-name {
   display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
 .editor[data-lang="fr"] [data-lang="en"],
 .editor[data-lang="en"] [data-lang="fr"] {
   display: none;
@@ -2242,6 +2290,8 @@ summary .summary-state {
   .licence-tools {
     flex-direction: column;
     align-items: stretch;
+  }
+}
 .team-name.own {
   text-decoration: underline;
 }
@@ -2266,6 +2316,8 @@ summary .summary-state {
 
   .fixture-when {
     text-align: center;
+  }
+}
 
 /* /admin/certificates */
 .certificate-tools {
@@ -2282,6 +2334,7 @@ summary .summary-state {
 
 .certificate-tools input {
   flex: 1 1 240px;
+}
 
 /* Card (DESIGN.md "Containers") */
 .card {
@@ -2441,6 +2494,8 @@ summary .summary-state {
 
   .certificates .certificate-form-row {
     margin-top: calc(-1 * var(--space-3));
+  }
+}
 
 @media (max-width: 760px) {
   .me-columns {
@@ -2450,6 +2505,7 @@ summary .summary-state {
   .me-head {
     flex-wrap: wrap;
   }
+}
 /* /payments: one card per Season. */
 .pay-seasons {
   max-width: 720px;
@@ -2516,6 +2572,7 @@ summary .summary-state {
   min-width: 72px;
   text-align: right;
   font-variant-numeric: tabular-nums;
+}
 /* Accordion (Sections on /adherent): title on the left, arrow on the right that turns when open. */
 .accordion summary {
   display: flex;
@@ -2570,8 +2627,11 @@ a.field-link:hover {
 }
 
 section ul.chips {
-
-  }
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
 
 /* Open Events (/open-events): next card, upcoming cards, past lines. */
 .event-card {
@@ -2672,6 +2732,9 @@ summary:has(.count) {
 }
 
 summary .count {
+  color: var(--mute);
+  font-weight: 400;
+}
 
 .fixture-home,
 .fixture-away {
@@ -2691,6 +2754,11 @@ summary .count {
 }
 
 section > .card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: var(--space-4);
+}
 /* Field form */
 .back-link {
   display: inline-block;
@@ -2714,6 +2782,7 @@ section > .card {
   border: 1px solid var(--line);
   border-radius: 8px;
   padding: var(--space-4);
+}
 
 /* /adherents: tool line, view toggle, table, by-team cards */
 .tool-line {
@@ -2818,6 +2887,7 @@ section > .card {
     grid-row: 1 / span 2;
     align-self: center;
   }
+}
 
 /* Monday Sessions list (#283) */
 .visually-hidden {
@@ -2830,7 +2900,10 @@ section > .card {
 }
 
 .pill.danger {
-  }
+  background: var(--danger-soft);
+  color: var(--danger-ink);
+}
+
 .confirm {
   margin-top: var(--space-3);
   padding: var(--space-3);
@@ -2917,6 +2990,7 @@ section > .card {
 .mute {
   color: var(--mute);
   margin-bottom: var(--space-4);
+}
 
 
 .icon-button.tip {
@@ -3121,6 +3195,7 @@ button.danger {
 .tabs button[aria-selected="true"] {
   border-bottom-color: var(--accent);
   color: var(--ink);
+}
 
 
 .event-next > .event-links {
@@ -3348,6 +3423,8 @@ button.danger-fill {
 
   .header-card {
     align-items: flex-start;
+  }
+}
 
 /* /championnat: one card per Wednesday. */
 .ical-line {
@@ -3453,6 +3530,8 @@ button.danger-fill {
 
   .fixture-when {
     text-align: center;
+  }
+}
 
 /* /fields cards: the name link covers the card; the Maps link and the grip sit above it. */
 .field-cards {
@@ -3500,7 +3579,13 @@ section .field-cards li.field-card,
 }
 
 .field-card-link {
+  color: inherit;
+  text-decoration: none;
+}
 .field-link {
+  color: var(--mute);
+  text-decoration: none;
+}
 .step-title {
   font-weight: 700;
 }
@@ -3536,6 +3621,7 @@ section .field-cards li.field-card,
 
 .field-maps {
   color: var(--accent-text);
+}
 .draft-teams {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -3922,6 +4008,10 @@ button.captain-mark.unset {
 .back-link {
   display: inline-block;
   margin-bottom: var(--space-2);
+  color: var(--accent-text);
+  font-weight: 600;
+  text-decoration: none;
+}
 /* Back link: "‹ Parent" above the banner. */
 .back-link {
   color: var(--accent-text);
@@ -3990,6 +4080,9 @@ button.captain-mark.unset {
   margin: 0;
   padding: var(--space-4);
   background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
 /* One Field */
 .field-info h2 {
   margin-top: 0;
@@ -4120,6 +4213,7 @@ span.tick:not(:empty) {
   .session-columns {
     grid-template-columns: minmax(0, 1fr);
   }
+}
 button.danger {
   background: var(--danger);
   color: #fff;
@@ -4130,6 +4224,7 @@ button.danger {
   background: var(--danger-soft);
   padding: var(--space-2) var(--space-3);
   border-radius: 6px;
+}
 .shoe-advice img {
   width: 96px;
   height: auto;
@@ -4204,6 +4299,9 @@ button.danger {
 
 button.danger {
   margin-left: auto;
+  background: var(--danger);
+  color: #fff;
+}
 /* Fixture form */
 .back {
   color: var(--accent-text);
@@ -4293,6 +4391,7 @@ button.danger {
 
 .mute {
   color: var(--mute);
+}
 .segmented input:focus-visible + span {
   outline: 2px solid var(--accent);
   outline-offset: -2px;
@@ -4704,6 +4803,8 @@ a[aria-disabled="true"] {
 @media (max-width: 760px) {
   .pitch-banner-actions .plus {
     display: inline;
+  }
+}
 /* Admin Open Events */
 .admin-event-cards {
   display: grid;
@@ -4714,6 +4815,11 @@ a[aria-disabled="true"] {
 }
 
 .admin-event {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: var(--space-4);
+}
 
 .admin-event.next {
   border-color: var(--accent);
