@@ -5,8 +5,8 @@ import { drizzle } from "drizzle-orm/d1";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createAuth } from "../app/auth.server";
 import { licences, memberships, people, seasons, session, user, verification } from "../app/db/schema";
-import { frDate, isValidLicence, parseCsv, parseLicenceCsv } from "../app/licences";
-import { getLicencesPage, importLicences, linkLicence, listOwnLicences, parseLicenceForm, saveLicence, skipLicence } from "../app/licences.server";
+import { differences, frDate, isValidLicence, parseCsv, parseLicenceCsv } from "../app/licences";
+import { getLicencesPage, importLicences, licenceDifferences, linkLicence, listOwnLicences, parseLicenceForm, saveLicence, skipLicence } from "../app/licences.server";
 import { loader as adminLoader } from "../app/routes/admin-licences";
 import { loader as recordLoader } from "../app/routes/my-record";
 import sample from "./fixtures/licences.csv?raw";
@@ -196,6 +196,32 @@ describe("Licences", () => {
     expect(old.linked.every((l) => !l.valid)).toBe(true);
     // An expired state is not valid even within the dates.
     expect(page.linked.find((l) => l.number === "L102")!.valid).toBe(false);
+  });
+
+  it("suggests the one person with the same names for a row to link, and hides skipped rows", async () => {
+    await importLicences(env.DB, sample);
+    const page = await getLicencesPage(env.DB, "2027-01-15");
+    expect(page.unlinked.map((l) => [l.number, l.suggestion])).toEqual([["L104", null], ["L103", null]]);
+    await db.update(licences).set({ firstName: "Old", surname: "timer" }).where(eq(licences.number, "L104"));
+    expect((await getLicencesPage(env.DB, "2027-01-15")).unlinked.find((l) => l.number === "L104")!.suggestion).toBe("old");
+    await skipLicence(env.DB, "L103");
+    expect((await getLicencesPage(env.DB, "2027-01-15")).unlinked.map((l) => l.number)).toEqual(["L104"]);
+  });
+
+  it("names what differs from the person record", async () => {
+    await importLicences(env.DB, sample);
+    expect(differences({ firstName: "Ada", surname: "Byron", birthDate: "1990-12-11" }, { firstName: "ada", surname: "Lovelace", birthDate: "1990-12-10" })).toEqual(["surname", "birthDate"]);
+    await db.update(licences).set({ surname: "Byron" }).where(eq(licences.number, "L100"));
+    expect(await licenceDifferences(env.DB, (await row("L100"))!)).toEqual(["surname"]);
+    expect(await licenceDifferences(env.DB, (await row("L103"))!)).toEqual([]);
+  });
+
+  it("tells an Adherent with no Licence from one with an expired Licence", async () => {
+    await importLicences(env.DB, sample);
+    const page = await getLicencesPage(env.DB, "2028-01-01");
+    expect(page.missing.find((p) => p.id === "ada")).toMatchObject({ reason: "expired", teams: [] });
+    await db.delete(licences).where(eq(licences.personId, "l1"));
+    expect((await getLicencesPage(env.DB, "2028-01-01")).missing.find((p) => p.id === "l1")!.reason).toBe("none");
   });
 
   it("shows an Adherent their own Licence without the contact data", async () => {

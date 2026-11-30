@@ -1,8 +1,9 @@
-import { asc, desc, eq, inArray, lt } from "drizzle-orm";
+import { asc, count, desc, eq, inArray, isNull, lt, max, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
-import { memberships, people, seasons, teamPlayers, teams } from "./db/schema";
+import { memberships, payments, people, seasons, teamPlayers, teams } from "./db/schema";
+import { formSlugFromLink } from "./tournaments";
 
-export type SeasonError = "seasonDates" | "seasonExists" | "draftExists" | "noCurrentSeason" | "noDraft";
+export type SeasonError = "seasonDates" | "seasonExists" | "draftExists" | "noCurrentSeason" | "noDraft" | "formLink" | "season";
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const validDate = (d: string) => DATE.test(d) && !Number.isNaN(Date.parse(d));
@@ -69,6 +70,9 @@ export async function draftPool(d1: D1Database, seasonId: string) {
       firstName: people.firstName,
       surname: people.surname,
       teamPreference: memberships.teamPreference,
+      gender: people.gender,
+      level: memberships.level,
+      regularity: memberships.regularity,
     })
     .from(memberships)
     .innerJoin(people, eq(people.id, memberships.personId))
@@ -76,6 +80,7 @@ export async function draftPool(d1: D1Database, seasonId: string) {
     .orderBy(asc(people.surname), asc(people.firstName));
   const previousId = await previousSeasonId(d1, seasonId);
   const previousTeams = new Map<string, Set<string>>();
+  const previousByFormat = new Map<string, Set<string>>();
   const captains = new Set<string>();
   if (previousId) {
     const list = await db.select().from(teams).where(eq(teams.seasonId, previousId)).orderBy(asc(teams.name));
@@ -87,18 +92,34 @@ export async function draftPool(d1: D1Database, seasonId: string) {
         if (!id) continue;
         captains.add(id);
         previousTeams.set(id, (previousTeams.get(id) ?? new Set()).add(t.name));
+        previousByFormat.set(`${t.format}:${id}`, (previousByFormat.get(`${t.format}:${id}`) ?? new Set()).add(t.name));
       }
     }
     for (const l of links) {
       const t = list.find((x) => x.id === l.teamId)!;
       previousTeams.set(l.personId, (previousTeams.get(l.personId) ?? new Set()).add(t.name));
+      previousByFormat.set(`${t.format}:${l.personId}`, (previousByFormat.get(`${t.format}:${l.personId}`) ?? new Set()).add(t.name));
     }
   }
   return members.map((m) => ({
     ...m,
     previousTeams: [...(previousTeams.get(m.personId) ?? [])].sort(),
+    previousFive: [...(previousByFormat.get(`five:${m.personId}`) ?? [])].sort(),
+    previousSeven: [...(previousByFormat.get(`seven:${m.personId}`) ?? [])].sort(),
     captainLastSeason: captains.has(m.personId),
   }));
+}
+
+// The Teams of a Season with the ids of their players (Captains count as players).
+export async function seasonTeams(d1: D1Database, seasonId: string) {
+  const db = drizzle(d1);
+  const list = await db.select().from(teams).where(eq(teams.seasonId, seasonId)).orderBy(asc(teams.name));
+  const links = list.length ? await db.select().from(teamPlayers).where(inArray(teamPlayers.teamId, list.map((t) => t.id))) : [];
+  return list.map((t) => {
+    const captains = [t.captainId, t.captain2Id].filter((id): id is string => id !== null);
+    const playerIds = [...new Set([...links.filter((l) => l.teamId === t.id).map((l) => l.personId), ...captains])];
+    return { id: t.id, name: t.name, format: t.format, kitHome: t.kitHome, captainIds: captains, playerIds };
+  });
 }
 
 export async function publishDraft(d1: D1Database): Promise<{ id: string } | { error: SeasonError }> {
@@ -111,4 +132,54 @@ export async function publishDraft(d1: D1Database): Promise<{ id: string } | { e
     db.update(seasons).set({ isCurrent: true, isDraft: false }).where(eq(seasons.id, draft.id)),
   ]);
   return { id: draft.id };
+}
+
+// Every Season, latest first, with what the Seasons page shows: Adherents, and the Membership Fee Payments
+// (the last one's date, how many have no person yet).
+export async function listSeasonOverviews(d1: D1Database) {
+  const db = drizzle(d1);
+  const all = await db.select().from(seasons).orderBy(desc(seasons.startDate));
+  const adherents = await db.select({ seasonId: memberships.seasonId, n: count() }).from(memberships).groupBy(memberships.seasonId);
+  const fees = await db
+    .select({
+      seasonId: payments.seasonId,
+      n: count(),
+      toLink: sql<number>`coalesce(sum(case when ${payments.personId} is null then 1 else 0 end), 0)`,
+      last: max(payments.paidAt),
+    })
+    .from(payments)
+    .where(isNull(payments.tournamentId))
+    .groupBy(payments.seasonId);
+  return all.map((s) => {
+    const fee = fees.find((f) => f.seasonId === s.id);
+    return {
+      id: s.id,
+      name: s.name,
+      startDate: s.startDate,
+      endDate: s.endDate,
+      isCurrent: s.isCurrent,
+      isDraft: s.isDraft,
+      formSlug: s.helloassoFormSlug,
+      adherents: adherents.find((a) => a.seasonId === s.id)?.n ?? 0,
+      payments: fee?.n ?? 0,
+      toLink: fee?.toLink ?? 0,
+      lastPaymentDate: fee?.last ?? null,
+    };
+  });
+}
+
+// Dates and HelloAsso membership form of a Season. An empty link removes the form.
+export async function updateSeason(
+  d1: D1Database,
+  id: string,
+  input: { startDate: string; endDate: string; formLink: string },
+): Promise<{ error?: SeasonError }> {
+  if (!validDate(input.startDate) || !validDate(input.endDate) || input.endDate <= input.startDate) return { error: "seasonDates" };
+  const slug = input.formLink ? formSlugFromLink(input.formLink) : null;
+  if (input.formLink && !slug) return { error: "formLink" };
+  const db = drizzle(d1);
+  const [season] = await db.select({ id: seasons.id }).from(seasons).where(eq(seasons.id, id));
+  if (!season) return { error: "season" };
+  await db.update(seasons).set({ startDate: input.startDate, endDate: input.endDate, helloassoFormSlug: slug }).where(eq(seasons.id, id));
+  return {};
 }

@@ -52,6 +52,10 @@ export const memberships = sqliteTable(
       .references(() => seasons.id),
     endDate: text("end_date"),
     teamPreference: text("team_preference"),
+    // From the HelloAsso form. No import or edit screen yet: a Membership has none until then.
+    level: text("level", { enum: ["beginner", "intermediate", "advanced"] }),
+    // How often a 5-a-side player can come on Wednesdays.
+    regularity: text("regularity", { enum: ["always", "often", "sometimes"] }),
   },
   (t) => [uniqueIndex("memberships_person_season").on(t.personId, t.seasonId)],
 );
@@ -179,17 +183,30 @@ export const sundayTournaments = sqliteTable(
   (t) => [uniqueIndex("sunday_tournaments_season_month").on(t.seasonId, t.month)],
 );
 
-// startTime is HH:MM in Paris time.
+// startTime is HH:MM in Paris time. address is free text typed by an Admin; an Open Event has no Field.
 export const openEvents = sqliteTable("open_events", {
   id: text("id").primaryKey(),
   name: text("name").notNull(),
   date: text("date").notNull(),
   startTime: text("start_time").notNull(),
-  fieldId: text("field_id")
-    .notNull()
-    .references(() => fields.id),
-  registrationUrl: text("registration_url"),
+  address: text("address").notNull(),
+  description: text("description"),
 });
+
+// position orders the links of one Open Event, as the Admin set them.
+export const openEventLinks = sqliteTable(
+  "open_event_links",
+  {
+    id: text("id").primaryKey(),
+    openEventId: text("open_event_id")
+      .notNull()
+      .references(() => openEvents.id, { onDelete: "cascade" }),
+    label: text("label").notNull(),
+    url: text("url").notNull(),
+    position: integer("position").notNull(),
+  },
+  (t) => [index("open_event_links_event").on(t.openEventId, t.position)],
+);
 
 // A Payment imported from HelloAsso, for a Membership Fee or (tournamentId set) for a Sunday Tournament.
 // For a Membership Fee, personId stays null until the row matches one person or an Admin links it.
@@ -331,6 +348,8 @@ export const tournamentParticipations = sqliteTable(
       .references(() => people.id),
     paymentId: text("payment_id").references(() => payments.id, { onDelete: "set null" }),
     teamId: text("team_id").references(() => sundayTeams.id, { onDelete: "set null" }),
+    level: text("level", { enum: ["beginner", "intermediate", "advanced"] }),
+    playWith: text("play_with"),
   },
   (t) => [uniqueIndex("tournament_participations_unique").on(t.tournamentId, t.personId)],
 );
