@@ -52,6 +52,10 @@ export const memberships = sqliteTable(
       .references(() => seasons.id),
     endDate: text("end_date"),
     teamPreference: text("team_preference"),
+    // From the HelloAsso form. No import or edit screen yet: a Membership has none until then.
+    level: text("level", { enum: ["beginner", "intermediate", "advanced"] }),
+    // How often a 5-a-side player can come on Wednesdays.
+    regularity: text("regularity", { enum: ["always", "often", "sometimes"] }),
   },
   (t) => [uniqueIndex("memberships_person_season").on(t.personId, t.seasonId)],
 );
