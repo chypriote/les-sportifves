@@ -109,14 +109,22 @@ export async function getWaitList(d1: D1Database, tournamentId: string) {
     .innerJoin(people, eq(people.id, waitListEntries.personId))
     .where(eq(waitListEntries.tournamentId, tournamentId))
     .orderBy(asc(people.surname), asc(people.firstName));
-  const withRank = rows.map((r) => ({ ...r, sundays: counts.get(r.personId) ?? 0, carriedOver: notPicked.has(r.personId) }));
+  const paid = new Set(
+    (
+      await db
+        .select({ personId: tournamentParticipations.personId })
+        .from(tournamentParticipations)
+        .where(eq(tournamentParticipations.tournamentId, tournamentId))
+    ).map((r) => r.personId),
+  );
+  const withRank = rows.map((r) => ({ ...r, sundays: counts.get(r.personId) ?? 0, carriedOver: notPicked.has(r.personId), paid: paid.has(r.personId) }));
   return {
     waiting: orderWaitList(withRank.filter((r) => r.status === "waiting")),
     invited: withRank.filter((r) => r.status === "invited"),
   };
 }
 
-export type InviteResult = { invited: number; noEmail: number } | { error: TournamentError };
+export type InviteResult = { invited: number; noEmail: number } | { error: TournamentError | "entry" };
 
 export async function inviteFromWaitList(
   d1: D1Database,
@@ -156,4 +164,19 @@ export async function removeFromWaitList(d1: D1Database, entryId: string): Promi
   if (!row) return { error: "entry" };
   await db.update(waitListEntries).set({ status: "removed" }).where(eq(waitListEntries.id, entryId));
   return {};
+}
+
+// A man who does not pay is removed and the next man on the Wait List is invited in his place.
+export async function replaceInvited(
+  d1: D1Database,
+  mailer: Mailer,
+  tournamentId: string,
+  entryId: string,
+  formUrl: string,
+): Promise<InviteResult> {
+  const removed = await removeFromWaitList(d1, entryId);
+  if (removed.error) return { error: removed.error };
+  const next = (await getWaitList(d1, tournamentId))?.waiting[0];
+  if (!next) return { invited: 0, noEmail: 0 };
+  return inviteFromWaitList(d1, mailer, tournamentId, [next.id], formUrl);
 }

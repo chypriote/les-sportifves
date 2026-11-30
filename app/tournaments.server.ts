@@ -1,7 +1,7 @@
-import { and, asc, eq, gte } from "drizzle-orm";
+import { and, asc, eq, gte, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import type { HelloAssoClient, HelloAssoPayment } from "./helloasso.server";
-import { fields, payments, people, seasons, settings, sundayTeams, sundayTournaments, tournamentParticipations } from "./db/schema";
+import { fields, memberships, payments, people, seasons, settings, sundayTeams, sundayTournaments, tournamentParticipations } from "./db/schema";
 import { peopleWithEmail } from "./payments.server";
 import { createPerson } from "./people.server";
 import { shortNames } from "./adherents";
@@ -208,12 +208,17 @@ export async function getTournamentPage(d1: D1Database, id: string) {
       firstName: people.firstName,
       surname: people.surname,
       email: people.email,
+      gender: people.gender,
+      level: tournamentParticipations.level,
+      playWith: tournamentParticipations.playWith,
+      isAdherent: sql<number>`${memberships.id} is not null`.mapWith(Boolean),
       amountCents: payments.amountCents,
       paidAt: payments.paidAt,
     })
     .from(tournamentParticipations)
     .innerJoin(people, eq(people.id, tournamentParticipations.personId))
     .leftJoin(payments, eq(payments.id, tournamentParticipations.paymentId))
+    .leftJoin(memberships, and(eq(memberships.personId, people.id), eq(memberships.seasonId, tournament.seasonId)))
     .where(eq(tournamentParticipations.tournamentId, id))
     .orderBy(asc(people.surname), asc(people.firstName));
   const everyone = await db.select({ id: people.id, firstName: people.firstName, surname: people.surname }).from(people).orderBy(asc(people.surname), asc(people.firstName));
