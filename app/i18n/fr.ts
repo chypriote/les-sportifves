@@ -568,7 +568,6 @@ export const fr = {
   "tournament.form1Missing": "Formulaire d'inscription : lien manquant",
   "tournament.form2Set": "Formulaire de paiement des hommes : lien enregistré",
   "tournament.form2Missing": "Formulaire de paiement des hommes : lien manquant",
-  "cancel": "Annuler",
   "tournament.participations": "Participations",
   "tournament.importDone": "Import terminé (créés / invités / déjà connus / email ambigu)",
   "tournament.add": "Ajouter",
