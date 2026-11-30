@@ -107,7 +107,26 @@ Detail: [How do Adherents enter the app and renew each Season?](https://github.c
 - In the Draft Season, Admins assign players to Teams, assign Captains and Session Leads, generate the Championnat Interne Fixtures and load Licences.
 - "Publish" makes the Draft Season the current Season. From then, a person with no Membership in it gets the Visitor view. Until publish, a person who paid early for the Draft Season and has no Membership in the current Season has the Visitor view.
 
-Detail: [How do Adherents enter the app and renew each Season?](https://github.com/chypriote/les-sportifves/issues/13)
+### "Not renewed" list
+
+- The app computes the list: each person with a Membership in the previous Season and none in the new Season. Nobody fills it by hand. Only Admins see it.
+- The list is in the Draft Season. After "Publish" it stays in the current Season, for late renewals.
+- Each row shows the name, the Teams of the previous Season, the Régularité of the previous Season, a follow-up note and a link to the person record.
+- The follow-up note is one free text per person per Season. Any Admin edits it. It is not an Admin Note: an Admin Note stays with the person across Seasons.
+- A person leaves the list when their Membership for the new Season is created.
+
+### Membership Wait List
+
+- A Membership Wait List holds the people who wait for a place in one Format for one Season. There is one list for 5-a-side and one for 7-a-side.
+- For each Season, an Admin links the HelloAsso waiting list form of each Format. The app imports the entries of these forms.
+- An entry holds the name, email, phone and registration date from the form. The app links it to a person record when the email matches. For an unknown email, an Admin can click "Create person record": the record gets the name, email and phone of the entry and has no Membership, so the person keeps the Visitor view.
+- The order is the registration date, earliest first.
+- The app sends no email. An Admin contacts the person outside the app and marks the entry "Invited".
+- The invited person pays on the membership form. The import creates the Membership, and the entry leaves the list, matched by email. An Admin can also remove an entry by hand.
+- Only Admins see the lists, in the Draft Season and in the current Season. The waiting person sees no state in the app.
+- Entries do not carry over to the next Season.
+
+Detail: [How do Adherents enter the app and renew each Season?](https://github.com/chypriote/les-sportifves/issues/13), [Grill: renewal follow-up and Membership waiting lists](https://github.com/chypriote/les-sportifves/issues/326)
 
 ## 5. Licences
 
@@ -210,12 +229,14 @@ Detail: [How does a Session Lead record Monday Session attendance?](https://gith
 - The app creates one Sunday Tournament on the first Sunday of each month of the Season. An Admin can move or cancel one.
 - Every Sunday Tournament is played on the same Field. An Admin picks that Field once, in a setting, among the Fields the association uses. Upcoming Sunday Tournaments follow the setting; past ones keep the Field they had. A Sunday Tournament has no Field input. The app blocks the delete of a Field that a Sunday Tournament uses.
 - Each Sunday Tournament has two HelloAsso forms, new every month. An Admin links them by pasting the HelloAsso link of each form, not a slug. The app accepts only a link that looks like a HelloAsso form and rejects any other text; it reads the form's identity from the link.
-  - Form 1, registration: women pay there; men join the Wait List there for free. Adherents and non-Adherents use the same form.
+  - Form 1, registration: women pay there; men join the Sunday Tournament Wait List there for free. Adherents and non-Adherents use the same form.
   - Form 2: the men's payment form.
 - Place limits stay in HelloAsso. The app keeps no place count.
 - For an Adherent, Non-binary woman follows the women rule and Non-binary man follows the men rule.
 
-### Wait List
+### Sunday Tournament Wait List
+
+In this part, "Wait List" means the Sunday Tournament Wait List. The Membership Wait List is in part 4.
 
 - Less than a week before the Sunday Tournament, an Admin types how many men to invite. The app proposes them in this order:
   1. men on the previous Sunday Tournament's Wait List who were not picked;
@@ -327,7 +348,7 @@ Detail: [How are the app's own French and English texts kept and edited?](https:
 | Sunday Tournaments | Dates and Fields, on the feed | Who took part | | | | Edit; Wait List, Payments, Sunday Teams |
 | Open Events | On the feed | See | | | | Edit |
 | Vault (Shared Logins) | — | — | — | — | — | See, edit, reveal passwords |
-| Past Seasons, Draft Season | — | — | — | — | — | See, edit |
+| Past Seasons, Draft Season, "Not renewed" list, Membership Wait Lists | — | — | — | — | — | See, edit |
 
 ## 16. Platform, accounts and hand-off
 
