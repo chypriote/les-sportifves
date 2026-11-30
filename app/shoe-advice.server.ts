@@ -2,7 +2,7 @@ import { asc, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import { MAX_PHOTO_BYTES } from "./fields.server";
 import { fields, shoeAdvice } from "./db/schema";
-import { requireAdherentView, requireAdminView, type View } from "./views.server";
+import { requireAdherentView, requireAdminView, type View } from "./session.server";
 
 export type ShoeAdviceInput = {
   nameFr: string;

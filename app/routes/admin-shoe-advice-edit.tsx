@@ -3,12 +3,12 @@ import { redirect, useLoaderData } from "react-router";
 import { ShoeAdviceAdmin } from "../components/ShoeAdviceAdmin";
 import { formText } from "../form";
 import { langFromPath, prefixFor } from "../i18n";
-import { requireAdmin } from "../session.server";
+import { requireRight } from "../session.server";
 import { deleteShoeAdvice, listShoeAdviceUsage, saveShoeAdvice } from "../shoe-advice.server";
 import type { Route } from "./+types/admin-shoe-advice-edit";
 
 export async function loader({ request, params }: Route.LoaderArgs) {
-  await requireAdmin(request);
+  await requireRight(request, "admin");
   const advice = await listShoeAdviceUsage(env.DB, "admin");
   const selected = params.id ? advice.find((a) => a.id === params.id) : undefined;
   if (params.id && !selected) throw new Response(null, { status: 404 });
@@ -16,7 +16,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
 }
 
 export async function action({ request, params }: Route.ActionArgs) {
-  await requireAdmin(request);
+  await requireRight(request, "admin");
   const form = await request.formData();
   const list = `${prefixFor(langFromPath(new URL(request.url).pathname))}/admin/shoe-advice`;
   if (formText(form, "intent") === "delete" && params.id) {

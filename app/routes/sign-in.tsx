@@ -5,7 +5,7 @@ import { env } from "cloudflare:workers";
 import { langFromPath, useLang, useT } from "../i18n";
 import { panelPath } from "../panel";
 import { createAuth } from "../auth.server";
-import { viewFor } from "../views.server";
+import { viewFor } from "../session.server";
 import type { Route } from "./+types/sign-in";
 import { today } from "../seasons.server";
 

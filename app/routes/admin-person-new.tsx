@@ -7,16 +7,16 @@ import { PitchBanner } from "../components/PitchBanner";
 import { formText } from "../form";
 import { langFromPath, useLang, useT } from "../i18n";
 import { createPerson, parsePersonForm } from "../people.server";
-import { requireAdmin } from "../session.server";
+import { requireRight } from "../session.server";
 import type { Route } from "./+types/admin-person-new";
 
 export async function loader({ request }: Route.LoaderArgs) {
-  await requireAdmin(request);
+  await requireRight(request, "admin");
   return null;
 }
 
 export async function action({ request }: Route.ActionArgs) {
-  await requireAdmin(request);
+  await requireRight(request, "admin");
   const form = await request.formData();
   // The typed values come back with an error so the form keeps them.
   const values = {

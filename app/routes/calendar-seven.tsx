@@ -23,12 +23,12 @@ import {
 import { formText } from "../form";
 import type { RankingEntry as Ranking } from "../fsgt";
 import { useLang, useT } from "../i18n";
-import { requireAdmin, requireAdherent } from "../session.server";
+import { requireRight } from "../session.server";
 import type { Route } from "./+types/calendar-seven";
 import { today } from "../seasons.server";
 
 export async function loader({ request }: Route.LoaderArgs) {
-  const { view, personId } = await requireAdherent(request);
+  const { view, personId } = await requireRight(request, "adherent");
   const url = new URL(request.url);
   const isAdmin = view === "admin";
   const data = await getFsgtCalendar(env.DB, { personId, isAdmin, tournamentId: url.searchParams.get("t"), teamId: url.searchParams.get("team") || null });
@@ -57,7 +57,7 @@ function answersFrom(form: FormData): FsgtAnswers {
 }
 
 export async function action({ request }: Route.ActionArgs) {
-  await requireAdmin(request);
+  await requireRight(request, "admin");
   const form = await request.formData();
   const intent = formText(form, "intent");
   const id = formText(form, "id");

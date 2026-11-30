@@ -7,11 +7,11 @@ import { PitchBanner } from "../components/PitchBanner";
 import { useDates } from "../dates";
 import { useLang, useT } from "../i18n";
 import { formText } from "../form";
-import { requireAdmin } from "../session.server";
+import { requireRight } from "../session.server";
 import type { Route } from "./+types/admin-change-requests";
 
 export async function loader({ request }: Route.LoaderArgs) {
-  await requireAdmin(request);
+  await requireRight(request, "admin");
   const url = new URL(request.url);
   const all = await listAllChangeRequests(env.DB);
   return {
@@ -21,7 +21,7 @@ export async function loader({ request }: Route.LoaderArgs) {
 }
 
 export async function action({ request }: Route.ActionArgs) {
-  await requireAdmin(request);
+  await requireRight(request, "admin");
   const form = await request.formData();
   if (formText(form, "intent") !== "done") throw new Response("Bad request", { status: 400 });
   await markDone(env.DB, formText(form, "id"));

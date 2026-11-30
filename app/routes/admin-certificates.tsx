@@ -8,17 +8,17 @@ import { useDates } from "../dates";
 import { listMissingCertificates, uploadCertificate } from "../documents.server";
 import { formText } from "../form";
 import { useLang, useT } from "../i18n";
-import { requireAdmin } from "../session.server";
+import { requireRight } from "../session.server";
 import type { Route } from "./+types/admin-certificates";
 import { today } from "../seasons.server";
 
 export async function loader({ request }: Route.LoaderArgs) {
-  await requireAdmin(request);
+  await requireRight(request, "admin");
   return { missing: await listMissingCertificates(env.DB, "admin", today()) };
 }
 
 export async function action({ request }: Route.ActionArgs) {
-  await requireAdmin(request);
+  await requireRight(request, "admin");
   const form = await request.formData();
   const file = form.get("file");
   return uploadCertificate(env.DB, env.FILES, "admin", {

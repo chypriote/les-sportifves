@@ -9,19 +9,19 @@ import { euros } from "../payments";
 import { useDates } from "../dates";
 import { useT } from "../i18n";
 import { formText } from "../form";
-import { requireAdherent } from "../session.server";
+import { requireRight } from "../session.server";
 import type { Route } from "./+types/my-record";
 import { today } from "../seasons.server";
 
 export async function loader({ request }: Route.LoaderArgs) {
-  const { personId } = await requireAdherent(request);
+  const { personId } = await requireRight(request, "adherent");
   const record = await getMyRecord(env.DB, personId, today());
   if (!record) throw new Response("Not found", { status: 404 });
   return record;
 }
 
 export async function action({ request }: Route.ActionArgs) {
-  const { personId } = await requireAdherent(request);
+  const { personId } = await requireRight(request, "adherent");
   return sendChangeRequest(env.DB, personId, formText(await request.formData(), "body"));
 }
 

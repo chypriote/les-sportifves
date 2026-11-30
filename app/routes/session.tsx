@@ -6,14 +6,13 @@ import { Layout } from "../components/Layout";
 import { useDates } from "../dates";
 import { prefixFor, useLang, useT } from "../i18n";
 import { formText } from "../form";
-import { requireAdherent, requireSessionAccess } from "../session.server";
+import { can, requireRight } from "../session.server";
 import {
   addInvitation,
   cancelSession,
   getDefaultInvitations,
   getSessionPage,
   inviteFirst,
-  isSessionLead,
   registerAdherent,
   removeInvitation,
   saveNote,
@@ -23,16 +22,16 @@ import type { Route } from "./+types/session";
 import { today } from "../seasons.server";
 
 export async function loader({ request, params }: Route.LoaderArgs) {
-  const { view, personId } = await requireAdherent(request);
-  const isAdmin = view === "admin";
-  const canEdit = isAdmin || (await isSessionLead(env.DB, personId, today()));
+  const viewer = await requireRight(request, "adherent");
+  const isAdmin = viewer.view === "admin";
+  const canEdit = can(viewer, "sessions");
   const page = await getSessionPage(env.DB, params.id, today(), { canEdit, isAdmin });
   if (!page) throw new Response("Not found", { status: 404 });
   return { ...page, isAdmin, defaultInvitations: await getDefaultInvitations(env.DB) };
 }
 
 export async function action({ request, params }: Route.ActionArgs) {
-  const access = await requireSessionAccess(request);
+  const access = await requireRight(request, "sessions");
   const form = await request.formData();
   const intent = formText(form, "intent");
   if (intent === "add") return registerAdherent(env.DB, params.id, formText(form, "personId"), today());
@@ -53,7 +52,7 @@ export async function action({ request, params }: Route.ActionArgs) {
     return {};
   }
   if (intent === "cancel") {
-    if (!access.isAdmin) throw new Response("Forbidden", { status: 403 });
+    await requireRight(request, "admin");
     await cancelSession(env.DB, params.id);
     return {};
   }

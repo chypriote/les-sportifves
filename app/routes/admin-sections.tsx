@@ -32,12 +32,12 @@ import {
   saveSection,
   storeImage,
 } from "../sections.server";
-import { currentView } from "../session.server";
+import { requireRight } from "../session.server";
 import type { Route } from "./+types/admin-sections";
 
 async function admin(request: Request, page: unknown): Promise<Page> {
   if (!isPage(page)) throw new Response("Not found", { status: 404 });
-  if ((await currentView(request)) !== "admin") throw new Response("Forbidden", { status: 403 });
+  await requireRight(request, "admin");
   return page;
 }
 

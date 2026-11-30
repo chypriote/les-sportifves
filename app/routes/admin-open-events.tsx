@@ -8,18 +8,18 @@ import { useDates } from "../dates";
 import { useT } from "../i18n";
 import { formText } from "../form";
 import { deleteOpenEvent, listOpenEvents, saveOpenEvent, type OpenEventView } from "../open-events.server";
-import { requireAdmin } from "../session.server";
+import { requireRight } from "../session.server";
 import type { Route } from "./+types/admin-open-events";
 import { today } from "../seasons.server";
 
 
 export async function loader({ request }: Route.LoaderArgs) {
-  await requireAdmin(request);
+  await requireRight(request, "admin");
   return { events: await listOpenEvents(env.DB), today: today() };
 }
 
 export async function action({ request }: Route.ActionArgs) {
-  await requireAdmin(request);
+  await requireRight(request, "admin");
   const form = await request.formData();
   const id = formText(form, "id");
   if (formText(form, "intent") === "delete") return deleteOpenEvent(env.DB, id);

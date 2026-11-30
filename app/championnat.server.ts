@@ -14,7 +14,7 @@ import {
 } from "./db/schema";
 import { buildCalendar, isTime, type CalendarEvent } from "./calendar";
 import { buildDays, byeDates, type DayView, generate, imbalances, isWednesday, slotsOn, teamCounts, wednesdaysBetween, type Game, type Imbalance } from "./championnat";
-import type { View } from "./views.server";
+import type { View } from "./session.server";
 import { getCurrentSeason, resolveSeasonId } from "./seasons.server";
 
 export type ChampionnatError =

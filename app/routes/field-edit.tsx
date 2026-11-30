@@ -17,18 +17,11 @@ import {
 import { formText } from "../form";
 import { listShoeAdvice } from "../shoe-advice.server";
 import { langFromPath, localized, prefixFor, useLang, useT } from "../i18n";
-import { currentView, signInRequired } from "../session.server";
+import { requireRight } from "../session.server";
 import type { Route } from "./+types/field-edit";
 
-async function signedInView(request: Request) {
-  const view = await currentView(request);
-  if (!view) throw signInRequired();
-  return { view, prefix: prefixFor(langFromPath(new URL(request.url).pathname)) };
-}
-
 export async function loader({ request, params }: Route.LoaderArgs) {
-  const { view } = await signedInView(request);
-  if (view !== "admin") throw new Response(null, { status: 403 });
+  const { view } = await requireRight(request, "admin");
   const advice = await listShoeAdvice(env.DB, view);
   const options = advice.map((a) => ({
     id: a.id,
@@ -43,7 +36,8 @@ export async function loader({ request, params }: Route.LoaderArgs) {
 }
 
 export async function action({ request, params }: Route.ActionArgs) {
-  const { view, prefix } = await signedInView(request);
+  const { view } = await requireRight(request, "admin");
+  const prefix = prefixFor(langFromPath(new URL(request.url).pathname));
   const form = await request.formData();
   const intent = formText(form, "intent");
   const photoId = formText(form, "photoId");

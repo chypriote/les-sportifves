@@ -1,7 +1,7 @@
 import { and, asc, desc, eq, gt, lt, max } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import { fieldPhotos, fields, settings, shoeAdvice, sundayTournaments } from "./db/schema";
-import { requireAdherentView, requireAdminView, type View } from "./views.server";
+import { requireAdherentView, requireAdminView, type View } from "./session.server";
 
 export type PhotoKind = "guide" | "field";
 export type FieldInput = {

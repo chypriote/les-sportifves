@@ -5,18 +5,16 @@ import { Layout } from "../components/Layout";
 import { PitchBanner } from "../components/PitchBanner";
 import { listFields, reorderFields } from "../fields.server";
 import { prefixFor, useLang, useT } from "../i18n";
-import { currentView, signInRequired } from "../session.server";
+import { requireRight } from "../session.server";
 import type { Route } from "./+types/fields";
 
 export async function loader({ request }: Route.LoaderArgs) {
-  const view = await currentView(request);
-  if (!view) throw signInRequired();
+  const { view } = await requireRight(request, "adherent");
   return { view, fields: await listFields(env.DB, view) };
 }
 
 export async function action({ request }: Route.ActionArgs) {
-  const view = await currentView(request);
-  if (!view) throw signInRequired();
+  const { view } = await requireRight(request, "admin");
   const form = await request.formData();
   await reorderFields(env.DB, view, form.getAll("id").map(String));
   return { ok: true };

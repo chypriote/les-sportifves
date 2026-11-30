@@ -8,17 +8,17 @@ import { useLang, useT } from "../i18n";
 import { formText } from "../form";
 import { nameKey } from "../licences";
 import { getLicencesPage, importLicences, linkLicence, skipLicence } from "../licences.server";
-import { requireAdmin } from "../session.server";
+import { requireRight } from "../session.server";
 import type { Route } from "./+types/admin-licences";
 import { today } from "../seasons.server";
 
 export async function loader({ request }: Route.LoaderArgs) {
-  await requireAdmin(request);
+  await requireRight(request, "admin");
   return getLicencesPage(env.DB, today());
 }
 
 export async function action({ request }: Route.ActionArgs) {
-  await requireAdmin(request);
+  await requireRight(request, "admin");
   const form = await request.formData();
   const intent = formText(form, "intent");
   if (intent === "import") {

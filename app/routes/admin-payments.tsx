@@ -8,12 +8,12 @@ import { formText } from "../form";
 import { useLang, useT } from "../i18n";
 import { euros } from "../payments";
 import { linkPayment, listAllPayments, listSeasonsWithForms, paymentFields, updatePayment } from "../payments.server";
-import { requireAdmin } from "../session.server";
+import { requireRight } from "../session.server";
 import type { Route } from "./+types/admin-payments";
 import { currentSeasonId, resolveSeasonId } from "../seasons.server";
 
 export async function loader({ request }: Route.LoaderArgs) {
-  await requireAdmin(request);
+  await requireRight(request, "admin");
   const requested = new URL(request.url).searchParams.get("season") || (await currentSeasonId(env.DB));
   const seasonId = await resolveSeasonId(env.DB, requested);
   const seasons = await listSeasonsWithForms(env.DB);
@@ -22,7 +22,7 @@ export async function loader({ request }: Route.LoaderArgs) {
 }
 
 export async function action({ request }: Route.ActionArgs) {
-  await requireAdmin(request);
+  await requireRight(request, "admin");
   const form = await request.formData();
   const intent = formText(form, "intent");
   const id = formText(form, "paymentId");

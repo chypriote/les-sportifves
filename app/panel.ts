@@ -1,6 +1,6 @@
 import { langFromPath, localePath, prefixFor, type Lang } from "./i18n";
 import type { MessageKey } from "./i18n/fr";
-import type { View } from "./views.server";
+import type { View } from "./session.server";
 
 // Where a signed-in person starts. A Visitor has no panel.
 export function panelPath(view: View | null, lang: Lang): string {

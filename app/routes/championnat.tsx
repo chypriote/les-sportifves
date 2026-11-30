@@ -7,11 +7,11 @@ import { Layout } from "../components/Layout";
 import { PitchBanner } from "../components/PitchBanner";
 import { useDates } from "../dates";
 import { useLang, useT } from "../i18n";
-import { requireAdherent } from "../session.server";
+import { requireRight } from "../session.server";
 import type { Route } from "./+types/championnat";
 
 export async function loader({ request }: Route.LoaderArgs) {
-  const { view, personId } = await requireAdherent(request);
+  const { view, personId } = await requireRight(request, "adherent");
   const data = await getPublishedChampionnat(env.DB, view, personId);
   return { ...data, feed: `${new URL(request.url).origin}/championnat/${await calendarToken(env.DB)}/calendar.ics` };
 }

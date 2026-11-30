@@ -6,14 +6,14 @@ import { PitchBanner } from "../components/PitchBanner";
 import { useDates } from "../dates";
 import { formText } from "../form";
 import { prefixFor, useLang, useT } from "../i18n";
-import { requireAdmin } from "../session.server";
+import { requireRight } from "../session.server";
 import { formLinkFromSlug, nextTournamentId } from "../tournaments";
 import { listSeasonChoices, listTournamentsWithCounts, updateTournament } from "../tournaments.server";
 import type { Route } from "./+types/admin-tournaments";
 import { currentSeasonId, today } from "../seasons.server";
 
 export async function loader({ request }: Route.LoaderArgs) {
-  await requireAdmin(request);
+  await requireRight(request, "admin");
   const url = new URL(request.url);
   const seasons = await listSeasonChoices(env.DB);
   const asked = url.searchParams.get("season");
@@ -30,7 +30,7 @@ export async function loader({ request }: Route.LoaderArgs) {
 }
 
 export async function action({ request }: Route.ActionArgs) {
-  await requireAdmin(request);
+  await requireRight(request, "admin");
   const form = await request.formData();
   const result = await updateTournament(env.DB, formText(form, "tournamentId"), {
     date: formText(form, "date"),

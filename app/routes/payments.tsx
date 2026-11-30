@@ -7,11 +7,11 @@ import { useDates } from "../dates";
 import { useT } from "../i18n";
 import { euros, groupBySeason, type SeasonPayments } from "../payments";
 import { paymentsOfPerson } from "../payments.server";
-import { requireAdherent } from "../session.server";
+import { requireRight } from "../session.server";
 import type { Route } from "./+types/payments";
 
 export async function loader({ request }: Route.LoaderArgs) {
-  const { personId } = await requireAdherent(request);
+  const { personId } = await requireRight(request, "adherent");
   return { seasons: groupBySeason(await paymentsOfPerson(env.DB, personId)) };
 }
 

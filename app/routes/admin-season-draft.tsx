@@ -9,12 +9,12 @@ import { formText } from "../form";
 import { useLang, useT } from "../i18n";
 import { draftPool, getDraftSeason, seasonTeams } from "../seasons.server";
 import { sideOf } from "../sessions";
-import { requireAdmin } from "../session.server";
+import { requireRight } from "../session.server";
 import { assignPlayer, toggleCaptain } from "../teams.server";
 import type { Route } from "./+types/admin-season-draft";
 
 export async function loader({ request }: Route.LoaderArgs) {
-  await requireAdmin(request);
+  await requireRight(request, "admin");
   const draft = await getDraftSeason(env.DB);
   return {
     draft,
@@ -25,7 +25,7 @@ export async function loader({ request }: Route.LoaderArgs) {
 
 // The Season is always the Draft Season: the form never names one.
 export async function action({ request }: Route.ActionArgs) {
-  await requireAdmin(request);
+  await requireRight(request, "admin");
   const draft = await getDraftSeason(env.DB);
   if (!draft) throw new Response("Not found", { status: 404 });
   const form = await request.formData();

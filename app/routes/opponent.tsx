@@ -7,18 +7,18 @@ import { useDates } from "../dates";
 import { getOpponentPage, setOpponentArchived } from "../fixtures.server";
 import { formText } from "../form";
 import { useLang, useT } from "../i18n";
-import { requireAdmin, requireAdherent } from "../session.server";
+import { requireRight } from "../session.server";
 import type { Route } from "./+types/opponent";
 
 export async function loader({ request, params }: Route.LoaderArgs) {
-  const { view } = await requireAdherent(request);
+  const { view } = await requireRight(request, "adherent");
   const page = await getOpponentPage(env.DB, params.id);
   if (!page) throw new Response("Not found", { status: 404 });
   return { ...page, isAdmin: view === "admin" };
 }
 
 export async function action({ request, params }: Route.ActionArgs) {
-  await requireAdmin(request);
+  await requireRight(request, "admin");
   const form = await request.formData();
   if (formText(form, "intent") !== "unarchive") throw new Response("Bad request", { status: 400 });
   await setOpponentArchived(env.DB, params.id, false);

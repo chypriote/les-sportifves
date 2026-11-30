@@ -22,17 +22,17 @@ import { PitchBanner } from "../components/PitchBanner";
 import { useDates } from "../dates";
 import { useT } from "../i18n";
 import { formText } from "../form";
-import { requireAdmin } from "../session.server";
+import { requireRight } from "../session.server";
 import type { Route } from "./+types/admin-championnat";
 
 export async function loader({ request }: Route.LoaderArgs) {
-  await requireAdmin(request);
+  await requireRight(request, "admin");
   const seasonId = await resolveSeasonId(env.DB, new URL(request.url).searchParams.get("season"));
   return { plan: seasonId ? await getAdminPlan(env.DB, seasonId) : null };
 }
 
 export async function action({ request }: Route.ActionArgs) {
-  await requireAdmin(request);
+  await requireRight(request, "admin");
   const form = await request.formData();
   const seasonId = await resolveSeasonId(env.DB, formText(form, "seasonId"));
   if (!seasonId) throw new Response("Bad request", { status: 400 });

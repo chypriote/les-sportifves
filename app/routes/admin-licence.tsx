@@ -4,13 +4,13 @@ import { PitchBanner } from "../components/PitchBanner";
 import { Layout } from "../components/Layout";
 import { langFromPath, prefixFor, useLang, useT } from "../i18n";
 import { getLicence, getLicencesPage, licenceDifferences, parseLicenceForm, saveLicence } from "../licences.server";
-import { requireAdmin } from "../session.server";
+import { requireRight } from "../session.server";
 import type { Route } from "./+types/admin-licence";
 import { today } from "../seasons.server";
 
 // The same page adds (no number in the path) and edits.
 export async function loader({ request, params }: Route.LoaderArgs) {
-  await requireAdmin(request);
+  await requireRight(request, "admin");
   const { people } = await getLicencesPage(env.DB, today());
   if (!params.number) return { licence: null, people, differs: [] };
   const licence = await getLicence(env.DB, params.number);
@@ -19,7 +19,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
 }
 
 export async function action({ request, params }: Route.ActionArgs) {
-  await requireAdmin(request);
+  await requireRight(request, "admin");
   const form = await request.formData();
   if (params.number) form.set("number", params.number);
   const parsed = parseLicenceForm(form);

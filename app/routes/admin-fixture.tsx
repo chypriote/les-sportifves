@@ -16,11 +16,11 @@ import {
 } from "../fixtures.server";
 import { langFromPath, useLang, useT } from "../i18n";
 import { formText } from "../form";
-import { requireAdmin } from "../session.server";
+import { requireRight } from "../session.server";
 import type { Route } from "./+types/admin-fixture";
 
 export async function loader({ request, params }: Route.LoaderArgs) {
-  await requireAdmin(request);
+  await requireRight(request, "admin");
   const fixture = params.id ? await getFixture(env.DB, params.id) : null;
   if (params.id && !fixture) throw new Response("Not found", { status: 404 });
   const team = await getFixtureTeam(env.DB, fixture?.teamId ?? params.teamId!);
@@ -34,7 +34,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
 }
 
 export async function action({ request, params }: Route.ActionArgs) {
-  await requireAdmin(request);
+  await requireRight(request, "admin");
   const form = await request.formData();
   const input: FixtureInput = {
     date: formText(form, "date"),

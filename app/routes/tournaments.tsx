@@ -4,14 +4,14 @@ import { Layout } from "../components/Layout";
 import { PitchBanner } from "../components/PitchBanner";
 import { useDates } from "../dates";
 import { prefixFor, useLang, useT } from "../i18n";
-import { requireAdherent } from "../session.server";
+import { requireRight } from "../session.server";
 import { splitTournaments } from "../tournaments";
 import { listParticipantNames } from "../tournaments.server";
 import type { Route } from "./+types/tournaments";
 import { currentSeasonId, today } from "../seasons.server";
 
 export async function loader({ request }: Route.LoaderArgs) {
-  await requireAdherent(request);
+  await requireRight(request, "adherent");
   const seasonId = await currentSeasonId(env.DB);
   return splitTournaments(seasonId ? await listParticipantNames(env.DB, seasonId) : [], today());
 }

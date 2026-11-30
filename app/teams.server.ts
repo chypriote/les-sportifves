@@ -4,7 +4,6 @@ import { shortNames } from "./adherents";
 import { FORMATS, memberships, people, seasons, teamPlayers, teams, type Format } from "./db/schema";
 import { parseKit } from "./kits";
 import { activeMembership } from "./memberships.server";
-import type { NavAccess } from "./panel";
 import { currentSeasonId, isCurrentSeason } from "./seasons.server";
 
 export type TeamError = "teamName" | "teamFormat" | "teamNotFound" | "teamColours" | "captainNoMembership" | "captainSame" | "captainFive" | "captainFull" | "playerNoMembership" | "notInTeam";
@@ -66,7 +65,6 @@ export async function removeTeam(d1: D1Database, id: string) {
   await db.delete(teams).where(eq(teams.id, id));
 }
 
-const isCaptain = (personId: string) => or(eq(teams.captainId, personId), eq(teams.captain2Id, personId));
 
 function captainsOf(t: { captainId: string | null; captain2Id: string | null }) {
   return [t.captainId, t.captain2Id].filter((id): id is string => id !== null);
@@ -349,58 +347,5 @@ export async function teamNamesByPerson(d1: D1Database, today: string): Promise<
   return result;
 }
 
-
-export async function isSevenCaptain(d1: D1Database, personId: string): Promise<boolean> {
-  const rows = await drizzle(d1)
-    .select({ id: teams.id })
-    .from(teams)
-    .innerJoin(seasons, eq(seasons.id, teams.seasonId))
-    .where(and(isCurrentSeason, eq(teams.format, "seven"), isCaptain(personId)));
-  return rows.length > 0;
-}
-
-export type RoleLabel =
-  | { kind: "admin" }
-  | { kind: "captain"; teams: { format: Format; name: string }[] }
-  | { kind: "free" };
-
-// What the navbar shows under a signed-in person's name. A player who is not Captain gets nothing.
-export async function roleLabel(d1: D1Database, personId: string, isAdmin: boolean): Promise<RoleLabel | null> {
-  if (isAdmin) return { kind: "admin" };
-  const db = drizzle(d1);
-  const captained = await db
-    .select({ format: teams.format, name: teams.name })
-    .from(teams)
-    .innerJoin(seasons, eq(seasons.id, teams.seasonId))
-    .where(and(isCurrentSeason, isCaptain(personId)))
-    .orderBy(asc(teams.format), asc(teams.name));
-  if (captained.length) return { kind: "captain", teams: captained };
-  const playing = await db
-    .select({ id: teams.id })
-    .from(teamPlayers)
-    .innerJoin(teams, eq(teams.id, teamPlayers.teamId))
-    .innerJoin(seasons, eq(seasons.id, teams.seasonId))
-    .where(and(isCurrentSeason, eq(teamPlayers.personId, personId)));
-  return playing.length ? null : { kind: "free" };
-}
-
-// Which sidebar links a person gets. Admins see every calendar; Licences are for 7-a-side Captains.
-export async function navAccess(d1: D1Database, personId: string, isAdmin: boolean): Promise<NavAccess> {
-  const db = drizzle(d1);
-  const captained = await db
-    .select({ format: teams.format })
-    .from(teams)
-    .innerJoin(seasons, eq(seasons.id, teams.seasonId))
-    .where(and(isCurrentSeason, isCaptain(personId)));
-  const playing = await db
-    .select({ format: teams.format })
-    .from(teamPlayers)
-    .innerJoin(teams, eq(teams.id, teamPlayers.teamId))
-    .innerJoin(seasons, eq(seasons.id, teams.seasonId))
-    .where(and(isCurrentSeason, eq(teamPlayers.personId, personId)));
-  return {
-    licences: captained.some((t) => t.format === "seven"),
-    calendarFive: isAdmin || [...captained, ...playing].some((t) => t.format === "five"),
-    calendarSeven: isAdmin || [...captained, ...playing].some((t) => t.format === "seven"),
-  };
-}
+// The teams tests read the role label and the sidebar access here.
+export { navAccess, roleLabel, type RoleLabel } from "./session.server";

@@ -8,14 +8,14 @@ import { PitchBanner } from "../components/PitchBanner";
 import { FORMATS } from "../db/schema";
 import { useLang, useT } from "../i18n";
 import type { MessageKey } from "../i18n/fr";
-import { requireAdmin } from "../session.server";
+import { requireRight } from "../session.server";
 import { listTeamSeasons } from "../teams.server";
 import type { Route } from "./+types/admin-team-new";
 
 export { action } from "./admin-teams";
 
 export async function loader({ request }: Route.LoaderArgs) {
-  await requireAdmin(request);
+  await requireRight(request, "admin");
   const asked = new URL(request.url).searchParams.get("season") || "";
   const seasons = await listTeamSeasons(env.DB);
   const seasonId = seasons.find((s) => s.id === asked)?.id ?? seasons.find((s) => s.isCurrent)?.id ?? "";
