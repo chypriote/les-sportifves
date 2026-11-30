@@ -233,6 +233,7 @@ export const fr = {
   "adherent.title": "Espace adhérent",
   "adherent.link": "Espace adhérent",
   "adherent.reglement": "Le règlement",
+  "adherent.intro": "Assurance, référents et statuts de l'association.",
   "reglement.title": "Règlement",
   "reglement.back": "‹ Espace adhérent",
   "reglement.copyLink": "Copier le lien",
