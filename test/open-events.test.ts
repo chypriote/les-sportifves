@@ -4,7 +4,7 @@ import { drizzle } from "drizzle-orm/d1";
 import { beforeEach, describe, expect, it } from "vitest";
 import { parisToUtc } from "../app/calendar";
 import { fields, openEventLinks, openEvents, people, seasons, sundayTournaments, tournamentParticipations, memberships, payments } from "../app/db/schema";
-import { calendarFeed, listOpenEvents, saveOpenEvent, splitOpenEvents } from "../app/open-events.server";
+import { calendarFeed, deleteOpenEvent, listOpenEvents, saveOpenEvent, splitOpenEvents } from "../app/open-events.server";
 import { loader as adminLoader } from "../app/routes/admin-open-events";
 import { loader as feedLoader } from "../app/routes/calendar-feed";
 import { loader as listLoader } from "../app/routes/open-events";
@@ -118,6 +118,15 @@ describe("Open Events", () => {
     expect(await saveOpenEvent(env.DB, "nope", input)).toEqual({
       error: "openEvent",
     });
+  });
+
+  it("are deleted with their links and leave the calendar", async () => {
+    const { id } = (await saveOpenEvent(env.DB, null, input)) as { id: string };
+    expect(await deleteOpenEvent(env.DB, id)).toEqual({});
+    expect(await listOpenEvents(env.DB)).toEqual([]);
+    expect(await db.select().from(openEventLinks)).toEqual([]);
+    expect(await calendarFeed(env.DB)).not.toContain("Journée");
+    expect(await deleteOpenEvent(env.DB, id)).toEqual({ error: "openEvent" });
   });
 
   it("split into the next event, the upcoming ones and the past ones, newest past first", () => {
