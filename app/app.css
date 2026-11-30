@@ -4056,3 +4056,101 @@ button.captain-mark:disabled {
 input.invalid {
   border-color: var(--danger);
 }
+
+/* Admin Seasons: three titled blocks. */
+.season-card.draft {
+  background: var(--warn-soft);
+  border-color: var(--warn-line);
+}
+
+.season-card.current {
+  background: var(--selected);
+  border-color: var(--accent);
+}
+
+.season-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.season-dates,
+.season-facts {
+  color: var(--mute);
+  font-size: 13px;
+}
+
+.season-link {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+.season-link-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+}
+
+.link-icon.linked {
+  color: var(--pill-ink);
+}
+
+.link-icon.missing {
+  color: var(--warn-ink);
+}
+
+.season-form {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+}
+
+.season-actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.season-past {
+  margin-bottom: var(--space-2);
+}
+
+.season-past > summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.season-past > summary .season-facts {
+  margin-left: auto;
+}
+
+.back-link {
+  display: inline-block;
+  margin-bottom: var(--space-2);
+  color: var(--accent-text);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+a[aria-disabled="true"] {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+.pitch-banner-actions .plus {
+  display: none;
+  font-size: 18px;
+  line-height: 1;
+}
+
+@media (max-width: 760px) {
+  .pitch-banner-actions .plus {
+    display: inline;
+  }
+}
