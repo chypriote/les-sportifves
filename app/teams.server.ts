@@ -261,13 +261,17 @@ export async function listTeams(d1: D1Database, today: string) {
 }
 
 // Full phone numbers only for the people `viewerId` may see them of.
-export async function getTeamPage(d1: D1Database, today: string, id: string, viewerId: string) {
+// Admins and the Captain of the Team see every phone on its page.
+export async function getTeamPage(d1: D1Database, today: string, id: string, viewerId: string, isAdmin = false) {
   const c = await currentTeams(d1, today);
   const team = summarise(c).find((t) => t.id === id);
   if (!team) return null;
-  const visible = await phonesVisibleTo(d1, viewerId);
+  const captains = [team.captain, team.secondCaptain].filter((p) => p !== null);
+  const all = isAdmin || captains.some((p) => p.id === viewerId);
+  const visible = all ? new Set([...captains.map((p) => p.id), ...team.players.map((p) => p.id)]) : await phonesVisibleTo(d1, viewerId);
+  const [season] = await drizzle(d1).select({ name: seasons.name }).from(seasons).where(eq(seasons.id, c.list.find((t) => t.id === id)!.seasonId));
   const withPhone = <P extends { id: string }>(p: P) => ({ ...p, phone: visible.has(p.id) ? (c.byId.get(p.id)!.phone ?? null) : null });
-  return { ...team, captain: team.captain && withPhone(team.captain), secondCaptain: team.secondCaptain && withPhone(team.secondCaptain), players: team.players.map(withPhone) };
+  return { ...team, season: season.name, captain: team.captain && withPhone(team.captain), secondCaptain: team.secondCaptain && withPhone(team.secondCaptain), players: team.players.map(withPhone) };
 }
 
 // The names of the current Teams of each person (as player or Captain).
