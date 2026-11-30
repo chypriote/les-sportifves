@@ -18,6 +18,7 @@ import { getWaitList, importWaitList, inviteFromWaitList, removeFromWaitList, re
 import { rankReasons } from "../wait-list";
 import type { Route } from "./+types/admin-tournament";
 import { currentSeasonId, today } from "../seasons.server";
+import { dispatch, useErrorText } from "../action";
 
 function formUrl(slug: string | null) {
   return env.HELLOASSO_ORGANIZATION && slug ? `https://www.helloasso.com/associations/${env.HELLOASSO_ORGANIZATION}/evenements/${slug}` : null;
@@ -49,31 +50,37 @@ export async function loader({ request, params }: Route.LoaderArgs) {
 export async function action({ request, params }: Route.ActionArgs) {
   await requireRight(request, "admin");
   const form = await request.formData();
-  const intent = formText(form, "intent");
-  if (intent === "add") return addParticipant(env.DB, params.id, formText(form, "personId"));
-  if (intent === "remove") return removeParticipation(env.DB, formText(form, "participationId"));
-  if (intent === "invite" || intent === "replace") {
-    const link = formUrl((await getTournamentPage(env.DB, params.id))?.tournament.paymentFormSlug ?? null);
-    if (!link) return { error: "formSlug" as const };
-    if (intent === "replace") return replaceInvited(env.DB, mailerFor(env), params.id, formText(form, "entryId"), link);
-    return inviteFromWaitList(env.DB, mailerFor(env), params.id, form.getAll("entryId").map(String), link);
-  }
-  if (intent === "removeWaiting") return removeFromWaitList(env.DB, formText(form, "entryId"));
-  if (intent === "teamCount") return setTeamCount(env.DB, params.id, Number(formText(form, "count")));
-  if (intent === "assign") return assignToTeam(env.DB, formText(form, "participationId"), formText(form, "teamId") || null);
-  if (intent === "import") {
-    const client = helloAssoClientFromEnv(env);
-    if (!client) return { error: "helloassoNotConfigured" as const };
-    try {
-      const paid = await importParticipations(env.DB, client, params.id);
-      if ("error" in paid) return paid;
-      const waiting = await importWaitList(env.DB, client, params.id);
-      return "error" in waiting ? waiting : { ...paid, ...waiting };
-    } catch {
-      return { error: "helloassoFailed" as const };
-    }
-  }
-  throw new Response("Bad request", { status: 400 });
+  const text = (name: string) => formText(form, name);
+  const paymentLink = async () => formUrl((await getTournamentPage(env.DB, params.id))?.tournament.paymentFormSlug ?? null);
+  return dispatch(form, {
+    add: () => addParticipant(env.DB, params.id, text("personId")),
+    remove: () => removeParticipation(env.DB, text("participationId")),
+    invite: async () => {
+      const link = await paymentLink();
+      if (!link) return { error: "formSlug" as const };
+      return inviteFromWaitList(env.DB, mailerFor(env), params.id, form.getAll("entryId").map(String), link);
+    },
+    replace: async () => {
+      const link = await paymentLink();
+      if (!link) return { error: "formSlug" as const };
+      return replaceInvited(env.DB, mailerFor(env), params.id, text("entryId"), link);
+    },
+    removeWaiting: () => removeFromWaitList(env.DB, text("entryId")),
+    teamCount: () => setTeamCount(env.DB, params.id, Number(text("count"))),
+    assign: () => assignToTeam(env.DB, text("participationId"), text("teamId") || null),
+    import: async () => {
+      const client = helloAssoClientFromEnv(env);
+      if (!client) return { error: "helloassoNotConfigured" as const };
+      try {
+        const paid = await importParticipations(env.DB, client, params.id);
+        if ("error" in paid) return paid;
+        const waiting = await importWaitList(env.DB, client, params.id);
+        return "error" in waiting ? waiting : { ...paid, ...waiting };
+      } catch {
+        return { error: "helloassoFailed" as const };
+      }
+    },
+  });
 }
 
 type Data = Awaited<ReturnType<typeof loader>>;
@@ -365,6 +372,7 @@ function Teams({ data }: { data: Data }) {
 
 export default function AdminTournament() {
   const t = useT();
+  const errorText = useErrorText();
   const fmt = useDates();
   const prefix = prefixFor(useLang());
   const data = useLoaderData<typeof loader>();
@@ -403,7 +411,7 @@ export default function AdminTournament() {
         {link(data.form1Linked, "form1")}
         {link(data.form2Linked, "form2")}
       </p>
-      {result && "error" in result && result.error && <p role="alert">{t(`error.${result.error}`)}</p>}
+      {result && "error" in result && result.error && <p role="alert">{errorText(result.error)}</p>}
       {result && "created" in result && (
         <p role="status">
           {t("tournament.importDone")}: {result.created} / {result.guests} / {result.skipped} / {result.ambiguous}

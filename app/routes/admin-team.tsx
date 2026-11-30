@@ -14,6 +14,7 @@ import { formText } from "../form";
 import { requireRight } from "../session.server";
 import { getAdminTeam, removeTeam, saveTeam, setTeamKits } from "../teams.server";
 import type { Route } from "./+types/admin-team";
+import { dispatch, useErrorText } from "../action";
 
 export async function loader({ request, params }: Route.LoaderArgs) {
   await requireRight(request, "admin");
@@ -30,23 +31,16 @@ export async function loader({ request, params }: Route.LoaderArgs) {
 export async function action({ request, params }: Route.ActionArgs) {
   await requireRight(request, "admin");
   const form = await request.formData();
-  const intent = formText(form, "intent");
-  if (intent === "kits") return setTeamKits(env.DB, params.id, { home: form.getAll("kitHome").map(String), away: form.getAll("kitAway").map(String) });
-  if (intent === "save") {
-    return saveTeam(env.DB, params.id, {
-      name: formText(form, "name"),
-      kitHome: form.getAll("kitHome").map(String),
-      kitAway: form.getAll("kitAway").map(String),
-      playerIds: form.getAll("playerId").map(String),
-      captainIds: form.getAll("captainId").map(String),
-    });
-  }
-  if (intent === "remove") {
-    await removeTeam(env.DB, params.id);
-    const prefix = langFromPath(new URL(request.url).pathname) === "en" ? "/en" : "";
-    return redirect(`${prefix}/admin/teams`);
-  }
-  throw new Response("Bad request", { status: 400 });
+  const all = (name: string) => form.getAll(name).map(String);
+  return dispatch(form, {
+    kits: () => setTeamKits(env.DB, params.id, { home: all("kitHome"), away: all("kitAway") }),
+    save: () => saveTeam(env.DB, params.id, { name: formText(form, "name"), kitHome: all("kitHome"), kitAway: all("kitAway"), playerIds: all("playerId"), captainIds: all("captainId") }),
+    remove: async () => {
+      await removeTeam(env.DB, params.id);
+      const prefix = langFromPath(new URL(request.url).pathname) === "en" ? "/en" : "";
+      return redirect(`${prefix}/admin/teams`);
+    },
+  });
 }
 
 type Person = { id: string; firstName: string; surname: string; phone: string | null; otherTeams: string[] };
@@ -155,6 +149,7 @@ function Players({ editing, members, circle }: { editing: boolean; members: Pers
 
 export default function AdminTeam() {
   const t = useT();
+  const errorText = useErrorText();
   const fmt = useDates();
   const prefix = useLang() === "en" ? "/en" : "";
   const { team, seasonName, members, playerIds, fixtures, calendarUrl } = useLoaderData<typeof loader>();
@@ -172,7 +167,7 @@ export default function AdminTeam() {
       <p>
         <Link className="back-link" to={`${prefix}/admin/teams`}>‹ {t("teams.title")}</Link>
       </p>
-      {error && <p role="alert" className="at-error">{t(`error.${error}`)}</p>}
+      {error && <p role="alert" className="at-error">{errorText(error)}</p>}
       <Form method="post">
         <input type="hidden" name="intent" value="save" />
         <header className="card at-head">

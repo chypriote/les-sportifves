@@ -5,6 +5,7 @@ import { Layout } from "../components/Layout";
 import { langFromPath, prefixFor, useLang, useT } from "../i18n";
 import { getLicence, getLicencesPage, licenceDifferences, parseLicenceForm, saveLicence } from "../licences.server";
 import { requireRight } from "../session.server";
+import { useErrorText } from "../action";
 import type { Route } from "./+types/admin-licence";
 import { today } from "../seasons.server";
 
@@ -45,6 +46,7 @@ const FIELDS = [
 
 export default function AdminLicence() {
   const t = useT();
+  const errorText = useErrorText();
   const prefix = useLang() === "en" ? "/en" : "";
   const { licence, people, differs } = useLoaderData<typeof loader>();
   const result = useActionData<typeof action>();
@@ -61,7 +63,7 @@ export default function AdminLicence() {
           {differs.map((d) => (d === "birthDate" ? t("licences.birthDate") : t(d === "firstName" ? "person.firstName" : "person.surname"))).join(", ")}
         </p>
       )}
-      {result?.error && <p role="alert">{t(`error.${result.error}`)}</p>}
+      {result?.error && <p role="alert">{errorText(result.error)}</p>}
       <Form method="post" className="card">
         {!licence && (
           <p>

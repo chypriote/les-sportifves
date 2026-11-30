@@ -9,6 +9,7 @@ import { useLang, useT } from "../i18n";
 import { formText } from "../form";
 import { requireRight } from "../session.server";
 import type { Route } from "./+types/admin-change-requests";
+import { dispatch } from "../action";
 
 export async function loader({ request }: Route.LoaderArgs) {
   await requireRight(request, "admin");
@@ -23,9 +24,12 @@ export async function loader({ request }: Route.LoaderArgs) {
 export async function action({ request }: Route.ActionArgs) {
   await requireRight(request, "admin");
   const form = await request.formData();
-  if (formText(form, "intent") !== "done") throw new Response("Bad request", { status: 400 });
-  await markDone(env.DB, formText(form, "id"));
-  return {};
+  return dispatch(form, {
+    done: async () => {
+      await markDone(env.DB, formText(form, "id"));
+      return {};
+    },
+  });
 }
 
 const iconProps = { width: 16, height: 16, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2.5, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true } as const;

@@ -26,6 +26,7 @@ import { useLang, useT } from "../i18n";
 import { requireRight } from "../session.server";
 import type { Route } from "./+types/calendar-seven";
 import { today } from "../seasons.server";
+import { dispatch, useErrorText } from "../action";
 
 export async function loader({ request }: Route.LoaderArgs) {
   const { view, personId } = await requireRight(request, "adherent");
@@ -59,40 +60,40 @@ function answersFrom(form: FormData): FsgtAnswers {
 export async function action({ request }: Route.ActionArgs) {
   await requireRight(request, "admin");
   const form = await request.formData();
-  const intent = formText(form, "intent");
   const id = formText(form, "id");
   const prefix = new URL(request.url).pathname.startsWith("/en") ? "/en" : "";
   const page = (t: string) => `${prefix}/calendrier-foot-7?t=${t}`;
-  if (intent === "save") {
-    const input = {
-      fsgtGroup: formText(form, "fsgtGroup"),
-      label: formText(form, "label"),
-      seasonId: formText(form, "seasonId"),
-      isPast: form.has("isPast"),
-      isPublished: form.has("isPublished"),
-    };
-    if (id) {
-      const result = await updateFsgtTournament(env.DB, id, input);
+  return dispatch(form, {
+    save: async () => {
+      const input = {
+        fsgtGroup: formText(form, "fsgtGroup"),
+        label: formText(form, "label"),
+        seasonId: formText(form, "seasonId"),
+        isPast: form.has("isPast"),
+        isPublished: form.has("isPublished"),
+      };
+      if (id) {
+        const result = await updateFsgtTournament(env.DB, id, input);
+        return result.error ? { error: result.error } : redirect(page(id));
+      }
+      const made = await createFsgtTournament(env.DB, input);
+      return "error" in made ? { error: made.error } : redirect(page(made.id));
+    },
+    publish: async () => {
+      const result = await setFsgtPublished(env.DB, id, form.has("isPublished"));
       return result.error ? { error: result.error } : redirect(page(id));
-    }
-    const made = await createFsgtTournament(env.DB, input);
-    return "error" in made ? { error: made.error } : redirect(page(made.id));
-  }
-  if (intent === "publish") {
-    const result = await setFsgtPublished(env.DB, id, form.has("isPublished"));
-    return result.error ? { error: result.error } : redirect(page(id));
-  }
-  if (intent === "alias") {
-    const result = await updateFsgtAlias(env.DB, formText(form, "alias"), formText(form, "target"));
-    return result.error ? { error: result.error } : redirect(page(id));
-  }
-  if (intent === "update") {
-    const outcome = await updateFromFsgt(env.DB, id, fetchFsgt, answersFrom(form));
-    if ("error" in outcome) return { error: outcome.error };
-    if (outcome.status === "done") return { done: true as const };
-    return { id, outcome };
-  }
-  return { error: "fsgtTournament" as const };
+    },
+    alias: async () => {
+      const result = await updateFsgtAlias(env.DB, formText(form, "alias"), formText(form, "target"));
+      return result.error ? { error: result.error } : redirect(page(id));
+    },
+    update: async () => {
+      const outcome = await updateFromFsgt(env.DB, id, fetchFsgt, answersFrom(form));
+      if ("error" in outcome) return { error: outcome.error };
+      if (outcome.status === "done") return { done: true as const };
+      return { id, outcome };
+    },
+  });
 }
 
 const GLYPHS = {
@@ -115,6 +116,7 @@ const ALIAS_PILL = { team: "pill", opponent: "pill neutral", field: "pill warn" 
 
 export default function CalendarSeven() {
   const t = useT();
+  const errorText = useErrorText();
   const fmt = useDates();
   const prefix = useLang() === "en" ? "/en" : "";
   const data = useLoaderData<typeof loader>();
@@ -134,7 +136,7 @@ export default function CalendarSeven() {
       <PitchBanner title={t("calendar7.link")} />
       {result && "error" in result && result.error && (
         <p className="status-bar danger" role="alert">
-          {t(`error.${result.error}` as never)}
+          {errorText(result.error)}
         </p>
       )}
       {result && "done" in result && (

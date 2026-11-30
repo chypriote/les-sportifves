@@ -10,6 +10,7 @@ import { useDates } from "../dates";
 import { useT } from "../i18n";
 import { formText } from "../form";
 import { requireRight } from "../session.server";
+import { useErrorText } from "../action";
 import type { Route } from "./+types/my-record";
 import { today } from "../seasons.server";
 
@@ -27,6 +28,7 @@ export async function action({ request }: Route.ActionArgs) {
 
 export default function MyRecord() {
   const t = useT();
+  const errorText = useErrorText();
   const fmt = useDates();
   const { person, teamPreference, playerLevel, regularity, teams, feeCents, documents, changeRequests } = useLoaderData<typeof loader>();
   const result = useActionData<typeof action>();
@@ -142,7 +144,7 @@ export default function MyRecord() {
       )}
       <div className="card" id="change-request">
         <h2>{t("changeRequests.ask")}</h2>
-        {result?.error && <p role="alert">{t(`error.${result.error}`)}</p>}
+        {result?.error && <p role="alert">{errorText(result.error)}</p>}
         <Form method="post">
           <label>
             {t("changeRequests.body")} <textarea name="body" required />

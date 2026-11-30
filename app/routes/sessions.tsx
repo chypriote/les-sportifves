@@ -11,6 +11,7 @@ import { sessionState, type SessionState } from "../sessions";
 import { ensureSessions, getDefaultInvitations, listSessions, setDefaultInvitations } from "../sessions.server";
 import type { Route } from "./+types/sessions";
 import { today } from "../seasons.server";
+import { dispatch, useErrorText } from "../action";
 
 export async function loader({ request }: Route.LoaderArgs) {
   const { view } = await requireRight(request, "adherent");
@@ -36,8 +37,7 @@ export async function loader({ request }: Route.LoaderArgs) {
 export async function action({ request }: Route.ActionArgs) {
   await requireRight(request, "admin");
   const form = await request.formData();
-  if (formText(form, "intent") !== "setDefault") throw new Response("Bad request", { status: 400 });
-  return setDefaultInvitations(env.DB, Number(formText(form, "count")));
+  return dispatch(form, { setDefault: () => setDefaultInvitations(env.DB, Number(formText(form, "count"))) });
 }
 
 function StatePill({ state }: { state: SessionState }) {
@@ -63,6 +63,7 @@ function Count({ value }: { value: number }) {
 
 export default function Sessions() {
   const t = useT();
+  const errorText = useErrorText();
   const fmt = useDates();
   const prefix = prefixFor(useLang());
   const { tab, next, past, upcoming, isAdmin, editing, defaultInvitations } = useLoaderData<typeof loader>();
@@ -92,7 +93,7 @@ export default function Sessions() {
           )}
         </div>
       )}
-      {result?.error && <p role="alert">{t(`error.${result.error}`)}</p>}
+      {result?.error && <p role="alert">{errorText(result.error)}</p>}
       {next && (
         <section>
           <h2>{t("sessions.next")}</h2>

@@ -10,6 +10,7 @@ import { useT } from "../i18n";
 import { requireRight } from "../session.server";
 import { addLogin, deleteLogin, editLogin, listVault, restoreDeleted, restoreVersion, revealPassword, type LoginFields } from "../vault.server";
 import type { Route } from "./+types/admin-vault";
+import { dispatch, useErrorText } from "../action";
 
 export async function loader({ request }: Route.LoaderArgs) {
   const actor = await requireRight(request, "admin");
@@ -27,15 +28,15 @@ const fieldsOf = (form: FormData): LoginFields => ({
 export async function action({ request }: Route.ActionArgs) {
   const actor = await requireRight(request, "admin");
   const form = await request.formData();
-  const intent = formText(form, "intent");
   const id = formText(form, "id");
-  if (intent === "add") return addLogin(env.DB, env.VAULT_KEY, actor.personId, fieldsOf(form));
-  if (intent === "edit") return editLogin(env.DB, env.VAULT_KEY, actor.personId, id, fieldsOf(form));
-  if (intent === "reveal") return revealPassword(env.DB, env.VAULT_KEY, actor.personId, id);
-  if (intent === "restoreVersion") return restoreVersion(env.DB, actor.personId, id);
-  if (intent === "delete") return deleteLogin(env.DB, actor.personId, id);
-  if (intent === "restoreDeleted") return restoreDeleted(env.DB, actor.personId, id);
-  throw new Response("Bad request", { status: 400 });
+  return dispatch(form, {
+    add: () => addLogin(env.DB, env.VAULT_KEY, actor.personId, fieldsOf(form)),
+    edit: () => editLogin(env.DB, env.VAULT_KEY, actor.personId, id, fieldsOf(form)),
+    reveal: () => revealPassword(env.DB, env.VAULT_KEY, actor.personId, id),
+    restoreVersion: () => restoreVersion(env.DB, actor.personId, id),
+    delete: () => deleteLogin(env.DB, actor.personId, id),
+    restoreDeleted: () => restoreDeleted(env.DB, actor.personId, id),
+  });
 }
 
 type Login = Awaited<ReturnType<typeof listVault>>["logins"][number];
@@ -107,6 +108,7 @@ function Reveal({ id }: { id: string }) {
 
 export default function AdminVault() {
   const t = useT();
+  const errorText = useErrorText();
   const { dateTime } = useDates();
   const { logins, deleted } = useLoaderData<typeof loader>();
   const result = useActionData<typeof action>();
@@ -114,7 +116,7 @@ export default function AdminVault() {
   return (
     <Layout>
       <PitchBanner title={t("vault.title")} />
-      {error && <FormBanner>{t(`error.${error}`)}</FormBanner>}
+      {error && <FormBanner>{errorText(error)}</FormBanner>}
       <details className="card">
         <summary>{t("vault.add")}</summary>
         <Form method="post">
