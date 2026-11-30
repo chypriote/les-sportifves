@@ -76,7 +76,8 @@ export async function saveField(
   requireAdminView(view);
   const errors = validateField(input);
   const db = drizzle(d1);
-  if (input.isUsed) {
+  // A shoe advice is optional, on every Field. A chosen one must exist.
+  if (input.shoeAdviceId) {
     const [advice] = await db.select({ id: shoeAdvice.id }).from(shoeAdvice).where(eq(shoeAdvice.id, input.shoeAdviceId));
     if (!advice) errors.shoeAdvice = true;
   }
@@ -90,7 +91,7 @@ export async function saveField(
     sevenASide: used && input.sevenASide,
     descriptionFr: used ? blank(input.descriptionFr) : null,
     descriptionEn: used ? blank(input.descriptionEn) : null,
-    shoeAdviceId: used ? input.shoeAdviceId : null,
+    shoeAdviceId: input.shoeAdviceId || null,
     mapsUrl: used ? blank(input.mapsUrl) : null,
   };
   if (id === null) {

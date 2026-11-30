@@ -126,17 +126,19 @@ describe("shoe advice on Fields", () => {
     }
   });
 
-  it("needs a record that exists, for a Field the association uses", async () => {
-    expect(await saveField(env.DB, "admin", null, field(""))).toEqual({ errors: { shoeAdvice: true } });
+  it("needs a record that exists, or none", async () => {
+    const none = await saveField(env.DB, "admin", null, field(""));
+    expect(none).toHaveProperty("id");
+    await db.delete(fields);
     expect(await saveField(env.DB, "admin", null, field("nope"))).toEqual({ errors: { shoeAdvice: true } });
     expect(await db.select().from(fields)).toHaveLength(0);
   });
 
-  it("takes no record on an away Field", async () => {
+  it("takes a record on an away Field", async () => {
     const id = await make();
     const res = await saveField(env.DB, "admin", null, { ...field(id), isUsed: false });
     const { field: f, shoeAdvice: advice } = await getField(env.DB, "admin", (res as { id: string }).id);
-    expect(f.shoeAdviceId).toBeNull();
-    expect(advice).toBeNull();
+    expect(f.shoeAdviceId).toBe(id);
+    expect(advice).toMatchObject({ id });
   });
 });
