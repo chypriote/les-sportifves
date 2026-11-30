@@ -1763,6 +1763,79 @@ input[type="radio"] {
 
   .fixture-when {
     text-align: center;
+
+/* /admin/certificates */
+.certificate-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.certificate-tools input,
+.certificate-tools select {
+  margin-top: 0;
+}
+
+.certificate-tools input {
+  flex: 1 1 240px;
+}
+
+.pill.neutral {
+  background: var(--pill-neutral);
+  color: var(--pill-neutral-ink);
+}
+
+.certificates td .icon-button {
+  margin-left: var(--space-2);
+  vertical-align: middle;
+}
+
+.certificate-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-4);
+  margin: 0;
+}
+
+.certificate-form [role="alert"] {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.certificate-form .form-buttons {
+  display: flex;
+  gap: var(--space-3);
+}
+
+@media (max-width: 760px) {
+  .certificates,
+  .certificates tbody {
+    display: block;
+  }
+
+  .certificates thead {
+    display: none;
+  }
+
+  .certificates tr {
+    display: block;
+    margin-bottom: var(--space-3);
+    padding: var(--space-3);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+  }
+
+  .certificates td {
+    display: block;
+    padding: 2px 0;
+    border: 0;
+  }
+
+  .certificates .certificate-form-row {
+    margin-top: calc(-1 * var(--space-3));
   }
 }
 

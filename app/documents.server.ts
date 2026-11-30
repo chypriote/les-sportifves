@@ -1,8 +1,9 @@
-import { and, asc, eq, gte } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import { medicalCertificates, memberships, people, seasons } from "./db/schema";
 import { MAX_PHOTO_BYTES } from "./fields.server";
 import { activeMembership } from "./memberships.server";
+import { teamNamesByPerson } from "./teams.server";
 import { requireAdminView, type View } from "./views.server";
 
 export type Viewer = { view: View | null; personId: string | null };
@@ -98,21 +99,25 @@ export async function readPersonFile(
 }
 
 // Valid: a certificate of the current Season whose validity date is today or later.
+// expiredOn is the validity date of an expired certificate of the current Season, or null when there is none.
 export async function listMissingCertificates(d1: D1Database, view: View | null, today: string) {
   requireAdminView(view);
   const db = drizzle(d1);
   const rows = await db
-    .select({ id: people.id, firstName: people.firstName, surname: people.surname })
+    .select({ id: people.id, firstName: people.firstName, surname: people.surname, email: people.email, seasonId: seasons.id })
     .from(memberships)
     .innerJoin(seasons, eq(seasons.id, memberships.seasonId))
     .innerJoin(people, eq(people.id, memberships.personId))
     .where(and(eq(seasons.isCurrent, true), activeMembership(today)))
     .orderBy(asc(people.surname), asc(people.firstName));
-  const valid = await db
-    .select({ personId: medicalCertificates.personId })
+  const certificates = await db
+    .select({ personId: medicalCertificates.personId, validUntil: medicalCertificates.validUntil })
     .from(medicalCertificates)
     .innerJoin(seasons, eq(seasons.id, medicalCertificates.seasonId))
-    .where(and(eq(seasons.isCurrent, true), gte(medicalCertificates.validUntil, today)));
-  const ok = new Set(valid.map((v) => v.personId));
-  return rows.filter((r) => !ok.has(r.id));
+    .where(eq(seasons.isCurrent, true));
+  const validUntil = new Map(certificates.map((c) => [c.personId, c.validUntil]));
+  const teamNames = await teamNamesByPerson(d1, today);
+  return rows
+    .filter((r) => (validUntil.get(r.id) ?? "") < today)
+    .map((r) => ({ ...r, teams: teamNames.get(r.id) ?? [], expiredOn: validUntil.get(r.id) ?? null }));
 }
