@@ -170,16 +170,75 @@ p {
   margin-left: auto;
 }
 
-.navbar .links a:not(.button) {
-  opacity: 0.85;
+.navbar .links .button.secondary {
+  color: var(--nav-ink);
+  border-color: var(--nav-ink);
 }
 
-.navbar .lang {
-  margin-left: auto;
+/* Top strip above the navbar; it scrolls away. */
+.strip {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 16px;
+  padding: 6px 28px;
+  background: var(--nav-strip);
+  color: var(--mute);
+  font-size: 12px;
 }
 
-.navbar .links + .lang {
-  margin-left: 0;
+.strip a,
+.footer a {
+  color: inherit;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.strip a:hover,
+.footer a:hover {
+  text-decoration: underline;
+}
+
+.strip a[aria-current="page"],
+.footer a[aria-current="page"] {
+  color: var(--nav-active);
+}
+
+.footer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  margin-top: auto;
+  padding: 32px 16px;
+  background: var(--nav);
+  border-top: 1px solid var(--nav-line);
+  color: var(--mute);
+  font-size: 13px;
+  text-align: center;
+}
+
+.footer img {
+  border-radius: 50%;
+}
+
+.footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 20px;
+}
+
+.navbar .nav-toggle {
+  display: none;
+}
+
+.navbar .sign-out {
+  background: transparent;
+  color: var(--nav-ink);
+  padding: 4px 0;
+  font-weight: 600;
+  text-decoration: underline;
 }
 
 .navbar .who {
@@ -619,8 +678,29 @@ input[type="radio"] {
 }
 
 @media (max-width: 760px) {
+  .strip {
+    padding: 6px 16px;
+  }
+
   .navbar {
     padding: 12px 16px;
+  }
+
+  .navbar .nav-toggle {
+    display: inline-flex;
+    margin-left: auto;
+  }
+
+  .navbar .links {
+    display: none;
+    flex-direction: column;
+    align-items: stretch;
+    flex-basis: 100%;
+    margin-left: 0;
+  }
+
+  .navbar .links.open {
+    display: flex;
   }
 
   main {
@@ -1047,6 +1127,153 @@ input[type="radio"] {
     right: var(--space-5);
   }
 }
+
+/* Jerseys and Team colours */
+.jerseys {
+  position: relative;
+  display: inline-flex;
+  align-items: flex-end;
+  flex: none;
+}
+
+.jersey {
+  display: block;
+}
+
+.jersey-away {
+  margin-left: -10px;
+}
+
+.colour-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-3);
+  padding: 0;
+  border: 0;
+}
+
+.colour-row legend {
+  float: left;
+  min-width: 140px;
+  padding: 0;
+  font: 700 11px var(--body);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.colour-square {
+  position: relative;
+}
+
+.colour-square input {
+  display: block;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid var(--field-line);
+  border-radius: 6px;
+}
+
+.colour-square button {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 1px solid var(--field-line);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 12px;
+  line-height: 1;
+}
+
+.colour-add {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 1px dashed var(--placeholder);
+  border-radius: 6px;
+  background: none;
+  color: var(--mute);
+}
+
+/* Teams list: cards by format */
+.team-group h2 {
+  margin: var(--space-5) 0 var(--space-3);
+}
+
+.team-group .count {
+  color: var(--mute);
+  font: 600 14px var(--body);
+}
+
+.team-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.team-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  padding-top: calc(var(--space-4) + 5px);
+  overflow: hidden;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.team-card > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.team-card .kit-bar {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 5px;
+}
+
+.team-captain {
+  margin: var(--space-1) 0 0;
+  color: var(--mute);
+  font-size: 13px;
+}
+
+.captain-mark {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  border-radius: 3px;
+  background: var(--captain);
+  color: var(--captain-ink);
+  font: 700 11px/16px var(--body);
+  text-align: center;
+}
+
+.team-count {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--mute);
+  font-size: 12px;
+}
+
+@media (max-width: 760px) {
+  .team-cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 
 /* Pitch banner button slot: 1 or 2 buttons on the right. Phones show the icon only. */
 .pitch-banner {

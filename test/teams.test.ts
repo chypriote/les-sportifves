@@ -142,6 +142,11 @@ describe("Team management", () => {
     const created = (await call(adminTeamsAction, "/admin/teams", "boss@example.org", {}, { name: "Nouveaux", format: "seven" })) as Response;
     expect(created.status).toBe(302);
     expect(await db.select().from(teams)).toHaveLength(4);
+    const coloured = (await call(adminTeamsAction, "/admin/teams", "boss@example.org", {}, { name: "Colorés", format: "seven", kitHome: ["#112233", "#ffffff"], kitAway: ["#445566"] })) as Response;
+    expect(coloured.status).toBe(302);
+    expect((await db.select().from(teams)).find((t) => t.name === "Colorés")).toMatchObject({ kitHome: ["#112233", "#ffffff"], kitAway: ["#445566"] });
+    await call(adminTeamAction, "/admin/teams/t5a", "boss@example.org", { id: "t5a" }, { intent: "kits", kitHome: ["#d64545"] });
+    expect((await db.select().from(teams)).find((t) => t.id === "t5a")?.kitHome).toEqual(["#d64545"]);
   });
 });
 
@@ -153,6 +158,13 @@ describe("Teams for Adherents", () => {
     expect(data.teams[0].players.map((p) => p.name)).toEqual(["p5a O."]);
     const json = JSON.stringify(data);
     for (const secret of ["0611111111", "0633333333", "Alpha", "p5a@example.org"]) expect(json).not.toContain(secret);
+  });
+
+  it("gives the colours of each Team, null while a Team has none", async () => {
+    await setTeamKits(env.DB, "t7", { home: ["#3baa74", "#ffffff"], away: ["#1b2a41"] });
+    const data = (await call(teamsLoader, "/teams", "free@example.org")) as { teams: { id: string; format: string; kitHome: string[] | null; kitAway: string[] | null }[] };
+    expect(data.teams.find((t) => t.id === "t7")).toMatchObject({ format: "seven", kitHome: ["#3baa74", "#ffffff"], kitAway: ["#1b2a41"] });
+    expect(data.teams.find((t) => t.id === "t5a")).toMatchObject({ format: "five", kitHome: null, kitAway: null });
   });
 
   it("turns away Visitors", async () => {
