@@ -531,6 +531,22 @@ export const fr = {
   "error.opponentNotFound": "Cet adversaire n'existe pas.",
   "error.opponentHasFixtures": "Cet adversaire a des matchs : il ne peut pas être supprimé.",
   "error.noFile": "Choisissez un fichier.",
+  "state.offside": "Hors-jeu",
+  "state.notFound.title": "Page introuvable",
+  "state.notFound.home": "Retour à l'accueil",
+  "state.forbidden.title": "Carton rouge",
+  "state.forbidden.text": "Cette page est réservée aux admins",
+  "state.forbidden.me": "Retour à Ma fiche",
+  "state.forbidden.contact": "Contacter le bureau",
+  "state.empty.title": "Cage vide",
+  "state.signIn.tag": "Entrée adhérents",
+  "state.signIn.title": "Connexion",
+  "state.signIn.notice": "Connecte-toi pour voir cette page.",
+  "state.signIn.submit": "Envoyer le lien de connexion",
+  "adherents.colName": "Nom",
+  "adherents.colTeams": "Équipes",
+  "adherents.empty": "Personne n'est inscrit pour le moment.",
+  "adherents.add": "Ajouter une personne",
 };
 
 export type MessageKey = keyof typeof fr;

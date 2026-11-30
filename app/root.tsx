@@ -1,8 +1,9 @@
 import { env } from "cloudflare:workers";
 import type { LinksFunction } from "react-router";
-import { Links, Meta, Outlet, Scripts, ScrollRestoration } from "react-router";
+import { isRouteErrorResponse, Links, Meta, Outlet, Scripts, ScrollRestoration, useRouteLoaderData } from "react-router";
 import type { Route } from "./+types/root";
 import appCss from "./app.css?url";
+import { ErrorPage } from "./components/ErrorPage";
 import { useLang } from "./i18n";
 import { listLinkedSections } from "./sections.server";
 import { currentIdentity, currentView } from "./session.server";
@@ -44,4 +45,10 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
 export default function App() {
   return <Outlet />;
+}
+
+export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
+  const root = useRouteLoaderData<typeof loader>("root");
+  const status = isRouteErrorResponse(error) ? error.status : 500;
+  return <ErrorPage status={status} signedIn={root?.view === "adherent" || root?.view === "admin"} />;
 }

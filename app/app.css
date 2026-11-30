@@ -1271,5 +1271,130 @@ input[type="radio"] {
 @media (max-width: 760px) {
   .team-cards {
     grid-template-columns: minmax(0, 1fr);
+
+/* State pages (404, 403, sign-in required) and the empty list. */
+.state-frame {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-7) var(--space-5);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  text-align: center;
+}
+
+.state-frame::before,
+.state-frame::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  border: 2px solid var(--line);
+}
+
+.state-frame::before {
+  top: 0;
+  bottom: 0;
+  border-width: 0 0 0 2px;
+}
+
+.state-frame::after {
+  width: 160px;
+  height: 160px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+}
+
+.state-frame > * {
+  position: relative;
+  margin: 0;
+}
+
+.state-tag {
+  padding: 3px 12px;
+  background: var(--pill);
+  color: var(--pill-ink);
+  border-radius: 999px;
+  font: 700 11px var(--body);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.state-code {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  font: 900 112px/1 var(--head);
+  color: var(--ink);
+}
+
+.state-frame.danger .state-code {
+  color: var(--danger);
+}
+
+.red-card {
+  width: 44px;
+  height: 62px;
+  background: var(--danger);
+  border-radius: 5px;
+  transform: rotate(-8deg);
+}
+
+.state-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-3);
+}
+
+.state-notice {
+  padding: var(--space-2) var(--space-4);
+  background: var(--warn);
+  color: var(--warn-ink);
+  border-radius: 6px;
+}
+
+.state-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: center;
+  gap: var(--space-3);
+}
+
+.empty-list table {
+  margin-bottom: 0;
+}
+
+.empty-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-6) var(--space-4);
+  background: var(--surface);
+  text-align: center;
+}
+
+.empty-body > * {
+  margin: 0;
+}
+
+.empty-goal {
+  width: 96px;
+  height: 56px;
+  border: 4px solid var(--ink);
+  border-bottom: 0;
+  border-radius: 4px 4px 0 0;
+  background: repeating-linear-gradient(45deg, transparent 0 6px, var(--line) 6px 7px);
+}
+
+@media (max-width: 760px) {
+  .state-code {
+    font-size: 84px;
   }
 }
