@@ -3794,3 +3794,194 @@ button.danger {
 .mute {
   color: var(--mute);
 }
+/* /admin/teams/:id */
+.at-error {
+  margin: 0 0 var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border-left: 4px solid var(--danger);
+  border-radius: 8px;
+  background: var(--danger-soft);
+  color: var(--danger-ink);
+  font-weight: 600;
+}
+
+.at-muted {
+  color: var(--mute);
+}
+
+button.danger-outline {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+button.danger-fill {
+  background: var(--danger);
+  color: #fff;
+}
+
+.at-head {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
+  padding: var(--space-4);
+  padding-top: calc(var(--space-4) + 5px);
+  overflow: hidden;
+}
+
+.at-head .kit-bar {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 5px;
+}
+
+.at-head-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.at-head h1 {
+  margin: 0;
+}
+
+.at-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin: var(--space-2) 0 0;
+  color: var(--mute);
+  font-size: 13px;
+}
+
+.at-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.at-columns .card {
+  margin-bottom: var(--space-4);
+  padding: var(--space-4);
+}
+
+.at-columns h2 {
+  margin: 0 0 var(--space-3);
+}
+
+.at-rows,
+.at-matches ul,
+.at-search {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.at-rows li,
+.at-matches li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.at-matches li {
+  flex-wrap: wrap;
+}
+
+.at-name,
+.at-what {
+  flex: 1;
+  min-width: 0;
+}
+
+.at-when {
+  color: var(--mute);
+  font-size: 13px;
+}
+
+.at-matches .button {
+  margin-top: var(--space-3);
+}
+
+.at-matches li .icon-button {
+  margin: 0;
+}
+
+.at-initials {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  font: 700 12px var(--body);
+}
+
+.captain-mark.off {
+  padding: 0;
+  border: 1px dashed var(--placeholder);
+  background: transparent;
+  color: var(--placeholder);
+}
+
+button.captain-mark {
+  min-width: 16px;
+  padding: 0;
+  border: 0;
+  cursor: pointer;
+}
+
+button.captain-mark.off {
+  border: 1px dashed var(--placeholder);
+}
+
+button.captain-mark:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+
+.at-search {
+  margin-bottom: var(--space-3);
+}
+
+.at-search li {
+  padding: var(--space-1) 0;
+}
+
+.at-actions,
+.at-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0;
+}
+
+.at-copy-line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.at-copy-line input {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 760px) {
+  .at-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .at-head {
+    flex-wrap: wrap;
+  }
+}
