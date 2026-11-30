@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, isNull, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import { paymentsFromExport, type HelloAssoClient, type HelloAssoPayment, type HelloAssoPrices } from "./helloasso.server";
 import { memberships, payments, people, seasonPrices, seasons, sundayTournaments } from "./db/schema";
@@ -53,6 +53,15 @@ export async function setPriceFormats(d1: D1Database, seasonId: string, prices: 
       .insert(seasonPrices)
       .values({ seasonId, name, fiveASide, sevenASide })
       .onConflictDoUpdate({ target: [seasonPrices.seasonId, seasonPrices.name], set: { fiveASide, sevenASide } });
+    // The ticks are the source: each Membership of the Season takes the Formats of the price paid.
+    const paid = db
+      .select({ personId: payments.personId })
+      .from(payments)
+      .where(and(eq(payments.seasonId, seasonId), eq(payments.priceName, name), isNotNull(payments.personId)));
+    await db
+      .update(memberships)
+      .set({ fiveASide, sevenASide })
+      .where(and(eq(memberships.seasonId, seasonId), inArray(memberships.personId, paid)));
   }
 }
 
