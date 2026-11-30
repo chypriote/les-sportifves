@@ -216,7 +216,7 @@ Extracted from the 40 chosen mockups in the last pass before the page build (#26
 
 | Component | Build it as | Used by |
 |---|---|---|
-| Jersey | One drawing: body in colour 1, sleeves in colour 2, chest band in colour 3. Sizes 16, 24 and 40px. The away jersey is smaller and overlaps the home one. Neutral grey when no colour is set. Allowed next to a Team name in a table. Not built (#274). | Team, calendar and Opponent pages |
+| Jersey | One drawing: body in colour 1, sleeves in colour 2, chest band in colour 3. Sizes 16, 24 and 40px. The away jersey is smaller and overlaps the home one. Neutral grey when no colour is set. Allowed next to a Team name in a table. Built: `app/components/Jersey.tsx` (`Jersey`, `Jerseys`, `kitBar`). | Team, calendar and Opponent pages |
 | Captain "C" | 16px square, 3px corners, `captain` / `captain-ink`. Left of the name in people lists, right of the name in a Team's player list. Not set (edit mode): dashed outline. | Teams, people, Draft Season |
 | Role icons | Left of the name, 15px, no text, in this order: shield (Admin), "C" (Capitaine), archive (Ancien.ne). Tooltip = role name only. No icon for Référent.e séance. | `/admin/people`, `/admin/people/:id` |
 | Archive icon | Tool line toggle that shows old records, hidden by default. On a record, the same icon left of the name, tooltip "Ancien.ne", "Saison passée", "Archivé". | Admin lists, `/opponents/:id` |
