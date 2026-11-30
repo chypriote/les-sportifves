@@ -86,6 +86,14 @@ describe("page shell", () => {
     expect(navbar).not.toContain("Espace Adhérent.e.s");
     expect(navbar).toContain("Aller à mon espace");
     expect(navbar).toContain("Je veux m&#x27;inscrire !");
+    expect(navbar.indexOf("Aller à mon espace")).toBeLessThan(navbar.indexOf('class="sign-out"'));
+  });
+
+  it("gives the navbar the initials circle and an icon in the panel button, for phones", () => {
+    const html = render(true, "/", { name: "Ana Roy", role: null });
+    const navbar = html.slice(html.indexOf('class="navbar"'), html.indexOf("</header>"));
+    expect(navbar).toMatch(/<span class="initials" aria-hidden="true">AR<\/span>/);
+    expect(navbar).toMatch(/class="button panel-go"[^>]*><svg[\s\S]*?<\/svg><span>Aller à mon espace<\/span>/);
   });
 
   it("shows no public buttons on a signed-in page", () => {
