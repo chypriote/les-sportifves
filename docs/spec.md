@@ -44,7 +44,7 @@ Detail: [Which platform and sign-in method do we choose?](https://github.com/chy
 
 ### How a Membership starts
 
-- For each Season, an Admin picks the HelloAsso membership form. The app then lists the prices of that form. For each price, the Admin ticks the Formats that it gives: 5-a-side, 7-a-side, both or none (a simple membership). The app does not guess the Formats from the price name.
+- For each Season, an Admin picks the HelloAsso membership form. The app then lists the prices of that form. For each price, the Admin ticks the Formats that it gives: 5-a-side, 7-a-side, both or none (a simple membership). The app does not guess the Formats from the price name. When the Admin saves the ticks, each Membership of that Season takes the Formats of the price that the person paid; this replaces Formats that an Admin changed by hand.
 - The app imports the Membership Fee Payments of that form from HelloAsso and creates the Memberships at once. It matches a Payment to a person by email. A row with no clear match waits for an Admin.
 - Admins can add, edit or end a Membership by hand.
 - A Membership has its Formats: 5-a-side, 7-a-side, both or none. The import sets them from the price that the person paid. An Admin can change them on the person record, for example when a person adds or drops a Format during the Season; the Payment keeps the price that was paid.
