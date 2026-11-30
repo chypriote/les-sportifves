@@ -17,3 +17,24 @@ export function firstSundays(startDate: string, endDate: string): { month: strin
     }
   }
 }
+
+const FORM_SLUG = /^[a-z0-9][a-z0-9-]*$/;
+
+// The identity (slug) of a HelloAsso event form, read from its link; null when the text is not such a link.
+export function formSlugFromLink(text: string): string | null {
+  let url: URL;
+  try {
+    url = new URL(text.trim());
+  } catch {
+    return null;
+  }
+  if (url.protocol !== "https:" || (url.hostname !== "helloasso.com" && url.hostname !== "www.helloasso.com")) return null;
+  const [associations, organization, evenements, slug, ...rest] = url.pathname.split("/").filter(Boolean);
+  if (associations !== "associations" || !organization || evenements !== "evenements" || rest.length) return null;
+  const clean = (slug ?? "").toLowerCase();
+  return FORM_SLUG.test(clean) ? clean : null;
+}
+
+export function formLinkFromSlug(organization: string | undefined, slug: string | null): string {
+  return slug ? `https://www.helloasso.com/associations/${organization || "-"}/evenements/${slug}` : "";
+}

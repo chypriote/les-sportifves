@@ -107,7 +107,7 @@ describe("Association Calendar feed", () => {
   it("makes a Sunday Tournament without a time an all-day event", async () => {
     const ics = await calendarFeed(env.DB);
     expect(ics).not.toContain("URL:");
-    await updateTournament(env.DB, "t1", { date: "2026-10-04", fieldId: "gym", status: "scheduled", startTime: "", registrationFormSlug: "", paymentFormSlug: "" });
+    await updateTournament(env.DB, "t1", { date: "2026-10-04", status: "scheduled", startTime: "", registrationFormLink: "", paymentFormLink: "" });
     expect(await calendarFeed(env.DB)).toContain("DTSTART;VALUE=DATE:20261004");
   });
 
@@ -117,6 +117,6 @@ describe("Association Calendar feed", () => {
   });
 
   it("rejects a bad time on a Sunday Tournament", async () => {
-    expect(await updateTournament(env.DB, "t1", { date: "2026-10-04", fieldId: "gym", status: "scheduled", startTime: "9h", registrationFormSlug: "", paymentFormSlug: "" })).toEqual({ error: "time" });
+    expect(await updateTournament(env.DB, "t1", { date: "2026-10-04", status: "scheduled", startTime: "9h", registrationFormLink: "", paymentFormLink: "" })).toEqual({ error: "time" });
   });
 });
