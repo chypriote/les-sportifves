@@ -8,18 +8,18 @@ import { PitchBanner } from "../components/PitchBanner";
 import { deleteOpponent, listOpponents, renameOpponent, setOpponentArchived, setOpponentKits } from "../fixtures.server";
 import { formText } from "../form";
 import { useLang, useT } from "../i18n";
-import { requireAdmin } from "../session.server";
+import { requireRight } from "../session.server";
 import type { Route } from "./+types/admin-opponents";
 
 export async function loader({ request }: Route.LoaderArgs) {
-  await requireAdmin(request);
+  await requireRight(request, "admin");
   const params = new URL(request.url).searchParams;
   const showArchived = params.get("archived") === "1";
   return { showArchived, selectedId: params.get("id"), opponents: await listOpponents(env.DB, showArchived) };
 }
 
 export async function action({ request }: Route.ActionArgs) {
-  await requireAdmin(request);
+  await requireRight(request, "admin");
   const form = await request.formData();
   const intent = formText(form, "intent");
   const id = formText(form, "id");

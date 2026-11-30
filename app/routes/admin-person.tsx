@@ -26,7 +26,7 @@ import { listOwnLicences } from "../licences.server";
 import { euros } from "../payments";
 import { addManualPayment, deletePayment, manualPaymentFields, paymentsOfPerson, proRataFor, updateManualPayment } from "../payments.server";
 import { setSessionLead } from "../sessions.server";
-import { requireAdminPerson } from "../session.server";
+import { requireRight } from "../session.server";
 import type { Route } from "./+types/admin-person";
 import { today } from "../seasons.server";
 
@@ -36,12 +36,12 @@ const uploadedFile = (form: FormData, name: string) => {
 };
 
 export async function loader({ request, params }: Route.LoaderArgs) {
-  const actor = await requireAdminPerson(request);
+  const actor = await requireRight(request, "admin");
   const page = await getPersonPage(env.DB, params.id);
   if (!page) throw new Response("Not found", { status: 404 });
   return {
     ...page,
-    notes: await listNotes(env.DB, actor.id, params.id),
+    notes: await listNotes(env.DB, actor.personId, params.id),
     proRata: await proRataFor(env.DB, params.id),
     certificates: await listCertificates(env.DB, params.id),
     licences: await listOwnLicences(env.DB, params.id),
@@ -51,12 +51,12 @@ export async function loader({ request, params }: Route.LoaderArgs) {
 }
 
 export async function action({ request, params }: Route.ActionArgs) {
-  const actor = await requireAdminPerson(request);
+  const actor = await requireRight(request, "admin");
   const form = await request.formData();
   const intent = formText(form, "intent");
-  if (intent === "addNote") return addNote(env.DB, actor.id, params.id, formText(form, "body"));
-  if (intent === "editNote") return editNote(env.DB, actor.id, formText(form, "noteId"), formText(form, "body"));
-  if (intent === "deleteNote") return deleteNote(env.DB, actor.id, formText(form, "noteId"));
+  if (intent === "addNote") return addNote(env.DB, actor.personId, params.id, formText(form, "body"));
+  if (intent === "editNote") return editNote(env.DB, actor.personId, formText(form, "noteId"), formText(form, "body"));
+  if (intent === "deleteNote") return deleteNote(env.DB, actor.personId, formText(form, "noteId"));
   if (intent === "uploadPhoto") return uploadPhoto(env.DB, env.FILES, "admin", params.id, uploadedFile(form, "file"));
   if (intent === "uploadCertificate") {
     return uploadCertificate(env.DB, env.FILES, "admin", {

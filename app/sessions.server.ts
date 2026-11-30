@@ -75,18 +75,6 @@ export async function setSessionLead(
   return {};
 }
 
-// A Session Lead of the current Season who still has a current Membership.
-export async function isSessionLead(d1: D1Database, personId: string, today: string): Promise<boolean> {
-  const rows = await drizzle(d1)
-    .select({ id: memberships.id })
-    .from(sessionLeads)
-    .innerJoin(seasons, eq(seasons.id, sessionLeads.seasonId))
-    .innerJoin(memberships, and(eq(memberships.personId, sessionLeads.personId), eq(memberships.seasonId, sessionLeads.seasonId)))
-    .where(and(eq(sessionLeads.personId, personId), isCurrentSeason, activeMembership(today)));
-  return rows.length > 0;
-}
-
-
 async function getSession(d1: D1Database, id: string) {
   const [s] = await drizzle(d1)
     .select({ id: mondaySessions.id, date: mondaySessions.date, cancelled: mondaySessions.cancelled, isCurrent: seasons.isCurrent })

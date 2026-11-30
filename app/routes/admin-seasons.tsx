@@ -9,14 +9,14 @@ import { prefixFor, useLang, useT } from "../i18n";
 import { helloAssoClientFromEnv } from "../helloasso.server";
 import { firstLoad, importPayments, priceFormatsFromForm, setPriceFormats, syncPrices } from "../payments.server";
 import { formText } from "../form";
-import { requireAdmin } from "../session.server";
+import { requireRight } from "../session.server";
 import { createDraftSeason, listSeasonOverviews, publishDraft, updateSeason } from "../seasons.server";
 import { formLinkFromSlug } from "../tournaments";
 import type { FirstLoadResult } from "../payments.server";
 import type { Route } from "./+types/admin-seasons";
 
 export async function loader({ request }: Route.LoaderArgs) {
-  await requireAdmin(request);
+  await requireRight(request, "admin");
   const all = await listSeasonOverviews(env.DB);
   return {
     draft: all.find((s) => s.isDraft) ?? null,
@@ -27,7 +27,7 @@ export async function loader({ request }: Route.LoaderArgs) {
 }
 
 export async function action({ request }: Route.ActionArgs) {
-  await requireAdmin(request);
+  await requireRight(request, "admin");
   const form = await request.formData();
   const intent = formText(form, "intent");
   const seasonId = formText(form, "seasonId");

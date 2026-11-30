@@ -11,7 +11,7 @@ import { helloAssoClientFromEnv } from "../helloasso.server";
 import { prefixFor, useLang, useT } from "../i18n";
 import { mailerFor } from "../mail.server";
 import { euros } from "../payments";
-import { requireAdmin } from "../session.server";
+import { requireRight } from "../session.server";
 import { assignToTeam, setTeamCount } from "../sunday-teams.server";
 import { addParticipant, getTournamentPage, importParticipations, listTournaments, removeParticipation } from "../tournaments.server";
 import { getWaitList, importWaitList, inviteFromWaitList, removeFromWaitList, replaceInvited } from "../wait-list.server";
@@ -25,7 +25,7 @@ function formUrl(slug: string | null) {
 
 
 export async function loader({ request, params }: Route.LoaderArgs) {
-  await requireAdmin(request);
+  await requireRight(request, "admin");
   const first = await getTournamentPage(env.DB, params.id);
   if (!first) throw new Response("Not found", { status: 404 });
   // A Sunday Tournament starts with 4 Sunday Teams.
@@ -47,7 +47,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
 }
 
 export async function action({ request, params }: Route.ActionArgs) {
-  await requireAdmin(request);
+  await requireRight(request, "admin");
   const form = await request.formData();
   const intent = formText(form, "intent");
   if (intent === "add") return addParticipant(env.DB, params.id, formText(form, "personId"));

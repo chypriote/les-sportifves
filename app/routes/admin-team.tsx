@@ -11,12 +11,12 @@ import { inkOn } from "../kits";
 import { langFromPath, useLang, useT } from "../i18n";
 import { listTeamFixtures, teamCalendarToken } from "../fixtures.server";
 import { formText } from "../form";
-import { requireAdmin } from "../session.server";
+import { requireRight } from "../session.server";
 import { getAdminTeam, removeTeam, saveTeam, setTeamKits } from "../teams.server";
 import type { Route } from "./+types/admin-team";
 
 export async function loader({ request, params }: Route.LoaderArgs) {
-  await requireAdmin(request);
+  await requireRight(request, "admin");
   const page = await getAdminTeam(env.DB, params.id);
   if (!page) throw new Response("Not found", { status: 404 });
   const token = await teamCalendarToken(env.DB, params.id);
@@ -28,7 +28,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
 }
 
 export async function action({ request, params }: Route.ActionArgs) {
-  await requireAdmin(request);
+  await requireRight(request, "admin");
   const form = await request.formData();
   const intent = formText(form, "intent");
   if (intent === "kits") return setTeamKits(env.DB, params.id, { home: form.getAll("kitHome").map(String), away: form.getAll("kitAway").map(String) });

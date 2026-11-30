@@ -6,7 +6,7 @@ import { formText } from "../form";
 import { langFromPath, prefixFor, useLang, useT } from "../i18n";
 import { isRulebookTab } from "../rules";
 import { getRulebook, saveRulebook } from "../rules.server";
-import { requireAdmin } from "../session.server";
+import { requireRight } from "../session.server";
 import type { Route } from "./+types/admin-reglement";
 
 const tabOf = (request: Request) => {
@@ -15,13 +15,13 @@ const tabOf = (request: Request) => {
 };
 
 export async function loader({ request }: Route.LoaderArgs) {
-  await requireAdmin(request);
+  await requireRight(request, "admin");
   const tab = tabOf(request);
   return { tab, ...(await getRulebook(env.DB, "admin", tab)) };
 }
 
 export async function action({ request }: Route.ActionArgs) {
-  await requireAdmin(request);
+  await requireRight(request, "admin");
   const tab = tabOf(request);
   const form = await request.formData();
   await saveRulebook(env.DB, "admin", tab, { textFr: formText(form, "textFr"), textEn: formText(form, "textEn") });

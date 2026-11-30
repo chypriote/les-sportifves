@@ -6,14 +6,14 @@ import { Tabs } from "../components/Tabs";
 import { useDates } from "../dates";
 import { formText } from "../form";
 import { prefixFor, useLang, useT } from "../i18n";
-import { requireAdherent, requireAdmin } from "../session.server";
+import { requireRight } from "../session.server";
 import { sessionState, type SessionState } from "../sessions";
 import { ensureSessions, getDefaultInvitations, listSessions, setDefaultInvitations } from "../sessions.server";
 import type { Route } from "./+types/sessions";
 import { today } from "../seasons.server";
 
 export async function loader({ request }: Route.LoaderArgs) {
-  const { view } = await requireAdherent(request);
+  const { view } = await requireRight(request, "adherent");
   const isAdmin = view === "admin";
   const url = new URL(request.url);
   await ensureSessions(env.DB);
@@ -34,7 +34,7 @@ export async function loader({ request }: Route.LoaderArgs) {
 }
 
 export async function action({ request }: Route.ActionArgs) {
-  await requireAdmin(request);
+  await requireRight(request, "admin");
   const form = await request.formData();
   if (formText(form, "intent") !== "setDefault") throw new Response("Bad request", { status: 400 });
   return setDefaultInvitations(env.DB, Number(formText(form, "count")));

@@ -7,13 +7,13 @@ import { PitchBanner } from "../components/PitchBanner";
 import { useDates } from "../dates";
 import { formText } from "../form";
 import { useT } from "../i18n";
-import { requireAdminPerson } from "../session.server";
+import { requireRight } from "../session.server";
 import { addLogin, deleteLogin, editLogin, listVault, restoreDeleted, restoreVersion, revealPassword, type LoginFields } from "../vault.server";
 import type { Route } from "./+types/admin-vault";
 
 export async function loader({ request }: Route.LoaderArgs) {
-  const actor = await requireAdminPerson(request);
-  return listVault(env.DB, actor.id);
+  const actor = await requireRight(request, "admin");
+  return listVault(env.DB, actor.personId);
 }
 
 const fieldsOf = (form: FormData): LoginFields => ({
@@ -25,16 +25,16 @@ const fieldsOf = (form: FormData): LoginFields => ({
 });
 
 export async function action({ request }: Route.ActionArgs) {
-  const actor = await requireAdminPerson(request);
+  const actor = await requireRight(request, "admin");
   const form = await request.formData();
   const intent = formText(form, "intent");
   const id = formText(form, "id");
-  if (intent === "add") return addLogin(env.DB, env.VAULT_KEY, actor.id, fieldsOf(form));
-  if (intent === "edit") return editLogin(env.DB, env.VAULT_KEY, actor.id, id, fieldsOf(form));
-  if (intent === "reveal") return revealPassword(env.DB, env.VAULT_KEY, actor.id, id);
-  if (intent === "restoreVersion") return restoreVersion(env.DB, actor.id, id);
-  if (intent === "delete") return deleteLogin(env.DB, actor.id, id);
-  if (intent === "restoreDeleted") return restoreDeleted(env.DB, actor.id, id);
+  if (intent === "add") return addLogin(env.DB, env.VAULT_KEY, actor.personId, fieldsOf(form));
+  if (intent === "edit") return editLogin(env.DB, env.VAULT_KEY, actor.personId, id, fieldsOf(form));
+  if (intent === "reveal") return revealPassword(env.DB, env.VAULT_KEY, actor.personId, id);
+  if (intent === "restoreVersion") return restoreVersion(env.DB, actor.personId, id);
+  if (intent === "delete") return deleteLogin(env.DB, actor.personId, id);
+  if (intent === "restoreDeleted") return restoreDeleted(env.DB, actor.personId, id);
   throw new Response("Bad request", { status: 400 });
 }
 

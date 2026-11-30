@@ -4,17 +4,17 @@ import { Layout } from "../components/Layout";
 import { PitchBanner } from "../components/PitchBanner";
 import { prefixFor, useLang, useT } from "../i18n";
 import { formText } from "../form";
-import { requireAdmin } from "../session.server";
+import { requireRight } from "../session.server";
 import { createDraftSeason, getDraftSeason } from "../seasons.server";
 import type { Route } from "./+types/admin-season-new";
 
 export async function loader({ request }: Route.LoaderArgs) {
-  await requireAdmin(request);
+  await requireRight(request, "admin");
   return { hasDraft: !!(await getDraftSeason(env.DB)) };
 }
 
 export async function action({ request }: Route.ActionArgs) {
-  await requireAdmin(request);
+  await requireRight(request, "admin");
   const form = await request.formData();
   const startDate = formText(form, "startDate");
   const endDate = formText(form, "endDate");

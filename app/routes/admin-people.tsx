@@ -7,12 +7,12 @@ import { ArchiveIcon, PlusIcon, RoleIcons, WarnIcon } from "../components/RoleIc
 import { useLang, useT } from "../i18n";
 import { listAdminPeople } from "../people.server";
 import { listTeams } from "../teams.server";
-import { requireAdmin } from "../session.server";
+import { requireRight } from "../session.server";
 import type { Route } from "./+types/admin-people";
 import { today } from "../seasons.server";
 
 export async function loader({ request }: Route.LoaderArgs) {
-  await requireAdmin(request);
+  await requireRight(request, "admin");
   const params = new URL(request.url).searchParams;
   const filter = { query: params.get("q") ?? "", team: params.get("team") ?? "", former: params.get("former") === "1" };
   const [people, teams] = await Promise.all([listAdminPeople(env.DB, today(), filter), listTeams(env.DB, today())]);

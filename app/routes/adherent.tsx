@@ -4,14 +4,13 @@ import { Layout } from "../components/Layout";
 import { PitchBanner } from "../components/PitchBanner";
 import { SectionView } from "../components/SectionView";
 import { prefixFor, useLang, useT } from "../i18n";
-import { canSee, pick, publicSection } from "../sections";
+import { pick, publicSection } from "../sections";
 import { listLinkedSections } from "../sections.server";
-import { currentView, accessDenied } from "../session.server";
+import { requireRight } from "../session.server";
 import type { Route } from "./+types/adherent";
 
 export async function loader({ request }: Route.LoaderArgs) {
-  const view = await currentView(request);
-  if (!canSee("adherent", view)) throw accessDenied(view);
+  const { view } = await requireRight(request, "adherent");
   return { sections: (await listLinkedSections(env.DB, "adherent", env.HELLOASSO_ORGANIZATION)).map(publicSection), turnstileSiteKey: env.TURNSTILE_SITE_KEY, admin: view === "admin" };
 }
 

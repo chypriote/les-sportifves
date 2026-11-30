@@ -4,7 +4,7 @@ import { medicalCertificates, memberships, people, seasons } from "./db/schema";
 import { MAX_PHOTO_BYTES } from "./fields.server";
 import { activeMembership } from "./memberships.server";
 import { teamNamesByPerson } from "./teams.server";
-import { requireAdminView, type View } from "./views.server";
+import { requireAdherentView, requireAdminView, type View } from "./session.server";
 import { isCurrentSeason, isDate, seasonExists } from "./seasons.server";
 
 export type Viewer = { view: View | null; personId: string | null };
@@ -77,7 +77,7 @@ export async function readPersonFile(
   kind: "photo" | "certificate",
   id: string,
 ) {
-  if (viewer.view !== "admin" && viewer.view !== "adherent") throw forbidden();
+  requireAdherentView(viewer.view);
   const db = drizzle(d1);
   let ownerId: string | undefined;
   let key: string | null | undefined;

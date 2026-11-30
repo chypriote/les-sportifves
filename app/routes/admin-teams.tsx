@@ -10,12 +10,12 @@ import { PlayerCount } from "../components/PlayerCount";
 import { FORMATS } from "../db/schema";
 import { formText } from "../form";
 import { langFromPath, useLang, useT } from "../i18n";
-import { requireAdmin } from "../session.server";
+import { requireRight } from "../session.server";
 import { createTeam, listAdminTeams, setTeamKits, type AdminTeam } from "../teams.server";
 import type { Route } from "./+types/admin-teams";
 
 export async function loader({ request }: Route.LoaderArgs) {
-  await requireAdmin(request);
+  await requireRight(request, "admin");
   const url = new URL(request.url);
   const seasonId = url.searchParams.get("season") || undefined;
   const showPast = url.searchParams.get("past") === "1";
@@ -24,7 +24,7 @@ export async function loader({ request }: Route.LoaderArgs) {
 
 // Creates a Team. The form is on /admin/teams/new; typed values come back with an error.
 export async function action({ request }: Route.ActionArgs) {
-  await requireAdmin(request);
+  await requireRight(request, "admin");
   const form = await request.formData();
   const values = {
     name: formText(form, "name"),
