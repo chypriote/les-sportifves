@@ -336,7 +336,7 @@ Buttons are verbs ("Envoyer le lien de connexion"). Counts are an icon and a num
 3. The pitch banner is built only on `/adherents` and `/adherent`, with no button slot. `/reglement` is built without its banner and tab style.
 4. The shell has no top strip, footer, "Se déconnecter" link or public phone menu. The four state pages are not built.
 5. The tokens added in the last pass have no dark (`.public`) value. The error banner on `/contact` and `/sign-in` needs one.
-6. Foot à 7 calendar page is designed (`docs/pages.md`, #262, #272) but not built.
+6. Foot à 7 calendar page: built (#387). Its team filter lists our Teams only, not the others.
 7. Team and opponent colours need a data field.
 
 ## Admin patterns (chosen)
