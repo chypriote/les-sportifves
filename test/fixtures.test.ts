@@ -4,7 +4,7 @@ import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createAuth } from "../app/auth.server";
-import { fields, fixtures, memberships, opponents, people, seasons, session, teamPlayers, teams, user, verification } from "../app/db/schema";
+import { fields, fixtures, memberships, opponentGroups, opponents, people, seasons, session, teamPlayers, teams, user, verification } from "../app/db/schema";
 import {
   createFixture,
   deleteOpponent,
@@ -13,6 +13,7 @@ import {
   listOpponents,
   listTeamFixtures,
   renameOpponent,
+  setOpponentGroup,
   setOpponentArchived,
   setOpponentKits,
   updateFixture,
@@ -75,7 +76,7 @@ const base: FixtureInput = {
 
 beforeEach(async () => {
   await applyD1Migrations(env.DB, env.TEST_MIGRATIONS);
-  for (const table of [fixtures, opponents, teamPlayers, teams, fields, memberships, people, seasons, session, verification, user]) await db.delete(table);
+  for (const table of [fixtures, opponentGroups, opponents, teamPlayers, teams, fields, memberships, people, seasons, session, verification, user]) await db.delete(table);
   await db.insert(seasons).values({ id: "2026-27", name: "2026-27", startDate: "2026-09-01", endDate: "2027-06-30", isCurrent: true });
   await db.insert(people).values([
     { id: "adh", firstName: "Ada", surname: "Adh", email: "adh@example.org" },
@@ -217,7 +218,7 @@ describe("Access", () => {
 });
 
 describe("Opponent page and archive", () => {
-  it("lists every Fixture against an Opponent, across Seasons, to Adherents", async () => {
+  it("groups the Fixtures against an Opponent by Season, newest first, for Adherents only", async () => {
     await db.insert(seasons).values({ id: "2025-26", name: "2025-26", startDate: "2025-09-01", endDate: "2026-06-30" });
     await db.insert(teams).values({ id: "old7", seasonId: "2025-26", name: "Condors", format: "seven" });
     await createFixture(env.DB, "t7", base);
@@ -226,12 +227,35 @@ describe("Opponent page and archive", () => {
     await createFixture(env.DB, "t7", { ...base, newOpponent: "Autres" });
     const data = (await call(opponentLoader, `/opponents/${o.id}`, "adh@example.org", { id: o.id })) as {
       opponent: { name: string };
-      fixtures: { date: string; season: string }[];
+      seasons: { name: string; fixtures: { date: string }[] }[];
     };
     expect(data.opponent.name).toBe("FC Rivaux");
-    expect(data.fixtures.map((f) => [f.date, f.season])).toEqual([["2025-10-05", "2025-26"], ["2026-10-04", "2026-27"]]);
+    expect(data.seasons.map((s) => [s.name, s.fixtures.map((f) => f.date)])).toEqual([
+      ["2026-27", ["2026-10-04"]],
+      ["2025-26", ["2025-10-05"]],
+    ]);
     expect(await getOpponentPage(env.DB, "nope")).toBeNull();
     expect(((await call(opponentLoader, "/opponents/x", null, { id: o.id })) as Response).status).toBe(302);
+  });
+
+  it("counts the record from scored Fixtures only, and carries the group of each Season", async () => {
+    await createFixture(env.DB, "t7", { ...base, ourScore: "3", theirScore: "1" });
+    const [o] = await db.select().from(opponents);
+    const again = { ...base, opponentId: o.id, newOpponent: "" };
+    await createFixture(env.DB, "t7", { ...again, date: "2026-10-11", ourScore: "2", theirScore: "2" });
+    await createFixture(env.DB, "t7", { ...again, date: "2026-10-18", ourScore: "0", theirScore: "4" });
+    await createFixture(env.DB, "t7", { ...again, date: "2026-10-25", status: "postponed", note: "plus tard" });
+    await createFixture(env.DB, "t7", { ...again, date: "2026-11-01" });
+    expect(await setOpponentGroup(env.DB, o.id, "2026-27", " B ")).toEqual({});
+    expect(await setOpponentGroup(env.DB, o.id, "2026-27", "C")).toEqual({});
+    expect(await setOpponentGroup(env.DB, o.id, "nope", "A")).toEqual({ error: "opponentSeason" });
+    expect(await setOpponentGroup(env.DB, "nope", "2026-27", "A")).toEqual({ error: "opponentNotFound" });
+    expect(await setOpponentGroup(env.DB, o.id, "2026-27", "ABCD")).toEqual({ error: "opponentGroup" });
+    const page = (await getOpponentPage(env.DB, o.id))!;
+    expect(page.record).toEqual({ played: 3, wins: 1, draws: 1, losses: 1 });
+    expect(page.seasons.map((s) => [s.group, s.fixtures.length])).toEqual([["C", 5]]);
+    expect(await setOpponentGroup(env.DB, o.id, "2026-27", "")).toEqual({});
+    expect((await getOpponentPage(env.DB, o.id))!.seasons[0].group).toBeNull();
   });
 
   it("archives and unarchives an Opponent: hidden from lists and the picker, page and Fixtures stay", async () => {
@@ -245,11 +269,11 @@ describe("Opponent page and archive", () => {
     expect(pick.opponents).toEqual([]);
     const page = (await call(opponentLoader, `/opponents/${o.id}`, "adh@example.org", { id: o.id })) as {
       opponent: { archived: boolean };
-      fixtures: unknown[];
+      seasons: { fixtures: unknown[] }[];
       isAdmin: boolean;
     };
     expect(page).toMatchObject({ opponent: { archived: true }, isAdmin: false });
-    expect(page.fixtures).toHaveLength(1);
+    expect(page.seasons[0].fixtures).toHaveLength(1);
     expect(await setOpponentArchived(env.DB, o.id, false)).toEqual({});
     expect(await listOpponents(env.DB)).toHaveLength(1);
   });
