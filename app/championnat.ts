@@ -261,3 +261,23 @@ export function byeDates(teamId: string, games: Game[]): string[] {
   const dates = [...new Set(games.map((g) => g.date))].sort();
   return dates.filter((d) => !games.some((g) => g.date === d && (g.teamA === teamId || g.teamB === teamId)));
 }
+
+export type DayView = { date: string; cancelled: boolean; fields: { fieldId: string; games: (Game & { id: string })[] }[]; byes: string[] };
+
+// One entry per Wednesday, in date order. Games are grouped by Field (the Field with the earliest game first), then by time.
+// A cancelled Wednesday has no game and no Bye.
+export function buildDays(games: (Game & { id: string })[], cancelled: string[], teamIds: string[]): DayView[] {
+  const dates = [...new Set([...games.map((g) => g.date), ...cancelled])].sort();
+  return dates.map((date) => {
+    if (cancelled.includes(date)) return { date, cancelled: true, fields: [], byes: [] };
+    const day = games.filter((g) => g.date === date).sort((a, b) => a.startTime.localeCompare(b.startTime) || a.fieldId.localeCompare(b.fieldId));
+    const fieldIds = [...new Set(day.map((g) => g.fieldId))];
+    const playing = new Set(day.flatMap((g) => [g.teamA, g.teamB]));
+    return {
+      date,
+      cancelled: false,
+      fields: fieldIds.map((fieldId) => ({ fieldId, games: day.filter((g) => g.fieldId === fieldId) })),
+      byes: teamIds.filter((id) => !playing.has(id)),
+    };
+  });
+}
