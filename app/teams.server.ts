@@ -6,7 +6,7 @@ import { parseKit } from "./kits";
 import { activeMembership } from "./memberships.server";
 import type { NavAccess } from "./panel";
 
-export type TeamError = "teamName" | "teamFormat" | "teamNotFound" | "teamColours" | "captainNoMembership" | "captainSame" | "captainFive" | "playerNoMembership";
+export type TeamError = "teamName" | "teamFormat" | "teamNotFound" | "teamColours" | "captainNoMembership" | "captainSame" | "captainFive" | "captainFull" | "playerNoMembership" | "notInTeam";
 
 
 async function currentSeasonId(d1: D1Database) {
@@ -122,6 +122,49 @@ export async function setPlayers(d1: D1Database, teamId: string, personIds: stri
   return {};
 }
 
+// Puts a person in one Team of a format for a Season, or in none (the pool). A person is in one Team per format:
+// they leave their other Teams of that format, and stop being Captain there.
+export async function assignPlayer(
+  d1: D1Database,
+  input: { seasonId: string; format: Format; personId: string; teamId: string | null },
+): Promise<{ error?: TeamError }> {
+  const db = drizzle(d1);
+  const list = await db.select().from(teams).where(and(eq(teams.seasonId, input.seasonId), eq(teams.format, input.format)));
+  const target = input.teamId ? list.find((t) => t.id === input.teamId) : null;
+  if (input.teamId && !target) return { error: "teamNotFound" };
+  if (target && !(await hasMembership(d1, input.personId, input.seasonId))) return { error: "playerNoMembership" };
+  const ids = list.map((t) => t.id);
+  if (ids.length) await db.delete(teamPlayers).where(and(inArray(teamPlayers.teamId, ids), eq(teamPlayers.personId, input.personId)));
+  for (const t of list) {
+    const kept = captainsOf(t).filter((id) => id !== input.personId);
+    if (kept.length !== captainsOf(t).length) await saveCaptains(d1, t.id, kept);
+  }
+  if (target) await db.insert(teamPlayers).values({ teamId: target.id, personId: input.personId });
+  return {};
+}
+
+// "C" on a person's row: names them Captain, or removes them. A 5-a-side Team has one Captain, so a new one replaces
+// the old; a 7-a-side Team has two, and a third is refused.
+export async function toggleCaptain(d1: D1Database, teamId: string, personId: string): Promise<{ error?: TeamError }> {
+  const db = drizzle(d1);
+  const [team] = await db.select().from(teams).where(eq(teams.id, teamId));
+  if (!team) return { error: "teamNotFound" };
+  const current = captainsOf(team);
+  if (current.includes(personId)) {
+    await saveCaptains(d1, teamId, current.filter((id) => id !== personId));
+    return {};
+  }
+  const [player] = await db.select().from(teamPlayers).where(and(eq(teamPlayers.teamId, teamId), eq(teamPlayers.personId, personId)));
+  if (!player) return { error: "notInTeam" };
+  if (team.format === "five") {
+    await saveCaptains(d1, teamId, [personId]);
+    return {};
+  }
+  if (current.length >= 2) return { error: "captainFull" };
+  await saveCaptains(d1, teamId, [...current, personId]);
+  return {};
+}
+
 // Everything the admin Team page needs: the Team, its players, and the people who could join it.
 export async function getAdminTeam(d1: D1Database, id: string) {
   const db = drizzle(d1);
@@ -218,13 +261,17 @@ export async function listTeams(d1: D1Database, today: string) {
 }
 
 // Full phone numbers only for the people `viewerId` may see them of.
-export async function getTeamPage(d1: D1Database, today: string, id: string, viewerId: string) {
+// Admins and the Captain of the Team see every phone on its page.
+export async function getTeamPage(d1: D1Database, today: string, id: string, viewerId: string, isAdmin = false) {
   const c = await currentTeams(d1, today);
   const team = summarise(c).find((t) => t.id === id);
   if (!team) return null;
-  const visible = await phonesVisibleTo(d1, viewerId);
+  const captains = [team.captain, team.secondCaptain].filter((p) => p !== null);
+  const all = isAdmin || captains.some((p) => p.id === viewerId);
+  const visible = all ? new Set([...captains.map((p) => p.id), ...team.players.map((p) => p.id)]) : await phonesVisibleTo(d1, viewerId);
+  const [season] = await drizzle(d1).select({ name: seasons.name }).from(seasons).where(eq(seasons.id, c.list.find((t) => t.id === id)!.seasonId));
   const withPhone = <P extends { id: string }>(p: P) => ({ ...p, phone: visible.has(p.id) ? (c.byId.get(p.id)!.phone ?? null) : null });
-  return { ...team, captain: team.captain && withPhone(team.captain), secondCaptain: team.secondCaptain && withPhone(team.secondCaptain), players: team.players.map(withPhone) };
+  return { ...team, season: season.name, captain: team.captain && withPhone(team.captain), secondCaptain: team.secondCaptain && withPhone(team.secondCaptain), players: team.players.map(withPhone) };
 }
 
 // The names of the current Teams of each person (as player or Captain).

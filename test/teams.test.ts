@@ -180,6 +180,22 @@ describe("Teams for Adherents", () => {
     expect(((await call(teamLoader, "/teams/nope", "free@example.org", { id: "nope" })) as Response).status).toBe(404);
   });
 
+  it("shows phones and the iCal link on a 7-a-side Team page only to its Captain and Admins", async () => {
+    type Page = { captain: { phone: string | null }; players: { phone: string | null }[]; calendarUrl: string | null; season: string };
+    const page = async (email: string) => (await call(teamLoader, "/teams/t7", email, { id: "t7" })) as Page;
+    for (const email of ["cap7@example.org", "boss@example.org"]) {
+      const p = await page(email);
+      expect([p.captain.phone, p.players[0].phone]).toEqual(["0677777777", "0655555555"]);
+      expect(p.calendarUrl).toContain("/calendar/team/");
+    }
+    for (const email of ["free@example.org", "p7@example.org", "cap5a@example.org"]) {
+      const p = await page(email);
+      expect([p.captain.phone, p.players[0].phone]).toEqual([null, null]);
+      expect(p.calendarUrl).toBeNull();
+    }
+    expect((await page("free@example.org")).season).toBe("2026-27");
+  });
+
   it("shows each Adherent's current Team in the Adherent list", async () => {
     const data = (await call(adherentsLoader, "/adherents", "free@example.org")) as { rows: { id: string; teams: string[] }[] };
     const teamsOf = (id: string) => data.rows.find((r) => r.id === id)?.teams;
