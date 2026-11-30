@@ -157,11 +157,11 @@ export async function listAdminPeople(
   const captains = new Set(
     (
       await db
-        .select({ captainId: teams.captainId })
+        .select({ captainId: teams.captainId, captain2Id: teams.captain2Id })
         .from(teams)
         .innerJoin(seasons, eq(seasons.id, teams.seasonId))
         .where(eq(seasons.isCurrent, true))
-    ).map((t) => t.captainId),
+    ).flatMap((t) => [t.captainId, t.captain2Id]),
   );
   const missing = new Set((await listMissingCertificates(d1, "admin", today)).map((p) => p.id));
   const teamNames = await teamNamesByPerson(d1, today);

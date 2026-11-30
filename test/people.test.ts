@@ -94,8 +94,9 @@ describe("person form", () => {
 describe("people", () => {
   it("refuses an email that another person has, whatever its case", async () => {
     expect(await createPerson(env.DB, input())).toMatchObject({ id: expect.any(String) });
-    expect(await createPerson(env.DB, input({ firstName: "Bob", email: "ADA@example.org" }))).toEqual({
+    expect(await createPerson(env.DB, input({ firstName: "Bob", email: "ADA@example.org" }))).toMatchObject({
       error: "emailTaken",
+      owner: { name: "Ada Lovelace" },
     });
     const r = await createPerson(env.DB, input({ firstName: "Bob", email: "bob@example.org" }));
     const id = (r as { id: string }).id;
@@ -275,6 +276,7 @@ describe("Admin people list", () => {
       { id: "m3", personId: "old", seasonId: "2026-27", endDate: "2026-10-01" },
     ]);
     await db.insert(teams).values({ id: "t1", seasonId: "2026-27", name: "Reds", format: "five", captainId: "p2" });
+    await db.insert(teams).values({ id: "t2", seasonId: "2026-27", name: "Blues", format: "seven", captainId: "boss", captain2Id: "p1" });
     await db.insert(teamPlayers).values([{ teamId: "t1", personId: "p1" }]);
   });
 
@@ -286,9 +288,9 @@ describe("Admin people list", () => {
   it("marks roles, Team and the missing Medical Certificate", async () => {
     const all = await rows({ former: true });
     const by = Object.fromEntries(all.map((p) => [p.id, p]));
-    expect(by.boss).toMatchObject({ isAdmin: true, isFormer: false });
+    expect(by.boss).toMatchObject({ isAdmin: true, isCaptain: true, isFormer: false, teamNames: ["Blues"] });
     expect(by.p2).toMatchObject({ isCaptain: true, teamNames: ["Reds"], missingCertificate: true });
-    expect(by.p1).toMatchObject({ isCaptain: false, teamNames: ["Reds"] });
+    expect(by.p1).toMatchObject({ isCaptain: true, teamNames: ["Blues", "Reds"] });
     expect(by.old.isFormer).toBe(true);
   });
 
@@ -296,6 +298,7 @@ describe("Admin people list", () => {
     expect((await rows({ query: "eloise" })).map((p) => p.id)).toEqual(["p2"]);
     expect((await rows({ query: "ADA@EX" })).map((p) => p.id)).toEqual(["p1"]);
     expect((await rows({ team: "Reds" })).map((p) => p.id)).toEqual(["p2", "p1"]);
-    expect(await rows({ team: "Blues" })).toEqual([]);
+    expect((await rows({ team: "Blues" })).map((p) => p.id)).toEqual(["boss", "p1"]);
+    expect(await rows({ team: "Greens" })).toEqual([]);
   });
 });
