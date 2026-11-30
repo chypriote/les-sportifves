@@ -1,5 +1,6 @@
 import { env } from "cloudflare:workers";
 import { Form, Link, redirect, useActionData, useLoaderData } from "react-router";
+import { KitFields } from "../components/ColourRow";
 import { Heading } from "../components/Heading";
 import { Layout } from "../components/Layout";
 import { langFromPath, useLang, useT } from "../i18n";
@@ -7,7 +8,7 @@ import { FixtureList } from "../components/FixtureList";
 import { listTeamFixtures, teamCalendarToken } from "../fixtures.server";
 import { formText } from "../form";
 import { requireAdmin } from "../session.server";
-import { getAdminTeam, removeTeam, renameTeam, setCaptain, setPlayers } from "../teams.server";
+import { getAdminTeam, removeTeam, renameTeam, setCaptain, setPlayers, setTeamKits } from "../teams.server";
 import type { Route } from "./+types/admin-team";
 
 export async function loader({ request, params }: Route.LoaderArgs) {
@@ -27,6 +28,7 @@ export async function action({ request, params }: Route.ActionArgs) {
   const form = await request.formData();
   const intent = formText(form, "intent");
   if (intent === "rename") return renameTeam(env.DB, params.id, formText(form, "name"));
+  if (intent === "kits") return setTeamKits(env.DB, params.id, { home: form.getAll("kitHome").map(String), away: form.getAll("kitAway").map(String) });
   if (intent === "captain") return setCaptain(env.DB, params.id, formText(form, "captainId") || null);
   if (intent === "players") return setPlayers(env.DB, params.id, form.getAll("playerId").map(String));
   if (intent === "remove") {
@@ -56,6 +58,12 @@ export default function AdminTeam() {
         <label>
           {t("teams.name")} <input name="name" defaultValue={team.name} required />
         </label>{" "}
+        <button type="submit">{t("save")}</button>
+      </Form>
+
+      <Form method="post">
+        <input type="hidden" name="intent" value="kits" />
+        <KitFields format={team.format} home={team.kitHome} away={team.kitAway} />
         <button type="submit">{t("save")}</button>
       </Form>
 

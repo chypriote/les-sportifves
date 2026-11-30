@@ -1062,15 +1062,6 @@ input[type="radio"] {
   margin-top: var(--space-3);
 }
 
-.opponent-jerseys {
-  display: inline-flex;
-  align-items: flex-end;
-}
-
-.opponent-jerseys .jersey + .jersey {
-  margin-left: -8px;
-}
-
 .opponent-record {
   display: flex;
   gap: var(--space-4);
@@ -1112,6 +1103,92 @@ input[type="radio"] {
 
 .opponent-list {
   display: none;
+/* Jerseys and Team colours */
+.jerseys {
+  position: relative;
+  display: inline-flex;
+  align-items: flex-end;
+  flex: none;
+}
+
+.jersey {
+  display: block;
+}
+
+.jersey-away {
+  margin-left: -10px;
+}
+
+.colour-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-3);
+  padding: 0;
+  border: 0;
+}
+
+.colour-row legend {
+  float: left;
+  min-width: 140px;
+  padding: 0;
+  font: 700 11px var(--body);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.colour-square {
+  position: relative;
+}
+
+.colour-square input {
+  display: block;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid var(--field-line);
+  border-radius: 6px;
+}
+
+.colour-square button {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 1px solid var(--field-line);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 12px;
+  line-height: 1;
+}
+
+.colour-add {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 1px dashed var(--placeholder);
+  border-radius: 6px;
+  background: none;
+  color: var(--mute);
+}
+
+/* Teams list: cards by format */
+.team-group h2 {
+  margin: var(--space-5) 0 var(--space-3);
+}
+
+.team-group .count {
+  color: var(--mute);
+  font: 600 14px var(--body);
+}
+
+.team-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: var(--space-4);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -1139,5 +1216,57 @@ input[type="radio"] {
 
   .opponent-record {
     gap: var(--space-2);
+.team-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  padding-top: calc(var(--space-4) + 5px);
+  overflow: hidden;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.team-card > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.team-card .kit-bar {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 5px;
+}
+
+.team-captain {
+  margin: var(--space-1) 0 0;
+  color: var(--mute);
+  font-size: 13px;
+}
+
+.captain-mark {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  border-radius: 3px;
+  background: var(--captain);
+  color: var(--captain-ink);
+  font: 700 11px/16px var(--body);
+  text-align: center;
+}
+
+.team-count {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--mute);
+  font-size: 12px;
+}
+
+@media (max-width: 760px) {
+  .team-cards {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

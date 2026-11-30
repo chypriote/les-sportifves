@@ -1,7 +1,9 @@
 import { env } from "cloudflare:workers";
 import { Link, useLoaderData } from "react-router";
-import { Heading } from "../components/Heading";
+import { FORMATS } from "../db/schema";
+import { Jerseys, kitBar } from "../components/Jersey";
 import { Layout } from "../components/Layout";
+import { PitchBanner } from "../components/PitchBanner";
 import { useLang, useT } from "../i18n";
 import { requireAdherent, today } from "../session.server";
 import { listTeams } from "../teams.server";
@@ -18,26 +20,46 @@ export default function Teams() {
   const { teams } = useLoaderData<typeof loader>();
   return (
     <Layout>
-      <Heading>{t("teams.title")}</Heading>
-      <p>
-        <Link to={`${prefix}/championnat`}>{t("championnat.title")}</Link>
-      </p>
+      <PitchBanner title={t("teams.title")} />
       {teams.length === 0 && <p>{t("teams.empty")}</p>}
-      {teams.map((team) => (
-        <section key={team.id}>
-          <h2>
-            <Link to={`${prefix}/teams/${team.id}`}>{team.name}</Link> ({t(`format.${team.format}`)})
-          </h2>
-          <p>
-            {t("teams.captain")} : {team.captain?.name ?? "-"}
-          </p>
-          <ul>
-            {team.players.map((p) => (
-              <li key={p.id}>{p.name}</li>
-            ))}
-          </ul>
-        </section>
-      ))}
+      {FORMATS.map((format) => {
+        const group = teams.filter((team) => team.format === format);
+        if (!group.length) return null;
+        return (
+          <section key={format} className="team-group">
+            <h2>
+              {t(`teams.${format}`)} <span className="count">{group.length}</span>
+            </h2>
+            <ul className="team-cards">
+              {group.map((team) => (
+                <li key={team.id} className="team-card">
+                  <span className="kit-bar" style={kitBar(team.kitHome)} />
+                  <Jerseys format={team.format} home={team.kitHome} away={team.kitAway} />
+                  <div>
+                    <Link to={`${prefix}/teams/${team.id}`}>{team.name}</Link>
+                    <p className="team-captain">
+                      {team.captain ? (
+                        <>
+                          <span className="captain-mark" title={t("teams.captain")}>C</span> {team.captain.name}
+                        </>
+                      ) : (
+                        "-"
+                      )}
+                    </p>
+                  </div>
+                  <span className="team-count" aria-label={`${t("teams.players")} : ${team.players.length}`}>
+                    <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.4">
+                      <circle cx="8" cy="8" r="6.5" />
+                      <path d="m8 4.8 2.6 1.9-1 3H6.4l-1-3z" fill="currentColor" />
+                    </svg>
+                    {team.players.length}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        );
+      })}
     </Layout>
   );
 }

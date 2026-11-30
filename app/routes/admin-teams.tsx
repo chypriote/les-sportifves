@@ -1,12 +1,14 @@
 import { env } from "cloudflare:workers";
+import { useState } from "react";
 import { Form, Link, redirect, useActionData, useLoaderData } from "react-router";
 import { FORMATS } from "../db/schema";
+import { KitFields } from "../components/ColourRow";
 import { Heading } from "../components/Heading";
 import { Layout } from "../components/Layout";
 import { langFromPath, useLang, useT } from "../i18n";
 import { formText } from "../form";
 import { requireAdmin } from "../session.server";
-import { createTeam, listAdminTeams } from "../teams.server";
+import { createTeam, listAdminTeams, setTeamKits } from "../teams.server";
 import type { Route } from "./+types/admin-teams";
 
 export async function loader({ request }: Route.LoaderArgs) {
@@ -20,6 +22,8 @@ export async function action({ request }: Route.ActionArgs) {
   const form = await request.formData();
   const created = await createTeam(env.DB, { name: formText(form, "name"), format: formText(form, "format") }, formText(form, "seasonId") || undefined);
   if ("error" in created) return { error: created.error };
+  const kits = await setTeamKits(env.DB, created.id, { home: form.getAll("kitHome").map(String), away: form.getAll("kitAway").map(String) });
+  if (kits.error) return { error: kits.error };
   const prefix = langFromPath(new URL(request.url).pathname) === "en" ? "/en" : "";
   return redirect(`${prefix}/admin/teams/${created.id}`);
 }
@@ -29,6 +33,7 @@ export default function AdminTeams() {
   const prefix = useLang() === "en" ? "/en" : "";
   const { teams, seasonId } = useLoaderData<typeof loader>();
   const result = useActionData<typeof action>();
+  const [format, setFormat] = useState<string>("five");
   return (
     <Layout>
       <Heading>{t("admin.teams.title")}</Heading>
@@ -51,14 +56,15 @@ export default function AdminTeams() {
         </label>{" "}
         <label>
           {t("teams.format")}{" "}
-          <select name="format">
+          <select name="format" value={format} onChange={(e) => setFormat(e.target.value)}>
             {FORMATS.map((f) => (
               <option key={f} value={f}>
                 {t(`format.${f}`)}
               </option>
             ))}
           </select>
-        </label>{" "}
+        </label>
+        <KitFields format={format} home={null} away={null} />
         <button type="submit">{t("admin.teams.add")}</button>
       </Form>
     </Layout>

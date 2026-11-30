@@ -1,6 +1,6 @@
 import { env } from "cloudflare:workers";
 import { Link, useLoaderData } from "react-router";
-import { Jersey } from "../components/Jersey";
+import { Jerseys } from "../components/Jersey";
 import { Layout } from "../components/Layout";
 import { PitchBanner } from "../components/PitchBanner";
 import { useDates } from "../dates";
@@ -48,10 +48,7 @@ export default function Opponent() {
       </p>
       <PitchBanner title={opponent.name}>
         <div className="opponent-line">
-          <span className="opponent-jerseys">
-            <Jersey kit={opponent.kitHome} size={40} />
-            <Jersey kit={opponent.kitAway} size={24} />
-          </span>
+          <Jerseys format="seven" home={opponent.kitHome} away={opponent.kitAway} />
           <span>{t("opponent.line")}</span>
           {opponent.archived && <span className="pill neutral">{t("opponent.archived")}</span>}
         </div>

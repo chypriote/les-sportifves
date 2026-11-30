@@ -1,17 +1,38 @@
-// One drawing: body in colour 1, sleeves in colour 2, chest band in colour 3. Neutral grey when no colour is set.
-const NEUTRAL = "#c9d3d8";
+import type { CSSProperties } from "react";
+import type { Format } from "../db/schema";
+import type { Kit } from "../kits";
 
-export type JerseySize = 16 | 24 | 40;
-
-export function Jersey({ kit, size = 24 }: { kit: string[] | null; size?: JerseySize }) {
-  const body = kit?.[0] ?? NEUTRAL;
-  const sleeves = kit?.[1] ?? body;
-  const band = kit?.[2];
+// One drawing: body in colour 1, sleeves in colour 2, chest band in colour 3. Missing colours fall back
+// on colour 1. A Team with no colours yet gets a neutral jersey.
+export function Jersey({ kit, size = 24 }: { kit: Kit | null; size?: 16 | 24 | 40 }) {
+  const [body, sleeves = body, band = body] = kit?.length ? kit : Array<string>(3).fill("var(--field-line)");
+  const edge = { stroke: "rgba(11, 45, 66, 0.3)", strokeWidth: 1 };
   return (
-    <svg className="jersey" width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M8 3 2 6l2 6 3-1v10h10V11l3 1 2-6-6-3a4 4 0 0 1-8 0Z" fill={body} stroke="rgba(0,0,0,.25)" strokeWidth="1" />
-      <path d="M8 3 2 6l2 6 3-1V5Z M16 3l6 3-2 6-3-1V5Z" fill={sleeves} />
-      {band && <rect x="7" y="13" width="10" height="3" fill={band} />}
+    <svg className="jersey" viewBox="0 0 40 40" width={size} height={size} aria-hidden="true" focusable="false">
+      <path d="M14 5 3 12l4 9 5-3v17h16V18l5 3 4-9-11-7q-6 4-12 0z" fill={body} {...edge} />
+      <path d="M14 5 3 12l4 9 5-3-1-8zM26 5l11 7-4 9-5-3 1-8z" fill={sleeves} {...edge} />
+      <rect x="12" y="23" width="16" height="5" fill={band} />
     </svg>
   );
+}
+
+// The home jersey, and for a 7-a-side Team a smaller away jersey that overlaps it.
+export function Jerseys({ format, home, away }: { format: Format; home: Kit | null; away: Kit | null }) {
+  return (
+    <span className="jerseys">
+      <Jersey kit={home} size={40} />
+      {format === "seven" && (
+        <span className="jersey-away">
+          <Jersey kit={away} size={24} />
+        </span>
+      )}
+    </span>
+  );
+}
+
+// A bar of solid stripes, one per colour of the home kit.
+export function kitBar(kit: Kit | null): CSSProperties {
+  if (!kit?.length) return { background: "var(--line)" };
+  const n = kit.length;
+  return { background: `linear-gradient(90deg, ${kit.map((c, i) => `${c} ${(i * 100) / n}% ${((i + 1) * 100) / n}%`).join(", ")})` };
 }
