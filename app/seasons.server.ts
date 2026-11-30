@@ -83,9 +83,10 @@ export async function draftPool(d1: D1Database, seasonId: string) {
       ? await db.select().from(teamPlayers).where(inArray(teamPlayers.teamId, list.map((t) => t.id)))
       : [];
     for (const t of list) {
-      if (t.captainId) {
-        captains.add(t.captainId);
-        previousTeams.set(t.captainId, (previousTeams.get(t.captainId) ?? new Set()).add(t.name));
+      for (const id of [t.captainId, t.captain2Id]) {
+        if (!id) continue;
+        captains.add(id);
+        previousTeams.set(id, (previousTeams.get(id) ?? new Set()).add(t.name));
       }
     }
     for (const l of links) {

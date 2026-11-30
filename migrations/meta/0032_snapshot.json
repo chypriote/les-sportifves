@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "ccb7f0e5-5fe8-4a91-9eb9-45c8d5998544",
+  "id": "66821909-6175-4ad1-b50b-6061034a70d1",
   "prevId": "872e50bf-22a5-4142-a430-a3e9c2329f0c",
   "tables": {
     "account": {
@@ -1669,72 +1669,6 @@
       "uniqueConstraints": {},
       "checkConstraints": {}
     },
-    "opponent_groups": {
-      "name": "opponent_groups",
-      "columns": {
-        "opponent_id": {
-          "name": "opponent_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "season_id": {
-          "name": "season_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "name": {
-          "name": "name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "opponent_groups_opponent_id_opponents_id_fk": {
-          "name": "opponent_groups_opponent_id_opponents_id_fk",
-          "tableFrom": "opponent_groups",
-          "tableTo": "opponents",
-          "columnsFrom": [
-            "opponent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "opponent_groups_season_id_seasons_id_fk": {
-          "name": "opponent_groups_season_id_seasons_id_fk",
-          "tableFrom": "opponent_groups",
-          "tableTo": "seasons",
-          "columnsFrom": [
-            "season_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "opponent_groups_opponent_id_season_id_pk": {
-          "columns": [
-            "opponent_id",
-            "season_id"
-          ],
-          "name": "opponent_groups_opponent_id_season_id_pk"
-        }
-      },
-      "uniqueConstraints": {},
-      "checkConstraints": {}
-    },
     "opponents": {
       "name": "opponents",
       "columns": {
@@ -2699,6 +2633,13 @@
           "notNull": false,
           "autoincrement": false
         },
+        "captain2_id": {
+          "name": "captain2_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
         "ical_token": {
           "name": "ical_token",
           "type": "text",
@@ -2757,6 +2698,19 @@
           "tableTo": "people",
           "columnsFrom": [
             "captain_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "teams_captain2_id_people_id_fk": {
+          "name": "teams_captain2_id_people_id_fk",
+          "tableFrom": "teams",
+          "tableTo": "people",
+          "columnsFrom": [
+            "captain2_id"
           ],
           "columnsTo": [
             "id"

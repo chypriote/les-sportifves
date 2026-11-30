@@ -338,7 +338,7 @@ export const tournamentParticipations = sqliteTable(
 export const FORMATS = ["five", "seven"] as const;
 export type Format = (typeof FORMATS)[number];
 
-// A Team belongs to one Season. Its Captain and players need a Membership for that Season.
+// A Team belongs to one Season. Its Captains and players need a Membership for that Season.
 export const teams = sqliteTable(
   "teams",
   {
@@ -349,6 +349,8 @@ export const teams = sqliteTable(
     name: text("name").notNull(),
     format: text("format", { enum: FORMATS }).notNull(),
     captainId: text("captain_id").references(() => people.id),
+    // Only a 7-a-side Team can have a second Captain, with the same rights as the first.
+    captain2Id: text("captain2_id").references(() => people.id),
     // The random part of a 7-a-side Team's iCal link. Made on first use; never changed.
     icalToken: text("ical_token"),
     // Jersey colours. A 5-a-side Team has one home colour and no away kit; see app/kits.ts.
