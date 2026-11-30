@@ -4,7 +4,8 @@ import { PhotoBand } from "../components/PhotoBand";
 import { env } from "cloudflare:workers";
 import { langFromPath, useLang, useT } from "../i18n";
 import { panelPath } from "../panel";
-import { authFor, today } from "../session.server";
+import { createAuth } from "../auth.server";
+import { today } from "../session.server";
 import { viewFor } from "../views.server";
 import type { Route } from "./+types/sign-in";
 
@@ -14,7 +15,14 @@ export async function action({ request }: Route.ActionArgs) {
   const { pathname } = new URL(request.url);
   const lang = langFromPath(pathname);
   const view = await viewFor(env.DB, email, today());
-  await authFor(request).api.signInMagicLink({
+  // TEMPORARY (#413): the demo shows the sign-in link on the page and sends no email. Remove before production.
+  let link = "";
+  const demoMailer = {
+    async send(mail: { text: string }) {
+      link = mail.text.match(/https?:\/\/\S+/)?.[0] ?? "";
+    },
+  };
+  await createAuth(env, new URL(request.url).origin, demoMailer).api.signInMagicLink({
     headers: request.headers,
     body: {
       email,
@@ -22,7 +30,7 @@ export async function action({ request }: Route.ActionArgs) {
       errorCallbackURL: pathname,
     },
   });
-  return { status: "sent" as const };
+  return { status: "sent" as const, link };
 }
 
 export default function SignIn() {
@@ -36,7 +44,9 @@ export default function SignIn() {
         {params.has("error") && <p role="alert">{t("signIn.badLink")}</p>}
         {result?.status === "invalid" && <p role="alert">{t("signIn.invalidEmail")}</p>}
         {result?.status === "sent" ? (
-          <p role="status">{t("signIn.sent")}</p>
+          <p role="status">
+            <a href={result.link}>{t("signIn.link")}</a>
+          </p>
         ) : (
           <Form method="post" action={lang === "en" ? "/en/sign-in" : "/sign-in"}>
             <label>
