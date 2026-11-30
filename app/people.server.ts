@@ -1,6 +1,8 @@
 import { and, asc, eq, ne, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
-import { memberships, people, seasons, sessionLeads } from "./db/schema";
+import { memberships, people, seasons, sessionLeads, teams } from "./db/schema";
+import { activeMembership } from "./memberships.server";
+import { teamNamesByPerson } from "./teams.server";
 import { formText, orNull } from "./form";
 import { GENDERS, type Gender } from "./people";
 
@@ -122,6 +124,7 @@ export async function getPersonPage(d1: D1Database, id: string) {
       id: memberships.id,
       seasonId: memberships.seasonId,
       seasonName: seasons.name,
+      isCurrent: seasons.isCurrent,
       teamPreference: memberships.teamPreference,
       endDate: memberships.endDate,
     })
@@ -132,8 +135,28 @@ export async function getPersonPage(d1: D1Database, id: string) {
   const leadSeasons = new Set(
     (await db.select({ seasonId: sessionLeads.seasonId }).from(sessionLeads).where(eq(sessionLeads.personId, id))).map((l) => l.seasonId),
   );
-  const allSeasons = await db.select({ id: seasons.id, name: seasons.name }).from(seasons).orderBy(asc(seasons.startDate));
+  const allSeasons = await db.select({ id: seasons.id, name: seasons.name, isCurrent: seasons.isCurrent }).from(seasons).orderBy(asc(seasons.startDate));
   return { person, memberships: rows.map((m) => ({ ...m, isSessionLead: leadSeasons.has(m.seasonId) })), seasons: allSeasons };
+}
+
+// What the header card shows: current Teams, and the Captain and Former marks. A former Adherent is neither an Adherent of the current Season nor an Admin.
+export async function getPersonStatus(d1: D1Database, person: { id: string; isAdmin: boolean }, today: string) {
+  const db = drizzle(d1);
+  const [captained] = await db
+    .select({ id: teams.id })
+    .from(teams)
+    .innerJoin(seasons, eq(seasons.id, teams.seasonId))
+    .where(and(eq(seasons.isCurrent, true), eq(teams.captainId, person.id)));
+  const [member] = await db
+    .select({ id: memberships.id })
+    .from(memberships)
+    .innerJoin(seasons, eq(seasons.id, memberships.seasonId))
+    .where(and(eq(memberships.personId, person.id), eq(seasons.isCurrent, true), activeMembership(today)));
+  return {
+    teams: (await teamNamesByPerson(d1, today)).get(person.id) ?? [],
+    isCaptain: !!captained,
+    isFormer: !person.isAdmin && !member,
+  };
 }
 
 export function membershipFields(form: FormData) {

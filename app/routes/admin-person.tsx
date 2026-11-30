@@ -1,8 +1,10 @@
 import { env } from "cloudflare:workers";
-import { Form, Link, useActionData, useLoaderData } from "react-router";
+import { useEffect, useState } from "react";
+import { Form, Link, useActionData, useFetcher, useLoaderData } from "react-router";
 import { Heading } from "../components/Heading";
 import { Layout } from "../components/Layout";
 import { PersonFields } from "../components/PersonFields";
+import { RoleIcons } from "../components/RoleIcons";
 import { listCertificates, uploadCertificate, uploadPhoto } from "../documents.server";
 import { formText } from "../form";
 import { addNote, deleteNote, editNote, listNotes } from "../notes.server";
@@ -11,14 +13,16 @@ import { useLang, useT } from "../i18n";
 import {
   addMembership,
   getPersonPage,
+  getPersonStatus,
   membershipFields,
   parsePersonForm,
   setAdmin,
   updateMembership,
   updatePerson,
 } from "../people.server";
+import { listOwnLicences } from "../licences.server";
 import { euros } from "../payments";
-import { proRataFor } from "../payments.server";
+import { paymentsOfPerson, proRataFor } from "../payments.server";
 import { setSessionLead } from "../sessions.server";
 import { requireAdminPerson, today } from "../session.server";
 import type { Route } from "./+types/admin-person";
@@ -37,6 +41,9 @@ export async function loader({ request, params }: Route.LoaderArgs) {
     notes: await listNotes(env.DB, actor.id, params.id),
     proRata: await proRataFor(env.DB, params.id),
     certificates: await listCertificates(env.DB, params.id),
+    licences: await listOwnLicences(env.DB, params.id),
+    payments: await paymentsOfPerson(env.DB, params.id),
+    status: await getPersonStatus(env.DB, page.person, today()),
   };
 }
 
@@ -81,168 +88,334 @@ export async function action({ request, params }: Route.ActionArgs) {
   throw new Response("Bad request", { status: 400 });
 }
 
+type Data = ReturnType<typeof useLoaderData<typeof loader>>;
+
+// The current Season is open, the past ones are folded.
+function bySeason<T extends { seasonId: string }>(rows: T[], seasons: Data["seasons"]) {
+  return [...seasons]
+    .reverse()
+    .map((season) => ({ season, rows: rows.filter((r) => r.seasonId === season.id) }))
+    .filter((group) => group.rows.length > 0);
+}
+
+function Switch({ intent, name, checked, label, fields }: { intent: string; name: string; checked: boolean; label: string; fields?: Record<string, string> }) {
+  return (
+    <Form method="post" className="switch-line">
+      <input type="hidden" name="intent" value={intent} />
+      {Object.entries(fields ?? {}).map(([key, value]) => (
+        <input key={key} type="hidden" name={key} value={value} />
+      ))}
+      <label>
+        <input type="checkbox" role="switch" className="switch" name={name} defaultChecked={checked} onChange={(e) => e.currentTarget.form?.requestSubmit()} />
+        {label}
+      </label>
+    </Form>
+  );
+}
+
+function Row({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="definition-row">
+      <dt>{label}</dt>
+      <dd>{children}</dd>
+    </div>
+  );
+}
+
+function NoteItem({ note }: { note: Data["notes"][number] }) {
+  const t = useT();
+  const fmt = useDates();
+  const [mode, setMode] = useState<"view" | "edit" | "confirm">("view");
+  return (
+    <li className="note">
+      <p className="note-meta">
+        <strong>{note.authorName}</strong> · {fmt.date(note.createdAt)}
+        {note.canEdit && mode === "view" && (
+          <span className="note-actions">
+            <button type="button" className="secondary icon-button" aria-label={t("notes.edit")} onClick={() => setMode("edit")}>
+              ✎
+            </button>
+            <button type="button" className="secondary icon-button danger" aria-label={t("notes.delete")} onClick={() => setMode("confirm")}>
+              ×
+            </button>
+          </span>
+        )}
+      </p>
+      {mode === "edit" ? (
+        <Form method="post" onSubmit={() => setMode("view")}>
+          <input type="hidden" name="intent" value="editNote" />
+          <input type="hidden" name="noteId" value={note.id} />
+          <textarea name="body" defaultValue={note.body} required />
+          <div className="buttons">
+            <button type="submit">{t("save")}</button>
+            <button type="button" className="secondary" onClick={() => setMode("view")}>
+              {t("person.cancel")}
+            </button>
+          </div>
+        </Form>
+      ) : (
+        <p className="note-body">{note.body}</p>
+      )}
+      {mode === "confirm" && (
+        <Form method="post" className="confirm-step" onSubmit={() => setMode("view")}>
+          <input type="hidden" name="intent" value="deleteNote" />
+          <input type="hidden" name="noteId" value={note.id} />
+          <span>{t("notes.confirmDelete")}</span>
+          <button type="submit" className="danger-fill">
+            {t("notes.confirmYes")}
+          </button>
+          <button type="button" className="secondary" onClick={() => setMode("view")}>
+            {t("person.cancel")}
+          </button>
+        </Form>
+      )}
+    </li>
+  );
+}
+
+function InfoCard({ person, editing, setEditing }: { person: Data["person"]; editing: boolean; setEditing: (value: boolean) => void }) {
+  const t = useT();
+  const fmt = useDates();
+  const save = useFetcher<typeof action>();
+  useEffect(() => {
+    if (save.state === "idle" && save.data && !save.data.error) setEditing(false);
+  }, [save.state, save.data, setEditing]);
+  return (
+    <section className="card">
+      <h2>{t("person.info")}</h2>
+      {editing ? (
+        <save.Form method="post">
+          {save.data?.error && (
+            <p role="alert" className="banner">
+              {t(`error.${save.data.error}`)}
+            </p>
+          )}
+          <input type="hidden" name="intent" value="save" />
+          <PersonFields values={person} />
+          <div className="buttons">
+            <button type="submit">{t("save")}</button>
+            <button type="button" className="secondary" onClick={() => setEditing(false)}>
+              {t("person.cancel")}
+            </button>
+          </div>
+        </save.Form>
+      ) : (
+        <dl className="definition-rows">
+          <Row label={t("person.firstName")}>{person.firstName}</Row>
+          <Row label={t("person.surname")}>{person.surname}</Row>
+          <Row label={t("person.email")}>{person.email ?? "-"}</Row>
+          <Row label={t("person.phone")}>{person.phone ?? "-"}</Row>
+          <Row label={t("person.gender")}>{person.gender ? t(`gender.${person.gender}`) : "-"}</Row>
+          <Row label={t("person.birthDate")}>{person.birthDate ? fmt.date(person.birthDate) : "-"}</Row>
+          <Row label={t("person.payerEmails")}>{person.payerEmails.join(", ") || "-"}</Row>
+        </dl>
+      )}
+    </section>
+  );
+}
+
 export default function AdminPerson() {
   const t = useT();
   const fmt = useDates();
   const prefix = useLang() === "en" ? "/en" : "";
-  const { person, memberships, seasons, notes, proRata, certificates } = useLoaderData<typeof loader>();
+  const { person, memberships, seasons, notes, proRata, certificates, licences, payments, status } = useLoaderData<typeof loader>();
   const result = useActionData<typeof action>();
+  const photo = useFetcher<typeof action>();
+  const [editing, setEditing] = useState(false);
+  const seasonSelect = (
+    <select name="seasonId" defaultValue={seasons.find((s) => s.isCurrent)?.id}>
+      {seasons.map((s) => (
+        <option key={s.id} value={s.id}>
+          {s.name}
+        </option>
+      ))}
+    </select>
+  );
+  const accordion = (season: { id: string; name: string; isCurrent: boolean }, count: string, children: React.ReactNode) => (
+    <details key={season.id} open={season.isCurrent}>
+      <summary>
+        <span>{season.name}</span>
+        <span className="count">{count}</span>
+      </summary>
+      {children}
+    </details>
+  );
   return (
     <Layout>
-      <p>
-        <Link to={`${prefix}/admin/people`}>{t("admin.people.title")}</Link>
-      </p>
-      <Heading>
-        {person.firstName} {person.surname}
-      </Heading>
-      {result?.error && <p role="alert">{t(`error.${result.error}`)}</p>}
-
-      <Form method="post">
-        <input type="hidden" name="intent" value="save" />
-        <PersonFields values={person} />
-        <button type="submit">{t("save")}</button>
-      </Form>
-
-      <h2>{t("admin.role")}</h2>
-      <Form method="post">
-        <input type="hidden" name="intent" value="setAdmin" />
-        <label>
-          <input type="checkbox" name="isAdmin" defaultChecked={person.isAdmin} /> {t("admin.role")}
-        </label>{" "}
-        <button type="submit">{t("save")}</button>
-      </Form>
-
-      <h2>{t("membership.title")}</h2>
-      <ul>
-        {memberships.map((m) => (
-          <li key={m.id}>
-            <Form method="post">
-              <input type="hidden" name="intent" value="updateMembership" />
-              <input type="hidden" name="membershipId" value={m.id} />
-              <strong>{m.seasonName}</strong>{" "}
-              <label>
-                {t("membership.teamPreference")} <input name="teamPreference" defaultValue={m.teamPreference ?? ""} />
-              </label>{" "}
-              <label>
-                {t("membership.endDate")} <input type="date" name="endDate" defaultValue={m.endDate ?? ""} />
-              </label>{" "}
-              <button type="submit">{t("save")}</button>
-              {m.endDate && proRata[m.seasonId] !== undefined && (
-                <p>
-                  {t("payment.proRata")}: {euros(proRata[m.seasonId])} €
-                </p>
-              )}
-            </Form>
-            <Form method="post">
-              <input type="hidden" name="intent" value="setSessionLead" />
-              <input type="hidden" name="seasonId" value={m.seasonId} />
-              <label>
-                <input type="checkbox" name="isLead" defaultChecked={m.isSessionLead} /> {t("sessions.lead")}
-              </label>{" "}
-              <button type="submit">{t("save")}</button>
-            </Form>
-          </li>
-        ))}
-      </ul>
-      <h3>{t("membership.add")}</h3>
-      <Form method="post">
-        <input type="hidden" name="intent" value="addMembership" />
-        <label>
-          {t("membership.season")}{" "}
-          <select name="seasonId">
-            {seasons.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name}
-              </option>
-            ))}
-          </select>
-        </label>{" "}
-        <label>
-          {t("membership.teamPreference")} <input name="teamPreference" />
-        </label>{" "}
-        <button type="submit">{t("membership.add")}</button>
-      </Form>
-
-      <h2>{t("docs.photo")}</h2>
-      {person.photoKey ? (
-        <p>
-          <img src={`/person-files/photo/${person.id}`} alt="" width={120} />
+      <Link className="back-link" to={`${prefix}/admin/people`}>
+        ‹ {t("person.back")}
+      </Link>
+      {result?.error && (
+        <p role="alert" className="banner">
+          {t(`error.${result.error}`)}
         </p>
-      ) : (
-        <p>{t("docs.noPhoto")}</p>
       )}
-      <Form method="post" encType="multipart/form-data">
-        <input type="hidden" name="intent" value="uploadPhoto" />
-        <label>
-          {t("docs.photoUpload")} <input type="file" name="file" accept="image/*" required />
-        </label>{" "}
-        <button type="submit">{t("docs.upload")}</button>
-      </Form>
 
-      <h2>{t("docs.certificates")}</h2>
-      {certificates.length === 0 && <p>{t("docs.none")}</p>}
-      <ul>
-        {certificates.map((c) => (
-          <li key={c.id}>
-            <a href={`/person-files/certificate/${c.id}`}>{c.seasonName}</a> - {t("docs.validUntil")} {fmt.date(c.validUntil)}
-          </li>
-        ))}
-      </ul>
-      <Form method="post" encType="multipart/form-data">
-        <input type="hidden" name="intent" value="uploadCertificate" />
-        <label>
-          {t("membership.season")}{" "}
-          <select name="seasonId">
-            {seasons.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name}
-              </option>
-            ))}
-          </select>
-        </label>{" "}
-        <label>
-          {t("docs.validUntil")} <input type="date" name="validUntil" required />
-        </label>{" "}
-        <label>
-          {t("docs.certificateFile")} <input type="file" name="file" accept="image/*,application/pdf" required />
-        </label>{" "}
-        <button type="submit">{t("docs.upload")}</button>
-      </Form>
+      <section className="card header-card">
+        {person.photoKey ? <img className="avatar" src={`/person-files/photo/${person.id}`} alt="" /> : <span className="avatar">{person.firstName[0]}{person.surname[0]}</span>}
+        <div>
+          <RoleIcons isAdmin={person.isAdmin} isCaptain={status.isCaptain} isFormer={status.isFormer} />
+          <Heading>
+            {person.firstName} {person.surname}
+          </Heading>
+          <p className="mute">
+            {person.email ?? "-"} · {status.teams.length ? status.teams.join(", ") : t("person.noTeam")}
+          </p>
+        </div>
+        {!editing && (
+          <button type="button" className="secondary" onClick={() => setEditing(true)}>
+            {t("person.edit")}
+          </button>
+        )}
+      </section>
 
-      <h2>{t("notes.title")}</h2>
-      <ul>
-        {notes.map((n) => (
-          <li key={n.id}>
-            <p>
-              {n.authorName} · {fmt.date(n.createdAt)}
-            </p>
-            {n.canEdit ? (
-              <>
-                <Form method="post">
-                  <input type="hidden" name="intent" value="editNote" />
-                  <input type="hidden" name="noteId" value={n.id} />
-                  <textarea name="body" defaultValue={n.body} required />{" "}
-                  <button type="submit">{t("save")}</button>
-                </Form>
-                <Form method="post">
-                  <input type="hidden" name="intent" value="deleteNote" />
-                  <input type="hidden" name="noteId" value={n.id} />
-                  <button type="submit">{t("notes.delete")}</button>
-                </Form>
-              </>
-            ) : (
-              <p>{n.body}</p>
+      <div className="detail-columns">
+        <div className="detail-column">
+          <InfoCard person={person} editing={editing} setEditing={setEditing} />
+          <section className="card">
+            <h2>{t("admin.role")}</h2>
+            <Switch intent="setAdmin" name="isAdmin" checked={person.isAdmin} label={t("admin.role")} />
+          </section>
+        </div>
+
+        <div className="detail-column">
+          <section className="card">
+            <h2>{t("membership.title")}</h2>
+            {memberships.length === 0 && <p className="mute">{t("membership.none")}</p>}
+            {bySeason(memberships, seasons).map((group) =>
+              accordion(
+                group.season,
+                "",
+                group.rows.map((m) => (
+                  <div key={m.id} className="membership">
+                    <Form method="post">
+                      <input type="hidden" name="intent" value="updateMembership" />
+                      <input type="hidden" name="membershipId" value={m.id} />
+                      <label>
+                        {t("membership.teamPreference")} <input name="teamPreference" defaultValue={m.teamPreference ?? ""} />
+                      </label>
+                      <label>
+                        {t("membership.endDate")} <input type="date" name="endDate" defaultValue={m.endDate ?? ""} />
+                      </label>
+                      <div className="buttons">
+                        <button type="submit">{t("save")}</button>
+                      </div>
+                    </Form>
+                    {m.endDate && proRata[m.seasonId] !== undefined && (
+                      <p className="mute">
+                        {t("payment.proRata")}: {euros(proRata[m.seasonId])} €
+                      </p>
+                    )}
+                    <Switch intent="setSessionLead" name="isLead" checked={m.isSessionLead} label={t("sessions.lead")} fields={{ seasonId: m.seasonId }} />
+                  </div>
+                )),
+              ),
             )}
+            <details>
+              <summary>{t("membership.add")}</summary>
+              <Form method="post">
+                <input type="hidden" name="intent" value="addMembership" />
+                <label>
+                  {t("membership.season")} {seasonSelect}
+                </label>
+                <label>
+                  {t("membership.teamPreference")} <input name="teamPreference" />
+                </label>
+                <div className="buttons">
+                  <button type="submit">{t("membership.add")}</button>
+                </div>
+              </Form>
+            </details>
+          </section>
+
+          <section className="card">
+            <h2>{t("payment.title")}</h2>
+            {payments.length === 0 && <p className="mute">{t("payment.none")}</p>}
+            {bySeason(payments, seasons).map((group) =>
+              accordion(
+                group.season,
+                String(group.rows.length),
+                <ul className="payment-rows">
+                  {group.rows.map((p) => (
+                    <li key={p.id}>
+                      <span>{p.tournamentDate ? `${t("payment.tournament")} ${fmt.date(p.tournamentDate)}` : t("payment.membership")}</span>
+                      <span className="mute">{fmt.date(p.paidAt)}</span>
+                      <strong>{euros(p.amountCents)} €</strong>
+                    </li>
+                  ))}
+                </ul>,
+              ),
+            )}
+          </section>
+        </div>
+      </div>
+
+      <section className="card">
+        <h2>{t("docs.title")}</h2>
+        <ul className="document-rows">
+          <li>
+            <span>{t("docs.photo")}</span>
+            <span className="mute">{person.photoKey ? <a href={`/person-files/photo/${person.id}`}>{t("docs.open")}</a> : t("docs.noPhoto")}</span>
+            <photo.Form method="post" encType="multipart/form-data">
+              <input type="hidden" name="intent" value="uploadPhoto" />
+              <label className="button secondary">
+                {t("docs.photoReplace")}
+                <input type="file" name="file" accept="image/*" className="sr-only" onChange={(e) => photo.submit(e.currentTarget.form)} />
+              </label>
+            </photo.Form>
           </li>
-        ))}
-      </ul>
-      <Form method="post">
-        <input type="hidden" name="intent" value="addNote" />
-        <label>
-          {t("notes.add")} <textarea name="body" required />
-        </label>{" "}
-        <button type="submit">{t("notes.add")}</button>
-      </Form>
+          {certificates.map((c) => (
+            <li key={c.id}>
+              <span>
+                {t("docs.certificate")} {c.seasonName}
+              </span>
+              <span className="mute">
+                <a href={`/person-files/certificate/${c.id}`}>{t("docs.open")}</a> · {t("docs.validUntil")} {fmt.date(c.validUntil)}
+              </span>
+            </li>
+          ))}
+          <li>
+            <span>{t("docs.licence")}</span>
+            <span className="mute">{licences.length ? licences.map((l) => l.number).join(", ") : t("docs.noLicence")}</span>
+          </li>
+        </ul>
+        <details>
+          <summary>{t("docs.certificateAdd")}</summary>
+          <Form method="post" encType="multipart/form-data">
+            <input type="hidden" name="intent" value="uploadCertificate" />
+            <label>
+              {t("membership.season")} {seasonSelect}
+            </label>
+            <label>
+              {t("docs.validUntil")} <input type="date" name="validUntil" required />
+            </label>
+            <label>
+              {t("docs.certificateFile")} <input type="file" name="file" accept="image/*,application/pdf" required />
+            </label>
+            <div className="buttons">
+              <button type="submit">{t("docs.upload")}</button>
+            </div>
+          </Form>
+        </details>
+      </section>
+
+      <section className="card">
+        <h2>{t("notes.title")}</h2>
+        <ul className="notes">
+          {notes.map((n) => (
+            <NoteItem key={n.id} note={n} />
+          ))}
+        </ul>
+        <Form method="post">
+          <input type="hidden" name="intent" value="addNote" />
+          <label>
+            {t("notes.add")} <textarea name="body" required />
+          </label>
+          <div className="buttons">
+            <button type="submit">{t("notes.add")}</button>
+          </div>
+        </Form>
+      </section>
     </Layout>
   );
 }

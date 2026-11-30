@@ -195,6 +195,7 @@ export async function paymentsOfPerson(d1: D1Database, personId: string) {
   return drizzle(d1)
     .select({
       id: payments.id,
+      seasonId: payments.seasonId,
       seasonName: seasons.name,
       amountCents: payments.amountCents,
       paidAt: payments.paidAt,
