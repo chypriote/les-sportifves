@@ -6,8 +6,9 @@ import { Layout } from "../components/Layout";
 import { PitchBanner } from "../components/PitchBanner";
 import { useT } from "../i18n";
 import { getCaptainLicences } from "../licences.server";
-import { requireSevenCaptain, today } from "../session.server";
+import { requireSevenCaptain } from "../session.server";
 import type { Route } from "./+types/captain-licences";
+import { today } from "../seasons.server";
 
 export async function loader({ request }: Route.LoaderArgs) {
   const personId = await requireSevenCaptain(request);

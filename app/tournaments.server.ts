@@ -7,12 +7,12 @@ import { createPerson } from "./people.server";
 import { shortNames } from "./adherents";
 import { isTime } from "./calendar";
 import { firstSundays, formSlugFromLink } from "./tournaments";
+import { isDate, today } from "./seasons.server";
 
 export type TournamentError = "tournament" | "season" | "date" | "field" | "status" | "formSlug" | "formLink" | "time" | "person" | "participation";
 export type TournamentImportResult = { created: number; guests: number; skipped: number; ambiguous: number };
 
 const FIELD_KEY = "tournamentFieldId";
-const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 // Makes the Sunday Tournaments the Season lacks; one an Admin moved or cancelled is not made again.
 export async function ensureTournaments(d1: D1Database, seasonId: string): Promise<void> {
@@ -48,10 +48,9 @@ export async function getTournamentFieldId(d1: D1Database): Promise<string | nul
   return row?.value ?? null;
 }
 
-export const parisToday = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(new Date());
 
 // Upcoming Sunday Tournaments follow the setting; past ones keep the Field they had.
-export async function setTournamentField(d1: D1Database, fieldId: string, today = parisToday()): Promise<{ error?: TournamentError }> {
+export async function setTournamentField(d1: D1Database, fieldId: string, day = today()): Promise<{ error?: TournamentError }> {
   const db = drizzle(d1);
   const [field] = await db.select({ id: fields.id }).from(fields).where(and(eq(fields.id, fieldId), eq(fields.isUsed, true)));
   if (!field) return { error: "field" };
@@ -59,7 +58,7 @@ export async function setTournamentField(d1: D1Database, fieldId: string, today 
     .insert(settings)
     .values({ key: FIELD_KEY, value: fieldId })
     .onConflictDoUpdate({ target: settings.key, set: { value: fieldId } });
-  await db.update(sundayTournaments).set({ fieldId }).where(gte(sundayTournaments.date, today));
+  await db.update(sundayTournaments).set({ fieldId }).where(gte(sundayTournaments.date, day));
   return {};
 }
 
@@ -69,7 +68,7 @@ export async function updateTournament(
   v: { date: string; status: string; startTime?: string; registrationFormLink: string; paymentFormLink: string },
 ): Promise<{ error?: TournamentError }> {
   if (!(await getTournament(d1, id))) return { error: "tournament" };
-  if (!DATE.test(v.date) || Number.isNaN(Date.parse(v.date))) return { error: "date" };
+  if (!isDate(v.date)) return { error: "date" };
   if (v.status !== "scheduled" && v.status !== "cancelled") return { error: "status" };
   const startTime = v.startTime?.trim();
   if (startTime && !isTime(startTime)) return { error: "time" };
@@ -217,10 +216,6 @@ export async function listSeasonChoices(d1: D1Database) {
   return all.filter((s) => !s.isDraft).sort((a, b) => b.startDate.localeCompare(a.startDate));
 }
 
-export async function currentSeasonId(d1: D1Database): Promise<string | null> {
-  const [season] = await drizzle(d1).select({ id: seasons.id }).from(seasons).where(eq(seasons.isCurrent, true));
-  return season?.id ?? null;
-}
 
 export async function getTournamentPage(d1: D1Database, id: string) {
   const tournament = await getTournament(d1, id);

@@ -5,14 +5,11 @@ import { FORMATS, memberships, people, seasons, teamPlayers, teams, type Format 
 import { parseKit } from "./kits";
 import { activeMembership } from "./memberships.server";
 import type { NavAccess } from "./panel";
+import { currentSeasonId, isCurrentSeason } from "./seasons.server";
 
 export type TeamError = "teamName" | "teamFormat" | "teamNotFound" | "teamColours" | "captainNoMembership" | "captainSame" | "captainFive" | "captainFull" | "playerNoMembership" | "notInTeam";
 
 
-async function currentSeasonId(d1: D1Database) {
-  const [s] = await drizzle(d1).select({ id: seasons.id }).from(seasons).where(eq(seasons.isCurrent, true));
-  return s?.id ?? null;
-}
 
 async function hasMembership(d1: D1Database, personId: string, seasonId: string) {
   const rows = await drizzle(d1)
@@ -36,7 +33,7 @@ export async function createTeam(
   if (!(FORMATS as readonly string[]).includes(input.format)) return { error: "teamFormat" };
   const seasonId = forSeasonId ?? (await currentSeasonId(d1));
   if (!seasonId) return { error: "teamNotFound" };
-  const [season] = await drizzle(d1).select({ id: seasons.id }).from(seasons).where(and(eq(seasons.id, seasonId), or(eq(seasons.isCurrent, true), eq(seasons.isDraft, true))));
+  const [season] = await drizzle(d1).select({ id: seasons.id }).from(seasons).where(and(eq(seasons.id, seasonId), or(isCurrentSeason, eq(seasons.isDraft, true))));
   if (!season) return { error: "teamNotFound" };
   const id = crypto.randomUUID();
   await drizzle(d1).insert(teams).values({ id, seasonId, name, format: input.format as Format });
@@ -245,7 +242,7 @@ export async function listAdminTeams(d1: D1Database, forSeasonId?: string, inclu
 
 // The Seasons a Team can be created in.
 export async function listTeamSeasons(d1: D1Database) {
-  return drizzle(d1).select({ id: seasons.id, name: seasons.name, isCurrent: seasons.isCurrent }).from(seasons).where(or(eq(seasons.isCurrent, true), eq(seasons.isDraft, true))).orderBy(asc(seasons.startDate));
+  return drizzle(d1).select({ id: seasons.id, name: seasons.name, isCurrent: seasons.isCurrent }).from(seasons).where(or(isCurrentSeason, eq(seasons.isDraft, true))).orderBy(asc(seasons.startDate));
 }
 
 // Who the viewer may see the full phone number of: a 5-a-side Captain gets the other 5-a-side
@@ -256,7 +253,7 @@ export async function phonesVisibleTo(d1: D1Database, viewerId: string): Promise
     .select({ id: teams.id, captainId: teams.captainId })
     .from(teams)
     .innerJoin(seasons, eq(seasons.id, teams.seasonId))
-    .where(and(eq(seasons.isCurrent, true), eq(teams.format, "five")));
+    .where(and(isCurrentSeason, eq(teams.format, "five")));
   const own = fiveTeams.filter((t) => t.captainId === viewerId).map((t) => t.id);
   if (!own.length) return new Set();
   const visible = new Set<string>();
@@ -275,14 +272,14 @@ async function currentTeams(d1: D1Database, today: string) {
     .select({ id: teams.id, name: teams.name, format: teams.format, captainId: teams.captainId, captain2Id: teams.captain2Id, seasonId: teams.seasonId, kitHome: teams.kitHome, kitAway: teams.kitAway })
     .from(teams)
     .innerJoin(seasons, eq(seasons.id, teams.seasonId))
-    .where(eq(seasons.isCurrent, true))
+    .where(isCurrentSeason)
     .orderBy(asc(teams.name));
   const members = await db
     .select({ person: people })
     .from(memberships)
     .innerJoin(seasons, eq(seasons.id, memberships.seasonId))
     .innerJoin(people, eq(people.id, memberships.personId))
-    .where(and(eq(seasons.isCurrent, true), activeMembership(today)));
+    .where(and(isCurrentSeason, activeMembership(today)));
   const byId = new Map(members.map((m) => [m.person.id, m.person]));
   const names = shortNames(members.map((m) => m.person));
   const links = await db.select().from(teamPlayers);
@@ -358,7 +355,7 @@ export async function isSevenCaptain(d1: D1Database, personId: string): Promise<
     .select({ id: teams.id })
     .from(teams)
     .innerJoin(seasons, eq(seasons.id, teams.seasonId))
-    .where(and(eq(seasons.isCurrent, true), eq(teams.format, "seven"), isCaptain(personId)));
+    .where(and(isCurrentSeason, eq(teams.format, "seven"), isCaptain(personId)));
   return rows.length > 0;
 }
 
@@ -371,12 +368,11 @@ export type RoleLabel =
 export async function roleLabel(d1: D1Database, personId: string, isAdmin: boolean): Promise<RoleLabel | null> {
   if (isAdmin) return { kind: "admin" };
   const db = drizzle(d1);
-  const current = eq(seasons.isCurrent, true);
   const captained = await db
     .select({ format: teams.format, name: teams.name })
     .from(teams)
     .innerJoin(seasons, eq(seasons.id, teams.seasonId))
-    .where(and(current, isCaptain(personId)))
+    .where(and(isCurrentSeason, isCaptain(personId)))
     .orderBy(asc(teams.format), asc(teams.name));
   if (captained.length) return { kind: "captain", teams: captained };
   const playing = await db
@@ -384,25 +380,24 @@ export async function roleLabel(d1: D1Database, personId: string, isAdmin: boole
     .from(teamPlayers)
     .innerJoin(teams, eq(teams.id, teamPlayers.teamId))
     .innerJoin(seasons, eq(seasons.id, teams.seasonId))
-    .where(and(current, eq(teamPlayers.personId, personId)));
+    .where(and(isCurrentSeason, eq(teamPlayers.personId, personId)));
   return playing.length ? null : { kind: "free" };
 }
 
 // Which sidebar links a person gets. Admins see every calendar; Licences are for 7-a-side Captains.
 export async function navAccess(d1: D1Database, personId: string, isAdmin: boolean): Promise<NavAccess> {
   const db = drizzle(d1);
-  const current = eq(seasons.isCurrent, true);
   const captained = await db
     .select({ format: teams.format })
     .from(teams)
     .innerJoin(seasons, eq(seasons.id, teams.seasonId))
-    .where(and(current, isCaptain(personId)));
+    .where(and(isCurrentSeason, isCaptain(personId)));
   const playing = await db
     .select({ format: teams.format })
     .from(teamPlayers)
     .innerJoin(teams, eq(teams.id, teamPlayers.teamId))
     .innerJoin(seasons, eq(seasons.id, teams.seasonId))
-    .where(and(current, eq(teamPlayers.personId, personId)));
+    .where(and(isCurrentSeason, eq(teamPlayers.personId, personId)));
   return {
     licences: captained.some((t) => t.format === "seven"),
     calendarFive: isAdmin || [...captained, ...playing].some((t) => t.format === "five"),

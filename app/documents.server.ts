@@ -5,6 +5,7 @@ import { MAX_PHOTO_BYTES } from "./fields.server";
 import { activeMembership } from "./memberships.server";
 import { teamNamesByPerson } from "./teams.server";
 import { requireAdminView, type View } from "./views.server";
+import { isCurrentSeason, isDate, seasonExists } from "./seasons.server";
 
 export type Viewer = { view: View | null; personId: string | null };
 export type DocumentError = "file" | "validUntil" | "season";
@@ -13,7 +14,6 @@ const forbidden = () => new Response(null, { status: 403 });
 const notFound = () => new Response(null, { status: 404 });
 
 const sizeOk = (file: File) => file.size > 0 && file.size <= MAX_PHOTO_BYTES;
-const isDate = (value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value) && new Date(value).toISOString().startsWith(value);
 
 export async function uploadPhoto(d1: D1Database, bucket: R2Bucket, view: View | null, personId: string, file: File) {
   requireAdminView(view);
@@ -42,8 +42,7 @@ export async function uploadCertificate(
   if (!isDate(validUntil)) return { error: "validUntil" };
   if (!(file.type.startsWith("image/") || file.type === "application/pdf") || !sizeOk(file)) return { error: "file" };
   const db = drizzle(d1);
-  const [season] = await db.select({ id: seasons.id }).from(seasons).where(eq(seasons.id, seasonId));
-  if (!season) return { error: "season" };
+  if (!(await seasonExists(d1, seasonId))) return { error: "season" };
   const [person] = await db.select({ id: people.id }).from(people).where(eq(people.id, personId));
   if (!person) throw notFound();
   const [old] = await db
@@ -108,13 +107,13 @@ export async function listMissingCertificates(d1: D1Database, view: View | null,
     .from(memberships)
     .innerJoin(seasons, eq(seasons.id, memberships.seasonId))
     .innerJoin(people, eq(people.id, memberships.personId))
-    .where(and(eq(seasons.isCurrent, true), activeMembership(today)))
+    .where(and(isCurrentSeason, activeMembership(today)))
     .orderBy(asc(people.surname), asc(people.firstName));
   const certificates = await db
     .select({ personId: medicalCertificates.personId, validUntil: medicalCertificates.validUntil })
     .from(medicalCertificates)
     .innerJoin(seasons, eq(seasons.id, medicalCertificates.seasonId))
-    .where(eq(seasons.isCurrent, true));
+    .where(isCurrentSeason);
   const validUntil = new Map(certificates.map((c) => [c.personId, c.validUntil]));
   const teamNames = await teamNamesByPerson(d1, today);
   return rows

@@ -2,6 +2,7 @@ import { and, asc, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import { aliasKey, fsgtUrl, parseFsgtPage, type FsgtLine, type FsgtSide, type OtherGame, type RankingEntry } from "./fsgt";
 import { fields, fixtures, fsgtAliases, fsgtRests, fsgtTournaments, opponents, seasons, teamPlayers, teams, type FsgtAliasKind } from "./db/schema";
+import { seasonExists } from "./seasons.server";
 
 export type FsgtError = "fsgtTournament" | "fsgtGroup" | "fsgtLabel" | "fsgtSeason" | "fsgtFetch" | "fsgtUnreadable" | "fsgtAlias";
 
@@ -19,8 +20,7 @@ export type FsgtTournamentInput = { fsgtGroup: string; label: string; seasonId: 
 async function checkInput(d1: D1Database, input: FsgtTournamentInput): Promise<FsgtError | null> {
   if (!/^\d{1,8}$/.test(input.fsgtGroup.trim())) return "fsgtGroup";
   if (!input.label.trim()) return "fsgtLabel";
-  const [season] = await drizzle(d1).select({ id: seasons.id }).from(seasons).where(eq(seasons.id, input.seasonId));
-  return season ? null : "fsgtSeason";
+  return (await seasonExists(d1, input.seasonId)) ? null : "fsgtSeason";
 }
 
 const tournamentValues = (input: FsgtTournamentInput) => ({

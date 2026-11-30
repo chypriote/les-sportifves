@@ -8,8 +8,9 @@ import { useDates } from "../dates";
 import { listMissingCertificates, uploadCertificate } from "../documents.server";
 import { formText } from "../form";
 import { useLang, useT } from "../i18n";
-import { requireAdmin, today } from "../session.server";
+import { requireAdmin } from "../session.server";
 import type { Route } from "./+types/admin-certificates";
+import { today } from "../seasons.server";
 
 export async function loader({ request }: Route.LoaderArgs) {
   await requireAdmin(request);

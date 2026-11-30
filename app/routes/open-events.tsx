@@ -6,8 +6,9 @@ import { PitchBanner } from "../components/PitchBanner";
 import { useDates } from "../dates";
 import { useT } from "../i18n";
 import { listOpenEvents, splitOpenEvents, type OpenEventView } from "../open-events.server";
-import { requireAdherent, today } from "../session.server";
+import { requireAdherent } from "../session.server";
 import type { Route } from "./+types/open-events";
+import { today } from "../seasons.server";
 
 export async function loader({ request }: Route.LoaderArgs) {
   await requireAdherent(request);

@@ -26,8 +26,9 @@ import { listOwnLicences } from "../licences.server";
 import { euros } from "../payments";
 import { addManualPayment, deletePayment, manualPaymentFields, paymentsOfPerson, proRataFor, updateManualPayment } from "../payments.server";
 import { setSessionLead } from "../sessions.server";
-import { requireAdminPerson, today } from "../session.server";
+import { requireAdminPerson } from "../session.server";
 import type { Route } from "./+types/admin-person";
+import { today } from "../seasons.server";
 
 const uploadedFile = (form: FormData, name: string) => {
   const value = form.get(name);

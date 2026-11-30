@@ -13,6 +13,7 @@ import {
 } from "./db/schema";
 import { activeMembership } from "./memberships.server";
 import { mondaysBetween, pickBalanced, sideOf, tallySides } from "./sessions";
+import { getCurrentSeason, isCurrentSeason } from "./seasons.server";
 
 export type SessionError = "notAdherent" | "sessionCancelled" | "noMembership" | "invitationCount";
 
@@ -21,7 +22,7 @@ const DEFAULT_INVITATIONS = 15;
 // A Draft Season has no Sessions: only the current Season gets them.
 export async function ensureSessions(d1: D1Database): Promise<void> {
   const db = drizzle(d1);
-  const [season] = await db.select().from(seasons).where(eq(seasons.isCurrent, true));
+  const season = await getCurrentSeason(d1);
   if (!season) return;
   const rows = mondaysBetween(season.startDate, season.endDate).map((date) => ({
     id: crypto.randomUUID(),
@@ -44,7 +45,7 @@ export async function listSessions(d1: D1Database, withPast = false) {
     })
     .from(mondaySessions)
     .innerJoin(seasons, eq(seasons.id, mondaySessions.seasonId))
-    .where(withPast ? eq(seasons.isDraft, false) : eq(seasons.isCurrent, true))
+    .where(withPast ? eq(seasons.isDraft, false) : isCurrentSeason)
     .orderBy(asc(mondaySessions.date));
 }
 
@@ -81,7 +82,7 @@ export async function isSessionLead(d1: D1Database, personId: string, today: str
     .from(sessionLeads)
     .innerJoin(seasons, eq(seasons.id, sessionLeads.seasonId))
     .innerJoin(memberships, and(eq(memberships.personId, sessionLeads.personId), eq(memberships.seasonId, sessionLeads.seasonId)))
-    .where(and(eq(sessionLeads.personId, personId), eq(seasons.isCurrent, true), activeMembership(today)));
+    .where(and(eq(sessionLeads.personId, personId), isCurrentSeason, activeMembership(today)));
   return rows.length > 0;
 }
 
@@ -125,7 +126,7 @@ async function currentAdherentIds(d1: D1Database, today: string, personId?: stri
     .from(memberships)
     .innerJoin(seasons, eq(seasons.id, memberships.seasonId))
     .where(
-      and(eq(seasons.isCurrent, true), activeMembership(today), personId ? eq(memberships.personId, personId) : undefined),
+      and(isCurrentSeason, activeMembership(today), personId ? eq(memberships.personId, personId) : undefined),
     );
 }
 

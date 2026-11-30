@@ -8,9 +8,10 @@ import { useDates } from "../dates";
 import { useLang, useT } from "../i18n";
 import { listTeamFixtures, teamCalendarToken } from "../fixtures.server";
 import { inkOn } from "../kits";
-import { requireAdherent, today } from "../session.server";
+import { requireAdherent } from "../session.server";
 import { getTeamPage } from "../teams.server";
 import type { Route } from "./+types/team";
+import { today } from "../seasons.server";
 
 export async function loader({ request, params }: Route.LoaderArgs) {
   const { view, personId } = await requireAdherent(request);

@@ -5,9 +5,9 @@ import { env } from "cloudflare:workers";
 import { langFromPath, useLang, useT } from "../i18n";
 import { panelPath } from "../panel";
 import { createAuth } from "../auth.server";
-import { today } from "../session.server";
 import { viewFor } from "../views.server";
 import type { Route } from "./+types/sign-in";
+import { today } from "../seasons.server";
 
 export async function action({ request }: Route.ActionArgs) {
   const email = String((await request.formData()).get("email") ?? "").trim();

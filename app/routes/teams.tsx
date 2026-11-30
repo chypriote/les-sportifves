@@ -5,9 +5,10 @@ import { Jerseys, kitBar } from "../components/Jersey";
 import { Layout } from "../components/Layout";
 import { PitchBanner } from "../components/PitchBanner";
 import { useLang, useT } from "../i18n";
-import { requireAdherent, today } from "../session.server";
+import { requireAdherent } from "../session.server";
 import { listTeams } from "../teams.server";
 import type { Route } from "./+types/teams";
+import { today } from "../seasons.server";
 
 export async function loader({ request }: Route.LoaderArgs) {
   await requireAdherent(request);

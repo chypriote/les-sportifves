@@ -6,10 +6,11 @@ import { PitchBanner } from "../components/PitchBanner";
 import { useDates } from "../dates";
 import { formText } from "../form";
 import { prefixFor, useLang, useT } from "../i18n";
-import { requireAdmin, today } from "../session.server";
+import { requireAdmin } from "../session.server";
 import { formLinkFromSlug, nextTournamentId } from "../tournaments";
-import { currentSeasonId, listSeasonChoices, listTournamentsWithCounts, updateTournament } from "../tournaments.server";
+import { listSeasonChoices, listTournamentsWithCounts, updateTournament } from "../tournaments.server";
 import type { Route } from "./+types/admin-tournaments";
+import { currentSeasonId, today } from "../seasons.server";
 
 export async function loader({ request }: Route.LoaderArgs) {
   await requireAdmin(request);

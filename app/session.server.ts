@@ -8,6 +8,7 @@ import type { NavAccess } from "./panel";
 import { isSevenCaptain, navAccess, roleLabel, type RoleLabel } from "./teams.server";
 import { isSessionLead } from "./sessions.server";
 import { viewerByEmail, type View } from "./views.server";
+import { today } from "./seasons.server";
 
 export function authFor(request: Request) {
   return createAuth(env, new URL(request.url).origin, mailerFor(env));
@@ -22,7 +23,6 @@ export function accessDenied(view: View | null) {
   return view === null ? signInRequired() : new Response("Forbidden", { status: 403 });
 }
 
-export const today = () => new Date().toISOString().slice(0, 10);
 
 async function currentViewer(request: Request): Promise<{ view: View; personId: string | null } | null> {
   const session = await authFor(request).api.getSession({ headers: request.headers });

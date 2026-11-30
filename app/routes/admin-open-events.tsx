@@ -10,12 +10,12 @@ import { formText } from "../form";
 import { deleteOpenEvent, listOpenEvents, saveOpenEvent, type OpenEventView } from "../open-events.server";
 import { requireAdmin } from "../session.server";
 import type { Route } from "./+types/admin-open-events";
+import { today } from "../seasons.server";
 
-const parisToday = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(new Date());
 
 export async function loader({ request }: Route.LoaderArgs) {
   await requireAdmin(request);
-  return { events: await listOpenEvents(env.DB), today: parisToday() };
+  return { events: await listOpenEvents(env.DB), today: today() };
 }
 
 export async function action({ request }: Route.ActionArgs) {

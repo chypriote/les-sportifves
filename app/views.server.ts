@@ -2,6 +2,7 @@ import { and, eq, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import { memberships, people, seasons } from "./db/schema";
 import { activeMembership } from "./memberships.server";
+import { isCurrentSeason } from "./seasons.server";
 
 export type View = "visitor" | "adherent" | "admin";
 
@@ -38,7 +39,7 @@ export async function viewerByEmail(
     .where(
       and(
         eq(memberships.personId, person.id),
-        eq(seasons.isCurrent, true),
+        isCurrentSeason,
         activeMembership(today),
       ),
     );

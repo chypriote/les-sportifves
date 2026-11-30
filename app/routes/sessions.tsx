@@ -6,10 +6,11 @@ import { Tabs } from "../components/Tabs";
 import { useDates } from "../dates";
 import { formText } from "../form";
 import { prefixFor, useLang, useT } from "../i18n";
-import { requireAdherent, requireAdmin, today } from "../session.server";
+import { requireAdherent, requireAdmin } from "../session.server";
 import { sessionState, type SessionState } from "../sessions";
 import { ensureSessions, getDefaultInvitations, listSessions, setDefaultInvitations } from "../sessions.server";
 import type { Route } from "./+types/sessions";
+import { today } from "../seasons.server";
 
 export async function loader({ request }: Route.LoaderArgs) {
   const { view } = await requireAdherent(request);
