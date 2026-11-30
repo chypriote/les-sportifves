@@ -1,8 +1,11 @@
 import { and, asc, eq, ne, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
-import { memberships, people, seasons, sessionLeads } from "./db/schema";
+import { listMissingCertificates } from "./documents.server";
+import { memberships, people, seasons, sessionLeads, teams } from "./db/schema";
 import { formText, orNull } from "./form";
+import { activeMembership } from "./memberships.server";
 import { GENDERS, type Gender } from "./people";
+import { teamNamesByPerson } from "./teams.server";
 
 
 export type PersonInput = {
@@ -56,18 +59,24 @@ export function parsePersonForm(form: FormData): { value: PersonInput; error?: u
   };
 }
 
-async function emailTaken(d1: D1Database, email: string | null, exceptId?: string) {
-  if (!email) return false;
+async function emailOwner(d1: D1Database, email: string | null, exceptId?: string) {
+  if (!email) return null;
   const same = sql`lower(${people.email}) = ${email.toLowerCase()}`;
-  const rows = await drizzle(d1)
-    .select({ id: people.id })
+  const [owner] = await drizzle(d1)
+    .select({ id: people.id, firstName: people.firstName, surname: people.surname })
     .from(people)
     .where(exceptId ? and(same, ne(people.id, exceptId)) : same);
-  return rows.length > 0;
+  return owner ?? null;
 }
 
-export async function createPerson(d1: D1Database, input: PersonInput): Promise<{ id: string } | { error: "emailTaken" }> {
-  if (await emailTaken(d1, input.email)) return { error: "emailTaken" };
+const emailTaken = async (d1: D1Database, email: string | null, exceptId?: string) => (await emailOwner(d1, email, exceptId)) !== null;
+
+export async function createPerson(
+  d1: D1Database,
+  input: PersonInput,
+): Promise<{ id: string } | { error: "emailTaken"; owner: { id: string; name: string } }> {
+  const owner = await emailOwner(d1, input.email);
+  if (owner) return { error: "emailTaken", owner: { id: owner.id, name: `${owner.firstName} ${owner.surname}` } };
   const id = crypto.randomUUID();
   await drizzle(d1).insert(people).values({ id, ...input });
   return { id };
@@ -111,6 +120,67 @@ export async function updateMembership(
 
 export async function listPeople(d1: D1Database) {
   return drizzle(d1).select().from(people).orderBy(asc(people.surname), asc(people.firstName));
+}
+
+export type AdminPerson = {
+  id: string;
+  firstName: string;
+  surname: string;
+  email: string | null;
+  isAdmin: boolean;
+  isCaptain: boolean;
+  isFormer: boolean;
+  teamNames: string[];
+  missingCertificate: boolean;
+};
+
+const plain = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+
+// All people sorted by surname. A Former (Ancien.ne) has no active Membership in the current Season and is not an Admin; Formers are left out unless asked for.
+// `query` matches name or e-mail; `team` is a Team name of the current Season.
+export async function listAdminPeople(
+  d1: D1Database,
+  today: string,
+  filter: { query: string; team: string; former: boolean },
+): Promise<AdminPerson[]> {
+  const db = drizzle(d1);
+  const all = await listPeople(d1);
+  const active = new Set(
+    (
+      await db
+        .select({ personId: memberships.personId })
+        .from(memberships)
+        .innerJoin(seasons, eq(seasons.id, memberships.seasonId))
+        .where(and(eq(seasons.isCurrent, true), activeMembership(today)))
+    ).map((m) => m.personId),
+  );
+  const captains = new Set(
+    (
+      await db
+        .select({ captainId: teams.captainId })
+        .from(teams)
+        .innerJoin(seasons, eq(seasons.id, teams.seasonId))
+        .where(eq(seasons.isCurrent, true))
+    ).map((t) => t.captainId),
+  );
+  const missing = new Set((await listMissingCertificates(d1, "admin", today)).map((p) => p.id));
+  const teamNames = await teamNamesByPerson(d1, today);
+  const query = plain(filter.query.trim());
+  return all
+    .map((p) => ({
+      id: p.id,
+      firstName: p.firstName,
+      surname: p.surname,
+      email: p.email,
+      isAdmin: p.isAdmin,
+      isCaptain: captains.has(p.id),
+      isFormer: !active.has(p.id) && !p.isAdmin,
+      teamNames: teamNames.get(p.id) ?? [],
+      missingCertificate: missing.has(p.id),
+    }))
+    .filter((p) => filter.former || !p.isFormer)
+    .filter((p) => !filter.team || p.teamNames.includes(filter.team))
+    .filter((p) => !query || plain(`${p.firstName} ${p.surname} ${p.surname} ${p.firstName} ${p.email ?? ""}`).includes(query));
 }
 
 export async function getPersonPage(d1: D1Database, id: string) {
