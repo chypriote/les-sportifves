@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "ba0a8eac-d572-487b-919b-767cd72a22bb",
+  "id": "d229bb05-9e6c-4245-8c9d-89fdf3f83ec0",
   "prevId": "ce5ed770-d9f2-4ca8-b408-fdf23c559be5",
   "tables": {
     "account": {
@@ -1280,20 +1280,6 @@
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
-        },
-        "other_games": {
-          "name": "other_games",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "ranking": {
-          "name": "ranking",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
         }
       },
       "indexes": {},
@@ -1874,6 +1860,74 @@
       "uniqueConstraints": {},
       "checkConstraints": {}
     },
+    "open_event_links": {
+      "name": "open_event_links",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "open_event_id": {
+          "name": "open_event_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "label": {
+          "name": "label",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "url": {
+          "name": "url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "position": {
+          "name": "position",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "open_event_links_event": {
+          "name": "open_event_links_event",
+          "columns": [
+            "open_event_id",
+            "position"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "open_event_links_open_event_id_open_events_id_fk": {
+          "name": "open_event_links_open_event_id_open_events_id_fk",
+          "tableFrom": "open_event_links",
+          "tableTo": "open_events",
+          "columnsFrom": [
+            "open_event_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
     "open_events": {
       "name": "open_events",
       "columns": {
@@ -1905,15 +1959,15 @@
           "notNull": true,
           "autoincrement": false
         },
-        "field_id": {
-          "name": "field_id",
+        "address": {
+          "name": "address",
           "type": "text",
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
         },
-        "registration_url": {
-          "name": "registration_url",
+        "description": {
+          "name": "description",
           "type": "text",
           "primaryKey": false,
           "notNull": false,
@@ -1921,21 +1975,7 @@
         }
       },
       "indexes": {},
-      "foreignKeys": {
-        "open_events_field_id_fields_id_fk": {
-          "name": "open_events_field_id_fields_id_fk",
-          "tableFrom": "open_events",
-          "tableTo": "fields",
-          "columnsFrom": [
-            "field_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
+      "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "checkConstraints": {}
