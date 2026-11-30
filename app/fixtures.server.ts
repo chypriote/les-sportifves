@@ -129,6 +129,11 @@ export async function getFixture(d1: D1Database, id: string) {
   return fixture ?? null;
 }
 
+export async function getFixtureTeam(d1: D1Database, teamId: string) {
+  const [team] = await drizzle(d1).select({ id: teams.id, name: teams.name }).from(teams).where(and(eq(teams.id, teamId), eq(teams.format, "seven")));
+  return team ?? null;
+}
+
 // A cancelled or postponed Fixture stays in the list; the page marks it with its status.
 export async function listTeamFixtures(d1: D1Database, teamId: string) {
   return drizzle(d1)
