@@ -75,7 +75,7 @@ type Who = { cookie?: string; email?: string | null };
 
 // A request for a path: signed out, or signed in with a cookie or as the person with this email
 // (the seed data gives the role: Admin, Adherent or Visitor). Form fields make it a POST.
-export async function requestFor(path: string, who: Who = {}, form?: Fields | FormData) {
+async function requestFor(path: string, who: Who = {}, form?: Fields | FormData) {
   const cookie = who.cookie ?? (await cookieFor(who.email ?? null));
   const body = form && (form instanceof FormData ? form : formData(form));
   return new Request(ORIGIN + path, { method: body ? "POST" : "GET", headers: cookie ? { cookie } : {}, body });
@@ -83,16 +83,17 @@ export async function requestFor(path: string, who: Who = {}, form?: Fields | Fo
 
 type RouteCall = Who & { path?: string; params?: Record<string, string> };
 
-// Runs a route loader. A thrown Response (401, 403, 404, redirect) is returned.
-export async function callLoader(loader: unknown, call: RouteCall = {}, form?: Fields | FormData): Promise<unknown> {
+// Runs a route loader, or a route action when there are form fields.
+// A thrown Response (401, 403, 404, redirect) is returned.
+export async function callRoute(route: unknown, call: RouteCall = {}, form?: Fields | FormData): Promise<unknown> {
   const request = await requestFor(call.path ?? "/", call, form);
   try {
-    return await (loader as (args: never) => unknown)({ request, params: call.params ?? {}, context: {} } as never);
+    return await (route as (args: never) => unknown)({ request, params: call.params ?? {}, context: {} } as never);
   } catch (e) {
     if (e instanceof Response) return e;
     throw e;
   }
 }
 
-// Runs a route action with form fields.
-export const callAction = (action: unknown, form: Fields | FormData, call: RouteCall = {}) => callLoader(action, call, form);
+export const callLoader = (loader: unknown, call: RouteCall = {}) => callRoute(loader, call);
+export const callAction = (action: unknown, form: Fields | FormData, call: RouteCall = {}) => callRoute(action, call, form);

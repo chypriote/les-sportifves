@@ -19,12 +19,12 @@ import { createDraftSeason, draftPool, listPastSeasons, publishDraft } from "../
 import { createTeam, listAdminTeams, setCaptain, setPlayers } from "../app/teams.server";
 import { ensureSessions, orderedRegistered } from "../app/sessions.server";
 import { viewFor } from "../app/views.server";
-import { db, resetDb, addSeason, addCurrentSeason, addPerson, addMembership, callLoader } from "./harness";
+import { db, resetDb, addSeason, addCurrentSeason, addPerson, addMembership, callRoute } from "./harness";
 
 const TODAY = "2026-11-29";
 
 function call(fn: unknown, path: string, email: string | null, form?: Record<string, string>) {
-  return callLoader(fn, { path, email }, form);
+  return callRoute(fn, { path, email }, form);
 }
 
 beforeEach(async () => {

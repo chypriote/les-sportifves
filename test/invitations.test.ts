@@ -21,7 +21,7 @@ import {
   saveNote,
   setDefaultInvitations,
 } from "../app/sessions.server";
-import { db, resetDb, addSeason, addCurrentSeason, addPerson, addMembership, cookieFor, formData, callLoader } from "./harness";
+import { db, resetDb, addSeason, addCurrentSeason, addPerson, addMembership, cookieFor, formData, callRoute } from "./harness";
 
 const TODAY = "2026-11-29";
 const names = ["ada", "bob", "cy", "di", "ed"];
@@ -221,7 +221,7 @@ describe("the note", () => {
 
 describe("Monday Session pages for each viewer", () => {
   const form = formData;
-  const call = (fn: unknown, cookie: string, params: Record<string, string>, body?: FormData) => callLoader(fn, { path: "/sessions/x", cookie, params }, body);
+  const call = (fn: unknown, cookie: string, params: Record<string, string>, body?: FormData) => callRoute(fn, { path: "/sessions/x", cookie, params }, body);
   type Page = {
     registered: { personId: string; count: number }[];
     invited: { name: string; personId?: string }[];

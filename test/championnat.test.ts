@@ -32,7 +32,7 @@ import {
 import { action as adminAction, loader as adminLoader } from "../app/routes/admin-championnat";
 import { loader as feedLoader } from "../app/routes/championnat-feed";
 import { loader as pageLoader } from "../app/routes/championnat";
-import { db, resetDb, addSeason, addCurrentSeason, addPerson, addMembership, callLoader } from "./harness";
+import { db, resetDb, addSeason, addCurrentSeason, addPerson, addMembership, callRoute } from "./harness";
 
 const TEAMS = "ABCDEFGH".split("");
 const defaults: DefaultSlot[] = [
@@ -150,7 +150,7 @@ describe("generating the Championnat Interne Fixtures", () => {
 });
 
 function call(fn: unknown, path: string, email: string | null, form?: Record<string, string>) {
-  return callLoader(fn, { path, email }, form);
+  return callRoute(fn, { path, email }, form);
 }
 
 describe("Championnat Interne Fixtures in the app", () => {

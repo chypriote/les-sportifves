@@ -4,7 +4,7 @@ import { changeRequests } from "../app/db/schema";
 import { filterChangeRequests, listAllChangeRequests, listOwnChangeRequests, markDone, sendChangeRequest } from "../app/change-requests.server";
 import { action as adminAction, loader as adminLoader } from "../app/routes/admin-change-requests";
 import { action as meAction, loader as meLoader } from "../app/routes/my-record";
-import { db, resetDb, addCurrentSeason, addPerson, addMembership, cookieFor, formData, callLoader } from "./harness";
+import { db, resetDb, addCurrentSeason, addPerson, addMembership, cookieFor, formData, callRoute } from "./harness";
 
 const today = new Date().toISOString().slice(0, 10);
 
@@ -26,7 +26,7 @@ const run = async (fn: () => unknown) => {
   }
 };
 const form = formData;
-const call = (fn: unknown, path: string, cookie: string, body?: FormData) => callLoader(fn, { path, cookie }, body);
+const call = (fn: unknown, path: string, cookie: string, body?: FormData) => callRoute(fn, { path, cookie }, body);
 
 describe("Change Requests", () => {
   it("are sent as a message and start open", async () => {

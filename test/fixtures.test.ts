@@ -21,10 +21,10 @@ import { action as adminOpponentsAction } from "../app/routes/admin-opponents";
 import { action as opponentAction, loader as opponentLoader } from "../app/routes/opponent";
 import { loader as teamLoader } from "../app/routes/team";
 import { loader as teamFeedLoader } from "../app/routes/team-calendar";
-import { db, resetDb, addSeason, addCurrentSeason, addPerson, addMembership, callLoader } from "./harness";
+import { db, resetDb, addSeason, addCurrentSeason, addPerson, addMembership, callRoute } from "./harness";
 
 function call(fn: unknown, path: string, email: string | null, params: Record<string, string> = {}, form?: Record<string, string | string[]>) {
-  return callLoader(fn, { path, email, params }, form);
+  return callRoute(fn, { path, email, params }, form);
 }
 
 const base: FixtureInput = {

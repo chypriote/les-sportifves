@@ -7,7 +7,7 @@ import { loader as sessionLoader, action as sessionAction } from "../app/routes/
 import { loader as sessionsLoader } from "../app/routes/sessions";
 import { mondaysBetween, sessionState } from "../app/sessions";
 import { ensureSessions, getSessionPage, listRegistered, listSessions, registerAdherent, setSessionLead, unregister } from "../app/sessions.server";
-import { db, resetDb, addSeason, addCurrentSeason, addPerson, addMembership, cookieFor, formData, callLoader } from "./harness";
+import { db, resetDb, addSeason, addCurrentSeason, addPerson, addMembership, cookieFor, formData, callRoute } from "./harness";
 
 const TODAY = "2026-11-29";
 
@@ -138,7 +138,7 @@ describe("Monday Registrations", () => {
 
 describe("Monday Session pages", () => {
   const form = formData;
-  const call = (fn: unknown, path: string, cookie: string, params: Record<string, string>, body?: FormData) => callLoader(fn, { path, cookie, params }, body);
+  const call = (fn: unknown, path: string, cookie: string, params: Record<string, string>, body?: FormData) => callRoute(fn, { path, cookie, params }, body);
   let sessionId: string;
   beforeEach(async () => {
     await ensureSessions(env.DB);

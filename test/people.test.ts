@@ -17,7 +17,7 @@ import { loader as listLoader } from "../app/routes/admin-people";
 import { loader as newLoader, action as newAction } from "../app/routes/admin-person-new";
 import { loader as personLoader, action as personAction } from "../app/routes/admin-person";
 import { viewFor } from "../app/views.server";
-import { db, resetDb, addCurrentSeason, addPerson, addMembership as seedMembership, cookieFor, formData, callLoader } from "./harness";
+import { db, resetDb, addCurrentSeason, addPerson, addMembership as seedMembership, cookieFor, formData, callRoute } from "./harness";
 
 beforeEach(async () => {
   await resetDb();
@@ -167,7 +167,7 @@ describe("Admin role", () => {
 describe("Admin pages", () => {
   const call = (module: "list" | "new" | "person", kind: "loader" | "action", path: string, cookie: string, body?: FormData) => {
     const fns = { list: { loader: listLoader, action: undefined }, new: { loader: newLoader, action: newAction }, person: { loader: personLoader, action: personAction } };
-    return callLoader(fns[module][kind], { path, cookie, params: { id: "p1" } }, body);
+    return callRoute(fns[module][kind], { path, cookie, params: { id: "p1" } }, body);
   };
 
   beforeEach(async () => {

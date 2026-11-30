@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { adminNotes, memberships, people, seasons } from "../app/db/schema";
 import { addNote, deleteNote, editNote, listNotes } from "../app/notes.server";
 import { loader, action } from "../app/routes/admin-person";
-import { db, resetDb, addCurrentSeason, addPerson, addMembership, cookieFor, formData, callLoader } from "./harness";
+import { db, resetDb, addCurrentSeason, addPerson, addMembership, cookieFor, formData, callRoute } from "./harness";
 
 beforeEach(async () => {
   await resetDb();
@@ -77,7 +77,7 @@ describe("Admin Notes", () => {
 describe("Admin Notes visibility", () => {
   const body = formData;
   const call = (kind: "loader" | "action", cookie: string, form?: FormData) =>
-    callLoader({ loader, action }[kind], { path: "/admin/people/member", cookie, params: { id: "member" } }, form);
+    callRoute({ loader, action }[kind], { path: "/admin/people/member", cookie, params: { id: "member" } }, form);
 
   it("are seen and written by Admins only", async () => {
     await addNote(env.DB, "ada", "member", "secret");

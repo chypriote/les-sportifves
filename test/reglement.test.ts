@@ -4,12 +4,12 @@ import { action as adminAction, loader as adminLoader } from "../app/routes/admi
 import { loader as documentLoader } from "../app/routes/rule-document";
 import { action as pageAction, loader as pageLoader } from "../app/routes/reglement";
 import { addRuleDocument, getRulebook, listRuleDocuments, removeRuleDocument, saveRulebook } from "../app/rules.server";
-import { resetDb, addCurrentSeason, addPerson, addMembership, cookieFor, formData, callLoader } from "./harness";
+import { resetDb, addCurrentSeason, addPerson, addMembership, cookieFor, formData, callRoute } from "./harness";
 
 const pdf = (type = "application/pdf", bytes = [1, 2, 3]) => new File([new Uint8Array(bytes)], "a.pdf", { type });
 
 describe("Règlement", () => {
-  const call = (fn: unknown, path: string, cookie: string, params: Record<string, string> = {}, body?: FormData) => callLoader(fn, { path, cookie, params }, body);
+  const call = (fn: unknown, path: string, cookie: string, params: Record<string, string> = {}, body?: FormData) => callRoute(fn, { path, cookie, params }, body);
   const post = formData;
 
   beforeEach(async () => {

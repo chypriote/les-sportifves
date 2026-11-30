@@ -8,10 +8,10 @@ import { action as adminTeamsAction, loader as adminTeamsLoader } from "../app/r
 import { loader as teamLoader } from "../app/routes/team";
 import { loader as teamsLoader } from "../app/routes/teams";
 import { createTeam, getAdminTeam, listTeams, saveTeam, removeTeam, navAccess, renameTeam, roleLabel, setCaptain, setPlayers, setSecondCaptain, setTeamKits } from "../app/teams.server";
-import { db, resetDb, addSeason, addCurrentSeason, addMembership, callLoader } from "./harness";
+import { db, resetDb, addSeason, addCurrentSeason, addMembership, callRoute } from "./harness";
 
 function call(fn: unknown, path: string, email: string | null, params: Record<string, string> = {}, form?: Record<string, string | string[]>) {
-  return callLoader(fn, { path, email, params }, form);
+  return callRoute(fn, { path, email, params }, form);
 }
 
 beforeEach(async () => {
