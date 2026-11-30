@@ -1892,6 +1892,26 @@ input[type="radio"] {
 }
 
 .draft-step summary {
+/* Section editor */
+.section-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.section-row {
+  margin-bottom: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+}
+
+.section-row.open {
+  border-color: var(--accent);
+}
+
+.section-head {
   display: flex;
   align-items: center;
   gap: var(--space-3);
@@ -1917,6 +1937,34 @@ input[type="radio"] {
 }
 
 .field-group + .field-group {
+.section-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.section-head .grip {
+  padding: 4px 8px;
+  border: 0;
+  cursor: grab;
+}
+
+.pill.grey {
+  background: var(--line);
+  color: var(--mute);
+}
+
+.kind-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+}
+
+.section-form {
   margin-top: var(--space-3);
   padding-top: var(--space-3);
   border-top: 1px solid var(--line);
@@ -1995,6 +2043,26 @@ input[type="radio"] {
 
 .team-name {
   display: inline-flex;
+.editor[data-lang="fr"] [data-lang="en"],
+.editor[data-lang="en"] [data-lang="fr"] {
+  display: none;
+}
+
+.lang-tabs {
+  display: flex;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+.lang-tabs button[aria-selected="true"] {
+  background: var(--ink);
+  color: #fff;
+}
+
+.form-actions,
+.confirm {
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
 }
@@ -2521,6 +2589,11 @@ section > .card {
 }
 
 .pill.danger {
+  }
+.confirm {
+  margin-top: var(--space-3);
+  padding: var(--space-3);
+  border-radius: 6px;
   background: var(--danger-soft);
   color: var(--danger-ink);
 }
@@ -2765,6 +2838,326 @@ button.danger {
   border-bottom-color: var(--accent);
   color: var(--ink);
 }
+
+/* Admin detail pages (/admin/people/:id sets the pattern) */
+.header-card {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.header-card h1 {
+  margin: 0;
+}
+
+.header-card > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--nav);
+  color: var(--accent-text);
+  font: 900 26px var(--head);
+  text-transform: uppercase;
+}
+
+.detail-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+  margin: var(--space-4) 0;
+}
+
+.detail-column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.detail-column .card {
+  margin-bottom: 0;
+}
+
+.card h2 {
+  margin-top: 0;
+  font-size: 26px;
+}
+
+.definition-row {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.definition-row dt {
+  color: var(--mute);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.definition-row dd {
+  margin: 0;
+  font-weight: 700;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.definition-rows {
+  margin: 0;
+}
+
+.buttons {
+  display: flex;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+.switch {
+  appearance: none;
+  position: relative;
+  width: 30px;
+  height: 18px;
+  margin: 0 var(--space-2) -4px 0;
+  border-radius: 999px;
+  background: var(--field-line);
+  cursor: pointer;
+}
+
+.switch::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--surface);
+  transition: left 0.15s;
+}
+
+.switch:checked {
+  background: var(--accent);
+}
+
+.switch:checked::after {
+  left: 14px;
+}
+
+.switch-line {
+  margin-top: var(--space-2);
+}
+
+.card details {
+  border-top: 1px solid var(--line);
+  padding: var(--space-2) 0;
+}
+
+.card details > summary {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.membership label,
+.card details form label {
+  display: block;
+  margin-top: var(--space-2);
+}
+
+.payment-rows,
+.document-rows,
+.notes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.payment-rows li,
+.document-rows li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.document-rows li > :first-child {
+  font-weight: 700;
+}
+
+.admin-note {
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.note-meta {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--mute);
+}
+
+.note-actions {
+  display: inline-flex;
+  gap: var(--space-1);
+  margin-left: auto;
+}
+
+.note-body {
+  margin: var(--space-1) 0 0;
+  white-space: pre-wrap;
+}
+
+.icon-button.danger,
+button.danger {
+  color: var(--danger);
+  border-color: var(--danger);
+}
+
+.confirm-step {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+  color: var(--danger-ink);
+  font-weight: 700;
+}
+
+button.danger-fill {
+  background: var(--danger);
+  color: #fff;
+}
+
+@media (max-width: 760px) {
+  .detail-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .header-card {
+    align-items: flex-start;
+
+/* /championnat: one card per Wednesday. */
+.ical-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.wednesdays {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.wednesday {
+  padding: var(--space-4);
+}
+
+.wednesday h2 {
+  margin: 0 0 var(--space-3);
+}
+
+.wednesday .cancelled {
+  margin: 0;
+  color: var(--danger-ink);
+  font-weight: 600;
+}
+
+.field-group + .field-group {
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
+}
+
+.fixture-row {
+  display: grid;
+  grid-template-columns: 180px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+}
+
+.fixture-when {
+  color: var(--mute);
+  font-size: 13px;
+}
+
+.fixture-when a {
+  color: var(--mute);
+  text-decoration: none;
+}
+
+.fixture-when a:hover {
+  text-decoration: underline;
+}
+
+.fixture-teams {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-3);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.fixture-teams .home {
+  text-align: right;
+}
+
+.fixture-teams .vs {
+  color: var(--mute);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.team-name {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.team-name.own {
+  text-decoration: underline;
+}
+
+.rest-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  margin: var(--space-3) 0 0;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
+  color: var(--mute);
+  font-size: 13px;
+}
+
+@media (max-width: 760px) {
+  .fixture-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-1);
+  }
+
+  .fixture-when {
+    text-align: center;
 
 /* /fields cards: the name link covers the card; the Maps link and the grip sit above it. */
 .field-cards {
@@ -3279,4 +3672,14 @@ span.tick:not(:empty) {
   .session-columns {
     grid-template-columns: minmax(0, 1fr);
   }
+button.danger {
+  background: var(--danger);
+  color: #fff;
+}
+
+.form-error {
+  color: var(--danger-ink);
+  background: var(--danger-soft);
+  padding: var(--space-2) var(--space-3);
+  border-radius: 6px;
 }
