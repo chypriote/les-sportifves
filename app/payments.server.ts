@@ -1,8 +1,9 @@
-import { and, asc, desc, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
+import { and, asc, desc, eq, isNull, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import { paymentsFromExport, type HelloAssoClient, type HelloAssoPayment, type HelloAssoPrices } from "./helloasso.server";
 import { memberships, payments, people, seasonPrices, seasons, sundayTournaments } from "./db/schema";
-import { addMembership, createPerson } from "./people.server";
+import { applyPriceFormats, giveMembership } from "./membership-fee.server";
+import { createPerson } from "./people.server";
 import { parseEuros, proRataCents } from "./payments";
 
 export type ImportResult = { created: number; pending: number; skipped: number };
@@ -53,15 +54,7 @@ export async function setPriceFormats(d1: D1Database, seasonId: string, prices: 
       .insert(seasonPrices)
       .values({ seasonId, name, fiveASide, sevenASide })
       .onConflictDoUpdate({ target: [seasonPrices.seasonId, seasonPrices.name], set: { fiveASide, sevenASide } });
-    // The ticks are the source: each Membership of the Season takes the Formats of the price paid.
-    const paid = db
-      .select({ personId: payments.personId })
-      .from(payments)
-      .where(and(eq(payments.seasonId, seasonId), eq(payments.priceName, name), isNotNull(payments.personId)));
-    await db
-      .update(memberships)
-      .set({ fiveASide, sevenASide })
-      .where(and(eq(memberships.seasonId, seasonId), inArray(memberships.personId, paid)));
+    await applyPriceFormats(d1, seasonId, name, { fiveASide, sevenASide });
   }
 }
 
@@ -70,17 +63,6 @@ export function priceFormatsFromForm(form: FormData): PriceFormats[] {
   const five = new Set(form.getAll("five").map(String));
   const seven = new Set(form.getAll("seven").map(String));
   return form.getAll("price").map((value) => ({ name: String(value), fiveASide: five.has(String(value)), sevenASide: seven.has(String(value)) }));
-}
-
-// The Formats that a price gives; none for no price name or a price with no tick.
-async function formatsOfPrice(d1: D1Database, seasonId: string, priceName: string | null) {
-  const none = { fiveASide: false, sevenASide: false };
-  if (!priceName) return none;
-  const [price] = await drizzle(d1)
-    .select({ fiveASide: seasonPrices.fiveASide, sevenASide: seasonPrices.sevenASide })
-    .from(seasonPrices)
-    .where(and(eq(seasonPrices.seasonId, seasonId), eq(seasonPrices.name, priceName)));
-  return price ?? none;
 }
 
 export async function peopleWithEmail(d1: D1Database, email: string): Promise<string[]> {
@@ -144,14 +126,7 @@ async function recordPayment(d1: D1Database, seasonId: string, p: HelloAssoPayme
   });
   if (p.priceName) await addPrices(d1, seasonId, [p.priceName]);
   if (!personId) return "pending";
-  await addMembership(d1, {
-    personId,
-    seasonId,
-    teamPreference: p.teamPreference,
-    playerLevel: p.playerLevel,
-    regularity: p.regularity,
-    ...(await formatsOfPrice(d1, seasonId, p.priceName)),
-  });
+  await giveMembership(d1, personId, { ...p, seasonId });
   return "created";
 }
 
@@ -191,14 +166,7 @@ export async function linkPayment(d1: D1Database, paymentId: string, personId: s
   const [person] = await drizzle(d1).select({ id: people.id }).from(people).where(eq(people.id, personId));
   if (!person) return { error: "person" };
   await drizzle(d1).update(payments).set({ personId }).where(eq(payments.id, paymentId));
-  await addMembership(d1, {
-    personId,
-    seasonId: payment.seasonId,
-    teamPreference: payment.teamPreference,
-    ...(await formatsOfPrice(d1, payment.seasonId, payment.priceName)),
-    playerLevel: payment.playerLevel,
-    regularity: payment.regularity,
-  });
+  await giveMembership(d1, personId, payment);
   return {};
 }
 
