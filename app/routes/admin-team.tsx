@@ -230,7 +230,8 @@ export default function AdminTeam() {
                   {fixtures.map((f) => (
                     <li key={f.id}>
                       <span className="at-when">
-                        {fmt.date(f.date)} · {fmt.time(f.kickoff)}
+                        {fmt.date(f.date)}
+                        {f.kickoff && ` · ${fmt.time(f.kickoff)}`}
                       </span>
                       <span className="at-what">
                         <Link className="muted-link" to={`${prefix}/opponents/${f.opponentId}`}>{f.opponent}</Link>
