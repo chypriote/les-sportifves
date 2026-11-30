@@ -86,6 +86,14 @@ export async function saveOpenEvent(d1: D1Database, id: string | null, input: Op
   return { id };
 }
 
+export async function deleteOpenEvent(d1: D1Database, id: string): Promise<{ error?: OpenEventError }> {
+  const db = drizzle(d1);
+  const [row] = await db.select({ id: openEvents.id }).from(openEvents).where(eq(openEvents.id, id));
+  if (!row) return { error: "openEvent" };
+  await db.batch([db.delete(openEventLinks).where(eq(openEventLinks.openEventId, id)), db.delete(openEvents).where(eq(openEvents.id, id))]);
+  return {};
+}
+
 // Sunday Tournaments (not cancelled) and Open Events, with nothing about people or Teams.
 export async function calendarEvents(d1: D1Database, helloAssoOrganization?: string): Promise<CalendarEvent[]> {
   const db = drizzle(d1);
