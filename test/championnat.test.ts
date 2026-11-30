@@ -400,6 +400,15 @@ describe("publishing and editing the Championnat Interne", () => {
     expect(await cancelDay(env.DB, "2026-27", "2026-09-10")).toEqual({ error: "championnatFixture" });
   });
 
+  it("keeps the reason of a cancelled Wednesday, and none when it is blank", async () => {
+    await publishFixtures(env.DB, "2026-27");
+    await cancelDay(env.DB, "2026-27", "2026-09-09", " Terrain fermé ");
+    await cancelDay(env.DB, "2026-27", "2026-09-16", "  ");
+    const plan = await getAdminPlan(env.DB, "2026-27");
+    expect(plan.cancelled).toEqual(["2026-09-09", "2026-09-16"]);
+    expect(plan.reasons).toEqual({ "2026-09-09": "Terrain fermé" });
+  });
+
   it("counts no Bye on a cancelled Wednesday", async () => {
     await publishFixtures(env.DB, "2026-27");
     await cancelDay(env.DB, "2026-27", "2026-09-09");
