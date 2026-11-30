@@ -316,7 +316,7 @@ Admins also see every Adherent page. `/sessions` shows them the default Invitati
   - Table, newest first: date, person (the Tournament under the name for a Tournament Payment), type as an icon with a tooltip (card for Cotisation, cup for Tournoi, as #142), amount, a pencil. One tool line: search by name or e-mail and a type filter. Phone: cards.
   - A Payment imported from HelloAsso with no clear match (spec part 3) waits for an Admin. A yellow bar says how many; they show first in a yellow block: payer name and e-mail, type, amount, a person select (with a suggestion when there is one) and "Associer".
   - The pencil opens the edit form under the row: Personne, Type, Montant, Date, Tournoi (for a Tournoi Payment). Buttons on one line: "Enregistrer", "Annuler".
-  - No "Nouveau" button and no delete: every Payment comes from HelloAsso.
+  - No "Nouveau" button and no delete: imported Payments come from HelloAsso. A manual Payment (#394) shows its free text type and a "manuel" pill, with no pencil: an Admin adds, edits and deletes it on the person record (`/admin/people/:id`, card "Paiements").
 
 - `/admin/change-requests` Admin Change Requests (#157). **Chosen by Nico: option A, table.** Mockup: https://claude.ai/artifact/JDu6R6PFYaTkh21RkWuxok
   - Header: pitch banner with the title "Demandes de modification". One tool line: search by name or by a word of the request, and a check icon that shows the done requests (hidden by default). Under it, "n demandes à traiter".

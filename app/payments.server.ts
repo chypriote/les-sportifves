@@ -6,7 +6,7 @@ import { addMembership, createPerson } from "./people.server";
 import { parseEuros, proRataCents } from "./payments";
 
 export type ImportResult = { created: number; pending: number; skipped: number };
-export type PaymentError = "formSlug" | "season" | "payment" | "person" | "amount" | "date" | "alreadyLinked" | "tournament";
+export type PaymentError = "formSlug" | "season" | "payment" | "person" | "amount" | "date" | "alreadyLinked" | "tournament" | "type" | "imported";
 
 const SLUG = /^[a-z0-9][a-z0-9-]*$/;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -159,6 +159,66 @@ export function paymentFields(form: FormData) {
   return { value: { amountCents, paidAt } };
 }
 
+export type ManualPayment = { seasonId: string; paidAt: string; amountCents: number; type: string };
+
+export function manualPaymentFields(form: FormData): { value: ManualPayment; error?: undefined } | { error: PaymentError } {
+  const text = (name: string) => String(form.get(name) ?? "").trim();
+  const amountCents = parseEuros(text("amount"), true);
+  const paidAt = text("paidAt");
+  if (amountCents === null) return { error: "amount" };
+  if (!DATE.test(paidAt) || Number.isNaN(Date.parse(paidAt))) return { error: "date" };
+  if (!text("type")) return { error: "type" };
+  return { value: { seasonId: text("seasonId"), paidAt, amountCents, type: text("type") } };
+}
+
+async function seasonExists(d1: D1Database, id: string) {
+  const [season] = await drizzle(d1).select({ id: seasons.id }).from(seasons).where(eq(seasons.id, id));
+  return Boolean(season);
+}
+
+// A record only: no Membership, no Formats, no change to the pro rata.
+export async function addManualPayment(d1: D1Database, v: ManualPayment & { personId: string }): Promise<{ error?: PaymentError }> {
+  const db = drizzle(d1);
+  const [person] = await db.select({ id: people.id }).from(people).where(eq(people.id, v.personId));
+  if (!person) return { error: "person" };
+  if (!(await seasonExists(d1, v.seasonId))) return { error: "season" };
+  const id = crypto.randomUUID();
+  await db.insert(payments).values({
+    id,
+    helloassoId: `manual:${id}`,
+    seasonId: v.seasonId,
+    personId: v.personId,
+    amountCents: v.amountCents,
+    paidAt: v.paidAt,
+    payerEmail: "",
+    payerFirstName: "",
+    payerSurname: "",
+    manualType: v.type,
+  });
+  return {};
+}
+
+export async function updateManualPayment(d1: D1Database, id: string, v: ManualPayment): Promise<{ error?: PaymentError }> {
+  const payment = await getPayment(d1, id);
+  if (!payment) return { error: "payment" };
+  if (payment.manualType === null) return { error: "imported" };
+  if (!(await seasonExists(d1, v.seasonId))) return { error: "season" };
+  await drizzle(d1)
+    .update(payments)
+    .set({ seasonId: v.seasonId, paidAt: v.paidAt, amountCents: v.amountCents, manualType: v.type })
+    .where(eq(payments.id, id));
+  return {};
+}
+
+// Only a manual Payment: the next import would bring an imported one back.
+export async function deletePayment(d1: D1Database, id: string): Promise<{ error?: PaymentError }> {
+  const payment = await getPayment(d1, id);
+  if (!payment) return { error: "payment" };
+  if (payment.manualType === null) return { error: "imported" };
+  await drizzle(d1).delete(payments).where(eq(payments.id, id));
+  return {};
+}
+
 // personId and tournamentId are left alone when absent. tournamentId null makes it a Membership Fee Payment.
 export async function updatePayment(
   d1: D1Database,
@@ -208,6 +268,7 @@ export async function listAllPayments(d1: D1Database, seasonId: string) {
       payerSurname: payments.payerSurname,
       tournamentId: payments.tournamentId,
       tournamentDate: sundayTournaments.date,
+      manualType: payments.manualType,
     })
     .from(payments)
     .leftJoin(people, eq(people.id, payments.personId))
@@ -248,6 +309,7 @@ export async function paymentsOfPerson(d1: D1Database, personId: string) {
       amountCents: payments.amountCents,
       paidAt: payments.paidAt,
       tournamentDate: sundayTournaments.date,
+      manualType: payments.manualType,
     })
     .from(payments)
     .innerJoin(seasons, eq(seasons.id, payments.seasonId))
@@ -256,7 +318,7 @@ export async function paymentsOfPerson(d1: D1Database, personId: string) {
     .orderBy(desc(payments.paidAt));
 }
 
-// For ended Memberships: the person's own Payments of that Season, or no pro rata.
+// For ended Memberships: the person's own imported Membership Fee Payments of that Season, or no pro rata.
 export async function proRataFor(d1: D1Database, personId: string) {
   const db = drizzle(d1);
   const rows = await db
@@ -275,7 +337,7 @@ export async function proRataFor(d1: D1Database, personId: string) {
     const [sum] = await db
       .select({ total: sql<number | null>`sum(${payments.amountCents})` })
       .from(payments)
-      .where(and(eq(payments.personId, personId), eq(payments.seasonId, m.seasonId), isNull(payments.tournamentId)));
+      .where(and(eq(payments.personId, personId), eq(payments.seasonId, m.seasonId), isNull(payments.tournamentId), isNull(payments.manualType)));
     if (sum?.total == null) continue;
     out[m.seasonId] = proRataCents({ startDate: m.startDate, endDate: m.seasonEnd }, m.endDate, sum.total);
   }

@@ -1,4 +1,4 @@
-import { asc, count, desc, eq, inArray, isNull, lt, max, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, isNull, lt, max, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import { memberships, payments, people, seasons, teamPlayers, teams } from "./db/schema";
 import { formSlugFromLink } from "./tournaments";
@@ -148,7 +148,7 @@ export async function listSeasonOverviews(d1: D1Database) {
       last: max(payments.paidAt),
     })
     .from(payments)
-    .where(isNull(payments.tournamentId))
+    .where(and(isNull(payments.tournamentId), isNull(payments.manualType)))
     .groupBy(payments.seasonId);
   return all.map((s) => {
     const fee = fees.find((f) => f.seasonId === s.id);

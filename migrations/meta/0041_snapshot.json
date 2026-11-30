@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "ba353af3-acfa-4347-aff0-2a02e156d874",
+  "id": "5b1de6c9-43ab-4da8-a04a-8e58e9352288",
   "prevId": "585a0180-6b35-4a80-a5aa-7ba9f5160e43",
   "tables": {
     "account": {
@@ -1587,9 +1587,9 @@
           "notNull": false,
           "autoincrement": false
         },
-        "player_level": {
-          "name": "player_level",
-          "type": "integer",
+        "level": {
+          "name": "level",
+          "type": "text",
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
@@ -2186,22 +2186,15 @@
           "notNull": false,
           "autoincrement": false
         },
-        "player_level": {
-          "name": "player_level",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "regularity": {
-          "name": "regularity",
+        "tournament_id": {
+          "name": "tournament_id",
           "type": "text",
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
         },
-        "tournament_id": {
-          "name": "tournament_id",
+        "manual_type": {
+          "name": "manual_type",
           "type": "text",
           "primaryKey": false,
           "notNull": false,

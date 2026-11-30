@@ -1,6 +1,7 @@
 import { applyD1Migrations } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { drizzle } from "drizzle-orm/d1";
+import { addManualPayment } from "../app/payments.server";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createAuth } from "../app/auth.server";
 import {
@@ -102,5 +103,11 @@ describe("/me loader", () => {
     const data = await load("mia@example.org");
     expect(data.changeRequests).toMatchObject([{ body: "New phone", state: "open" }]);
     expect(data.feeCents).toBe(6000);
+  });
+
+  it("keeps a manual Payment out of the Membership Fee amount", async () => {
+    await db.insert(payments).values({ id: "p1", helloassoId: "h1", seasonId: "s1", personId: "mia", amountCents: 6000, paidAt: "2026-09-01", payerEmail: "mia@example.org", payerFirstName: "Mia", payerSurname: "M" });
+    expect(await addManualPayment(env.DB, { personId: "mia", seasonId: "s1", paidAt: "2026-10-01", amountCents: -2000, type: "Remboursement" })).toEqual({});
+    expect((await load("mia@example.org")).feeCents).toBe(6000);
   });
 });
