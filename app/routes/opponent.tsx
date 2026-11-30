@@ -1,19 +1,28 @@
 import { env } from "cloudflare:workers";
-import { Link, useLoaderData } from "react-router";
+import { Form, Link, useLoaderData } from "react-router";
 import { Jerseys } from "../components/Jersey";
 import { Layout } from "../components/Layout";
 import { PitchBanner } from "../components/PitchBanner";
 import { useDates } from "../dates";
-import { getOpponentPage } from "../fixtures.server";
+import { getOpponentPage, setOpponentArchived } from "../fixtures.server";
+import { formText } from "../form";
 import { useLang, useT } from "../i18n";
-import { requireAdherent } from "../session.server";
+import { requireAdmin, requireAdherent } from "../session.server";
 import type { Route } from "./+types/opponent";
 
 export async function loader({ request, params }: Route.LoaderArgs) {
-  await requireAdherent(request);
+  const { view } = await requireAdherent(request);
   const page = await getOpponentPage(env.DB, params.id);
   if (!page) throw new Response("Not found", { status: 404 });
-  return page;
+  return { ...page, isAdmin: view === "admin" };
+}
+
+export async function action({ request, params }: Route.ActionArgs) {
+  await requireAdmin(request);
+  const form = await request.formData();
+  if (formText(form, "intent") !== "unarchive") throw new Response("Bad request", { status: 400 });
+  await setOpponentArchived(env.DB, params.id, false);
+  return null;
 }
 
 type Row = ReturnType<typeof useLoaderData<typeof loader>>["seasons"][number]["fixtures"][number];
@@ -34,7 +43,7 @@ export default function Opponent() {
   const t = useT();
   const fmt = useDates();
   const prefix = useLang() === "en" ? "/en" : "";
-  const { opponent, record, seasons } = useLoaderData<typeof loader>();
+  const { opponent, record, seasons, isAdmin } = useLoaderData<typeof loader>();
   const counts = [
     ["played", record.played],
     ["wins", record.wins],
@@ -53,6 +62,13 @@ export default function Opponent() {
           {opponent.archived && <span className="pill neutral">{t("opponent.archived")}</span>}
         </div>
       </PitchBanner>
+      {opponent.archived && isAdmin && (
+        <Form method="post">
+          <button name="intent" value="unarchive">
+            {t("opponent.unarchive")}
+          </button>
+        </Form>
+      )}
       <dl className="opponent-record">
         {counts.map(([key, n]) => (
           <div key={key}>

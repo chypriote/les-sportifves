@@ -23,7 +23,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   return {
     fixture,
     teamId: fixture?.teamId ?? params.teamId,
-    opponents: await listOpponents(env.DB),
+    opponents: (await listOpponents(env.DB, true)).filter((o) => !o.archived || o.id === fixture?.opponentId),
     fields: await listAwayAndUsedFields(env.DB),
   };
 }

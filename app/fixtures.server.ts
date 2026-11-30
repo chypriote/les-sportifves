@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, inArray, isNull } from "drizzle-orm";
+import { and, asc, count, desc, eq, isNull } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import { buildCalendar, type CalendarEvent } from "./calendar";
 import { parseKit } from "./kits";
@@ -18,7 +18,6 @@ export type FixtureError =
   | "opponentGroup"
   | "opponentSeason"
   | "opponentNotFound"
-  | "opponentMergeSame"
   | "opponentHasFixtures";
 
 // Raw form values. An empty opponentId/fieldId means "add the new one named below".
@@ -152,9 +151,10 @@ export async function listTeamFixtures(d1: D1Database, teamId: string) {
     .orderBy(asc(fixtures.date), asc(fixtures.kickoff));
 }
 
-export async function listOpponents(d1: D1Database) {
+// Archived Opponents are left out unless asked for.
+export async function listOpponents(d1: D1Database, includeArchived = false) {
   const db = drizzle(d1);
-  const rows = await db.select().from(opponents).orderBy(asc(opponents.name));
+  const rows = await db.select().from(opponents).where(includeArchived ? undefined : eq(opponents.archived, false)).orderBy(asc(opponents.name));
   const counts = await db.select({ id: fixtures.opponentId, n: count() }).from(fixtures).groupBy(fixtures.opponentId);
   const byId = new Map(counts.map((c) => [c.id, c.n]));
   return rows.map((o) => ({ ...o, fixtureCount: byId.get(o.id) ?? 0 }));
@@ -190,16 +190,9 @@ export async function deleteOpponent(d1: D1Database, id: string): Promise<{ erro
 }
 
 // The Fixtures move to `keepId`, then `dropId` goes, in one batch.
-export async function mergeOpponents(d1: D1Database, keepId: string, dropId: string): Promise<{ error?: FixtureError }> {
-  if (keepId === dropId) return { error: "opponentMergeSame" };
-  const db = drizzle(d1);
-  const found = await db.select({ id: opponents.id }).from(opponents).where(inArray(opponents.id, [keepId, dropId]));
-  if (found.length !== 2) return { error: "opponentNotFound" };
-  await db.batch([
-    db.update(fixtures).set({ opponentId: keepId }).where(eq(fixtures.opponentId, dropId)),
-    db.delete(opponents).where(eq(opponents.id, dropId)),
-  ]);
-  return {};
+export async function setOpponentArchived(d1: D1Database, id: string, archived: boolean): Promise<{ error?: FixtureError }> {
+  const [row] = await drizzle(d1).update(opponents).set({ archived }).where(eq(opponents.id, id)).returning({ id: opponents.id });
+  return row ? {} : { error: "opponentNotFound" };
 }
 
 // A group is a short label such as "B"; an empty one removes the group.

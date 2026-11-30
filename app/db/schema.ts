@@ -523,7 +523,6 @@ export const opponents = sqliteTable("opponents", {
   name: text("name").notNull(),
   kitHome: text("kit_home", { mode: "json" }).$type<string[]>(),
   kitAway: text("kit_away", { mode: "json" }).$type<string[]>(),
-  // An archived Opponent is not listed, but its page still opens.
   archived: integer("archived", { mode: "boolean" }).notNull().default(false),
 });
 

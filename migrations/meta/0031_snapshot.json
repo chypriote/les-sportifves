@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "b7345b13-84de-4340-9dae-df6b83c5ac30",
+  "id": "872e50bf-22a5-4142-a430-a3e9c2329f0c",
   "prevId": "7a4cf1ab-8ed9-4b3c-aea3-bd719d4a11e0",
   "tables": {
     "account": {
@@ -1666,72 +1666,6 @@
         }
       },
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "checkConstraints": {}
-    },
-    "opponent_groups": {
-      "name": "opponent_groups",
-      "columns": {
-        "opponent_id": {
-          "name": "opponent_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "season_id": {
-          "name": "season_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "name": {
-          "name": "name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "opponent_groups_opponent_id_opponents_id_fk": {
-          "name": "opponent_groups_opponent_id_opponents_id_fk",
-          "tableFrom": "opponent_groups",
-          "tableTo": "opponents",
-          "columnsFrom": [
-            "opponent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "opponent_groups_season_id_seasons_id_fk": {
-          "name": "opponent_groups_season_id_seasons_id_fk",
-          "tableFrom": "opponent_groups",
-          "tableTo": "seasons",
-          "columnsFrom": [
-            "season_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "opponent_groups_opponent_id_season_id_pk": {
-          "columns": [
-            "opponent_id",
-            "season_id"
-          ],
-          "name": "opponent_groups_opponent_id_season_id_pk"
-        }
-      },
       "uniqueConstraints": {},
       "checkConstraints": {}
     },
