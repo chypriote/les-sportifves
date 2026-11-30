@@ -13,9 +13,11 @@ export function Layout({ children, public: isPublic = false }: { children: React
   const headerLinks = root?.headerLinks ?? [];
   // Internal links and the join button are the navbar buttons; the other links go to the strip and the footer.
   const isButton = (link: { url: string; join?: boolean }) => link.join || link.url.startsWith("/");
-  const buttons = headerLinks.filter(isButton);
-  const outside = headerLinks.filter((link) => !isButton(link));
   const view = root?.view ?? null;
+  const hasPanel = view === "adherent" || view === "admin";
+  // A person with a panel gets the "panel.go" button in place of the internal links.
+  const buttons = headerLinks.filter((link) => (hasPanel ? link.join : isButton(link)));
+  const outside = headerLinks.filter((link) => !isButton(link));
   const identity = root?.identity ?? null;
   const labels = identity?.role
     ? identity.role.kind === "admin"
@@ -24,7 +26,6 @@ export function Layout({ children, public: isPublic = false }: { children: React
         ? [t("nav.free")]
         : identity.role.teams.map((x) => `${t(x.format === "five" ? "nav.captain5" : "nav.captain7")} · ${x.name}`)
     : [];
-  const hasPanel = view === "adherent" || view === "admin";
   const [open, setOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const space = spaceFor(useLocation().pathname);
@@ -97,8 +98,12 @@ export function Layout({ children, public: isPublic = false }: { children: React
         )}
         {identity && (
           <Form method="post" action="/sign-out" className="inline">
-            <button type="submit" className="sign-out">
-              {t("signOut")}
+            <button type="submit" className="sign-out" aria-label={t("signOut")} data-tip={t("signOut")}>
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                <path d="m16 17 5-5-5-5" />
+                <path d="M21 12H9" />
+              </svg>
             </button>
           </Form>
         )}
