@@ -208,6 +208,28 @@ describe("Access", () => {
     expect(await db.select().from(fixtures)).toHaveLength(1);
   });
 
+  it("makes a new Fixture scheduled and without a score, whatever the form sends", async () => {
+    const res = (await call(adminFixtureAction, "/admin/teams/t7/fixtures/new", "boss@example.org", { teamId: "t7" }, {
+      ...form,
+      status: "cancelled",
+      ourScore: "3",
+      theirScore: "1",
+    })) as Response;
+    expect(res.status).toBe(302);
+    expect(await db.select().from(fixtures)).toMatchObject([{ status: "scheduled", ourScore: null, theirScore: null }]);
+  });
+
+  it("edits status, note and score of a Fixture and keeps the new Opponent made on the spot", async () => {
+    const { id } = (await createFixture(env.DB, "t7", base)) as { id: string };
+    const edit = { ...form, newOpponent: "Les Nouveaux", status: "postponed", note: "à jouer en mars", ourScore: "2", theirScore: "0" };
+    const res = (await call(adminFixtureAction, `/admin/fixtures/${id}`, "boss@example.org", { id }, edit)) as Response;
+    expect(res.status).toBe(302);
+    expect(await db.select().from(fixtures).where(eq(fixtures.id, id))).toMatchObject([{ status: "postponed", note: "à jouer en mars", ourScore: 2, theirScore: 0 }]);
+    expect((await db.select().from(opponents)).map((o) => o.name).sort()).toEqual(["FC Rivaux", "Les Nouveaux"]);
+    const data = (await call(adminFixtureLoader, `/admin/fixtures/${id}`, "boss@example.org", { id })) as { team: { name: string } };
+    expect(data.team.name).toBe("Condors");
+  });
+
   it("shows Fixtures and scores to Adherents on the Team page", async () => {
     await createFixture(env.DB, "t7", { ...base, ourScore: "2", theirScore: "2" });
     const data = (await call(teamLoader, "/teams/t7", "adh@example.org", { id: "t7" })) as { fixtures: { opponent: string; ourScore: number }[] };
