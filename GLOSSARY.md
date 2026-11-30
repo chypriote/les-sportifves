@@ -90,7 +90,7 @@ _Avoid_: Training, Monday game
 
 **Monday Registration**:
 A person that a Session Lead or an Admin puts on the list of people who want to play at one Monday Session. The list is ordered: people registered but not invited at the last held Monday Session first, then those who attended the fewest Monday Sessions this Season, then the earliest to register. The first Session of a Season uses the previous Season's counts.
-_Avoid_: Sign-up, booking, Wait List (that is for Sunday Tournaments)
+_Avoid_: Sign-up, booking, Wait List
 
 **Invitation**:
 A Monday Registration picked to play at one Monday Session. The Invitation list is also the record of who attended; a Session Lead or an Admin can edit it at any time.
@@ -143,12 +143,18 @@ The FSGT form a Captain fills for a game, listing the players and their Licences
 _Avoid_: Feuille de match (in code), team sheet
 
 **Sunday Tournament**:
-A one-day tournament the association runs on the first Sunday of each month, open to Adherents and Tournament Guests. Women register directly; men join the Wait List. It is always played on the same Field.
+A one-day tournament the association runs on the first Sunday of each month, open to Adherents and Tournament Guests. Women register directly; men join the Sunday Tournament Wait List. It is always played on the same Field.
 _Avoid_: Tournament (alone), event
 
 **Wait List**:
-The men who asked to play one Sunday Tournament and wait for an invitation. Men not picked from the previous Wait List are invited first, then those with the fewest Sunday Tournaments this Season, then the earliest to register.
+A list of people who wait for a place. There are two kinds: the Sunday Tournament Wait List and the Membership Wait List.
 _Avoid_: Queue, reserve list
+
+**Sunday Tournament Wait List**:
+The men who asked to play one Sunday Tournament and wait for an invitation. Men not picked from the previous Sunday Tournament Wait List are invited first, then those with the fewest Sunday Tournaments this Season, then the earliest to register.
+
+**Membership Wait List**:
+The people who wait for a place in one Format for one Season, from a HelloAsso waiting list form. There is one list per Format. The earliest to register is first. An entry leaves the list when the person gets a Membership.
 
 **Tournament Guest**:
 A person who is not an Adherent and takes part in Sunday Tournaments.
