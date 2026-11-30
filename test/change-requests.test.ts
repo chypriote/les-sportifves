@@ -4,7 +4,7 @@ import { drizzle } from "drizzle-orm/d1";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createAuth } from "../app/auth.server";
 import { changeRequests, memberships, people, seasons, session, user, verification } from "../app/db/schema";
-import { listAllChangeRequests, listOwnChangeRequests, markDone, sendChangeRequest } from "../app/change-requests.server";
+import { filterChangeRequests, listAllChangeRequests, listOwnChangeRequests, markDone, sendChangeRequest } from "../app/change-requests.server";
 import { action as adminAction, loader as adminLoader } from "../app/routes/admin-change-requests";
 import { action as meAction, loader as meLoader } from "../app/routes/my-record";
 
@@ -105,5 +105,31 @@ describe("Change Requests", () => {
     expect(page.requests.map((r) => r.body).sort()).toEqual(["a", "b"]);
     await call(adminAction, "/admin/change-requests", cookie, form({ intent: "done", id }));
     expect((await db.select().from(changeRequests)).filter((r) => r.state === "done")).toHaveLength(1);
+  });
+
+  it("are filtered: done ones hidden by default, search by name or request text", async () => {
+    await sendChangeRequest(env.DB, "mia", "New phone");
+    await sendChangeRequest(env.DB, "leo", "Nouvelle adresse à Paris");
+    const all = await listAllChangeRequests(env.DB);
+    await markDone(env.DB, all.find((r) => r.personId === "leo")!.id);
+    const rows = await listAllChangeRequests(env.DB);
+    expect(filterChangeRequests(rows, "", false).map((r) => r.personId)).toEqual(["mia"]);
+    expect(filterChangeRequests(rows, "", true)).toHaveLength(2);
+    expect(filterChangeRequests(rows, "leo", true).map((r) => r.personId)).toEqual(["leo"]);
+    expect(filterChangeRequests(rows, "leo", false)).toEqual([]);
+    expect(filterChangeRequests(rows, "PHONE", false).map((r) => r.personId)).toEqual(["mia"]);
+    expect(filterChangeRequests(rows, "adresse a paris", true).map((r) => r.personId)).toEqual(["leo"]);
+    expect(rows.find((r) => r.personId === "leo")!.doneAt).toBeTruthy();
+  });
+
+  it("show the Admin the open count and honour the done and search parameters", async () => {
+    await sendChangeRequest(env.DB, "mia", "a");
+    await sendChangeRequest(env.DB, "leo", "b");
+    await markDone(env.DB, (await listAllChangeRequests(env.DB))[0].id);
+    const cookie = await cookieFor("ada@example.org");
+    const hidden = (await call(adminLoader, "/admin/change-requests", cookie)) as { requests: unknown[]; openCount: number };
+    expect([hidden.requests.length, hidden.openCount]).toEqual([1, 1]);
+    const shown = (await call(adminLoader, "/admin/change-requests?done=1", cookie)) as { requests: unknown[] };
+    expect(shown.requests).toHaveLength(2);
   });
 });
