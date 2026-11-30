@@ -197,7 +197,9 @@ export default function CalendarSeven() {
           </p>
           <div className="form-actions">
             <button type="submit">{t("save")}</button>
-            <Link to={selected ? `${base}?t=${selected.id}` : base}>{t("calendar7.cancel")}</Link>
+            <Link className="button secondary" to={selected ? `${base}?t=${selected.id}` : base}>
+              {t("calendar7.cancel")}
+            </Link>
           </div>
         </Form>
       )}
@@ -440,7 +442,9 @@ function Questions({ id, outcome }: { id: string; outcome: Extract<FsgtOutcome, 
       )}
       <div className="form-actions">
         <button type="submit">{t("calendar7.import")}</button>
-        <Link to="">{t("calendar7.cancel")}</Link>
+        <Link className="button secondary" to="">
+          {t("calendar7.cancel")}
+        </Link>
       </div>
     </Form>
   );

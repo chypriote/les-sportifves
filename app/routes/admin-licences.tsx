@@ -80,7 +80,9 @@ export default function AdminLicences() {
             </label>
             <div className="form-actions">
               <button type="submit">{t("licences.import")}</button>
-              <Link to={here}>{t("licences.close")}</Link>
+              <Link className="button secondary" to={here}>
+                {t("licences.close")}
+              </Link>
             </div>
           </Form>
         </section>

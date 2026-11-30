@@ -148,7 +148,9 @@ export default function AdminTournaments() {
                         <button type="submit" name="status" value="scheduled">
                           {t("save")}
                         </button>
-                        <Link to={`${page}${seasonQuery ? `?${seasonQuery}` : ""}`}>{t("cancel")}</Link>
+                        <Link className="button secondary" to={`${page}${seasonQuery ? `?${seasonQuery}` : ""}`}>
+                          {t("cancel")}
+                        </Link>
                         <button type="submit" name="status" value="cancelled" className="danger">
                           {t("tournament.cancel")}
                         </button>
