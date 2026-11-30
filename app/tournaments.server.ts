@@ -48,7 +48,7 @@ export async function getTournamentFieldId(d1: D1Database): Promise<string | nul
   return row?.value ?? null;
 }
 
-const parisToday = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(new Date());
+export const parisToday = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(new Date());
 
 // Upcoming Sunday Tournaments follow the setting; past ones keep the Field they had.
 export async function setTournamentField(d1: D1Database, fieldId: string, today = parisToday()): Promise<{ error?: TournamentError }> {

@@ -44,6 +44,8 @@ export default [
   route("sign-out", "routes/sign-out.tsx"),
   route("admin/people", "routes/admin-people.tsx"),
   route("en/admin/people", "routes/admin-people.tsx", { id: "admin-people-en" }),
+  route("admin/people/new", "routes/admin-person-new.tsx"),
+  route("en/admin/people/new", "routes/admin-person-new.tsx", { id: "admin-person-new-en" }),
   route("admin/people/:id", "routes/admin-person.tsx"),
   route("en/admin/people/:id", "routes/admin-person.tsx", { id: "admin-person-en" }),
   ...["", "en/"].flatMap((p) => {
@@ -103,6 +105,8 @@ export default [
   route("en/admin/championnat", "routes/admin-championnat.tsx", { id: "admin-championnat-en" }),
   route("championnat", "routes/championnat.tsx"),
   route("en/championnat", "routes/championnat.tsx", { id: "championnat-en" }),
+  route("calendrier-foot-7", "routes/calendar-seven.tsx"),
+  route("en/calendrier-foot-7", "routes/calendar-seven.tsx", { id: "calendar-seven-en" }),
   route("championnat/:token/calendar.ics", "routes/championnat-feed.tsx"),
   route("api/auth/*", "routes/auth-api.tsx"),
 ] satisfies RouteConfig;

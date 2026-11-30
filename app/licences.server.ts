@@ -1,7 +1,7 @@
-import { asc, eq } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import { currentAdherents } from "./adherents.server";
-import { licences, people } from "./db/schema";
+import { licences, people, seasons, teamPlayers, teams } from "./db/schema";
 import { orNull } from "./form";
 import { teamNamesByPerson } from "./teams.server";
 import { differences, isValidLicence, namesDiffer, nameKey, parseLicenceCsv, type LicenceInput, type RowError } from "./licences";
@@ -189,10 +189,39 @@ export async function listOwnLicences(d1: D1Database, personId: string) {
 }
 
 
+export type LicenceName = { number: string; firstName: string; surname: string };
+export type CaptainLicences = {
+  team: { name: string; players: LicenceName[] } | null;
+  others: (LicenceName & { team: string | null })[];
+};
+
+const fullName = (l: LicenceName) => `${l.firstName} ${l.surname}`;
+const byName = (a: LicenceName, b: LicenceName) => fullName(a).localeCompare(fullName(b), "fr", { sensitivity: "base" });
+
 // For the paper Match Sheet: names as on the Licence and the number, no state, dates or contact data.
-export async function listLicenceNames(d1: D1Database) {
-  return drizzle(d1)
-    .select({ number: licences.number, firstName: licences.firstName, surname: licences.surname })
-    .from(licences)
-    .orderBy(asc(licences.surname), asc(licences.firstName));
+// "team": the viewer's own 7-a-side Team (none for an Admin who captains none). "others": every other Licence.
+export async function getCaptainLicences(d1: D1Database, personId: string, today: string): Promise<CaptainLicences> {
+  const db = drizzle(d1);
+  const [own] = await db
+    .select({ id: teams.id, name: teams.name, captainId: teams.captainId })
+    .from(teams)
+    .innerJoin(seasons, eq(seasons.id, teams.seasonId))
+    .where(and(eq(seasons.isCurrent, true), eq(teams.format, "seven"), eq(teams.captainId, personId)))
+    .orderBy(asc(teams.name))
+    .limit(1);
+  const all = await db
+    .select({ number: licences.number, firstName: licences.firstName, surname: licences.surname, personId: licences.personId })
+    .from(licences);
+  const members = own
+    ? new Set((await db.select({ id: teamPlayers.personId }).from(teamPlayers).where(eq(teamPlayers.teamId, own.id))).map((r) => r.id).concat(own.captainId ? [own.captainId] : []))
+    : new Set<string>();
+  const teamsOf = await teamNamesByPerson(d1, today);
+  const strip = ({ number, firstName, surname }: (typeof all)[number]): LicenceName => ({ number, firstName, surname });
+  return {
+    team: own ? { name: own.name, players: all.filter((l) => l.personId && members.has(l.personId)).map(strip).sort(byName) } : null,
+    others: all
+      .filter((l) => !l.personId || !members.has(l.personId))
+      .map((l) => ({ ...strip(l), team: l.personId ? (teamsOf.get(l.personId) ?? []).join(", ") || null : null }))
+      .sort(byName),
+  };
 }

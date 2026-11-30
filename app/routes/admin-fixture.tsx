@@ -70,7 +70,7 @@ export default function AdminFixture() {
             {t("fixtures.date")} <input type="date" name="date" defaultValue={fixture?.date} required />
           </label>{" "}
           <label>
-            {t("fixtures.kickoff")} <input type="time" name="kickoff" defaultValue={fixture?.kickoff} required />
+            {t("fixtures.kickoff")} <input type="time" name="kickoff" defaultValue={fixture?.kickoff ?? ""} required />
           </label>
         </p>
         <p>
