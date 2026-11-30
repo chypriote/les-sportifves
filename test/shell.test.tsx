@@ -93,7 +93,7 @@ describe("page shell", () => {
     const html = render(true, "/", { name: "Ana Roy", role: null });
     const navbar = html.slice(html.indexOf('class="navbar"'), html.indexOf("</header>"));
     expect(navbar).toMatch(/<span class="initials" aria-hidden="true">AR<\/span>/);
-    expect(navbar).toMatch(/class="button panel-go"[^>]*><svg[\s\S]*?<\/svg><span>Aller à mon espace<\/span>/);
+    expect(navbar).toMatch(/class="button"[^>]*><svg[\s\S]*?<\/svg><span>Aller à mon espace<\/span>/);
   });
 
   it("shows no public buttons on a signed-in page", () => {

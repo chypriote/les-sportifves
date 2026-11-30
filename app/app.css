@@ -269,7 +269,7 @@ p {
 
 /* On phones the navbar shows the initials circle in place of the name, and icons in place of text. */
 .navbar .who .initials,
-.navbar .panel-go svg {
+.navbar > .button svg {
   display: none;
 }
 
@@ -849,7 +849,7 @@ input[type="radio"] {
   .navbar .brand span,
   .navbar .who strong,
   .navbar .who span:not(.initials),
-  .navbar .panel-go span {
+  .navbar > .button span {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -867,14 +867,14 @@ input[type="radio"] {
     font-size: 17px;
   }
 
-  .navbar .panel-go {
+  .navbar > .button {
     width: 44px;
     height: 44px;
     padding: 0;
     justify-content: center;
   }
 
-  .navbar .panel-go svg {
+  .navbar > .button svg {
     display: block;
   }
 
