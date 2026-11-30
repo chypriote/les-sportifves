@@ -10,7 +10,7 @@ import { action as adminTeamAction } from "../app/routes/admin-team";
 import { action as adminTeamsAction, loader as adminTeamsLoader } from "../app/routes/admin-teams";
 import { loader as teamLoader } from "../app/routes/team";
 import { loader as teamsLoader } from "../app/routes/teams";
-import { createTeam, listTeams, removeTeam, navAccess, renameTeam, roleLabel, setCaptain, setPlayers, setSecondCaptain, setTeamKits } from "../app/teams.server";
+import { createTeam, getAdminTeam, listTeams, saveTeam, removeTeam, navAccess, renameTeam, roleLabel, setCaptain, setPlayers, setSecondCaptain, setTeamKits } from "../app/teams.server";
 
 const ORIGIN = "https://example.test";
 const db = drizzle(env.DB);
@@ -147,6 +147,36 @@ describe("Team management", () => {
     expect((await db.select().from(teams)).find((t) => t.name === "Colorés")).toMatchObject({ kitHome: ["#112233", "#ffffff"], kitAway: ["#445566"] });
     await call(adminTeamAction, "/admin/teams/t5a", "boss@example.org", { id: "t5a" }, { intent: "kits", kitHome: ["#d64545"] });
     expect((await db.select().from(teams)).find((t) => t.id === "t5a")?.kitHome).toEqual(["#d64545"]);
+  });
+
+  it("saves name, colours, players and Captains of a Team in one step", async () => {
+    const input = { name: " Condors bleus ", kitHome: ["#112233"], kitAway: [], playerIds: ["cap7", "p7", "free"], captainIds: ["cap7", "free"] };
+    expect(await saveTeam(env.DB, "t7", input)).toEqual({});
+    expect((await db.select().from(teams)).find((t) => t.id === "t7")).toMatchObject({ name: "Condors bleus", kitHome: ["#112233"], kitAway: null, captainId: "cap7", captain2Id: "free" });
+    expect((await db.select().from(teamPlayers)).filter((p) => p.teamId === "t7").map((p) => p.personId).sort()).toEqual(["cap7", "free", "p7"]);
+    const page = await getAdminTeam(env.DB, "t7");
+    expect(page).toMatchObject({ seasonName: "2026-27", captainIds: ["cap7", "free"] });
+    expect(page?.playerIds.sort()).toEqual(["cap7", "free", "p7"]);
+    expect(page?.members.find((m) => m.id === "p5a")).toMatchObject({ phone: "0633333333", otherTeams: ["Aigles"] });
+  });
+
+  it("refuses a save that breaks a rule, and writes nothing", async () => {
+    const ok = { name: "Aigles", kitHome: [], kitAway: [], playerIds: ["p5a", "free"], captainIds: ["free"] };
+    expect(await saveTeam(env.DB, "t5a", { ...ok, captainIds: ["p5a", "free"] })).toEqual({ error: "captainFull" });
+    expect(await saveTeam(env.DB, "t7", { ...ok, captainIds: ["p7", "free", "cap7"] })).toEqual({ error: "captainFull" });
+    expect(await saveTeam(env.DB, "t5a", { ...ok, name: " " })).toEqual({ error: "teamName" });
+    expect(await saveTeam(env.DB, "t5a", { ...ok, kitHome: ["red"] })).toEqual({ error: "teamColours" });
+    expect(await saveTeam(env.DB, "t5a", { ...ok, playerIds: ["p5a", "outsider"] })).toEqual({ error: "playerNoMembership" });
+    expect(await saveTeam(env.DB, "nope", ok)).toEqual({ error: "teamNotFound" });
+    expect((await db.select().from(teamPlayers)).filter((p) => p.teamId === "t5a").map((p) => p.personId)).toEqual(["p5a"]);
+    expect((await db.select().from(teams)).find((t) => t.id === "t5a")).toMatchObject({ name: "Aigles", captainId: "cap5a" });
+  });
+
+  it("saves through the Admin action and refuses other people", async () => {
+    const form = { intent: "save", name: "Aigles d'or", playerId: ["p5a", "free"], captainId: ["free"] };
+    expect(((await call(adminTeamAction, "/admin/teams/t5a", "cap5a@example.org", { id: "t5a" }, form)) as Response).status).toBe(403);
+    expect(await call(adminTeamAction, "/admin/teams/t5a", "boss@example.org", { id: "t5a" }, form)).toEqual({});
+    expect((await db.select().from(teams)).find((t) => t.id === "t5a")).toMatchObject({ name: "Aigles d'or", captainId: "free" });
   });
 });
 
@@ -310,5 +340,26 @@ describe("second Captain", () => {
     await setPlayers(env.DB, "t7", ["p7"]);
     expect((await db.select().from(teams)).find((t) => t.id === "t7")).toMatchObject({ captainId: null, captain2Id: null });
     expect((await navAccess(env.DB, "cap7", false)).licences).toBe(false);
+  });
+});
+
+describe("Admin Teams list", () => {
+  it("hides past Seasons by default, shows them on request, with Captains and player counts", async () => {
+    await db.insert(teams).values({ id: "old", seasonId: "2025-26", name: "Anciens", format: "seven" });
+    const hidden = (await call(adminTeamsLoader, "/admin/teams", "boss@example.org")) as { teams: { name: string }[] };
+    expect(hidden.teams.map((t) => t.name)).toEqual(["Aigles", "Bisons", "Condors"]);
+    const all = (await call(adminTeamsLoader, "/admin/teams?past=1", "boss@example.org")) as { teams: { name: string; past: boolean; captains: string[]; playerCount: number; format: string }[] };
+    expect(all.teams.map((t) => t.name)).toEqual(["Aigles", "Anciens", "Bisons", "Condors"]);
+    expect(all.teams.filter((t) => t.format === "seven").map((t) => t.name)).toEqual(["Anciens", "Condors"]);
+    expect(all.teams.find((t) => t.name === "Anciens")).toMatchObject({ past: true, captains: [], playerCount: 0 });
+    expect(all.teams.find((t) => t.name === "Condors")).toMatchObject({ past: false, captains: ["SEVEN cap7"], playerCount: 1 });
+  });
+
+  it("refuses a Team with no name and keeps the typed values", async () => {
+    const before = (await db.select().from(teams)).length;
+    const result = (await call(adminTeamsAction, "/admin/teams/new", "boss@example.org", {}, { name: " ", format: "seven", kitHome: ["#112233"] })) as { error: string; values: { format: string; kitHome: string[] } };
+    expect(result.error).toBe("teamName");
+    expect(result.values).toMatchObject({ format: "seven", kitHome: ["#112233"] });
+    expect(await db.select().from(teams)).toHaveLength(before);
   });
 });

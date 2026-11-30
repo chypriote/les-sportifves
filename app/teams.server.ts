@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, or } from "drizzle-orm";
+import { and, asc, eq, inArray, ne, or } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import { shortNames } from "./adherents";
 import { FORMATS, memberships, people, seasons, teamPlayers, teams, type Format } from "./db/schema";
@@ -165,25 +165,87 @@ export async function toggleCaptain(d1: D1Database, teamId: string, personId: st
   return {};
 }
 
-// Everything the admin Team page needs: the Team, its players, and the people who could join it.
+
+// One save for the whole Team page: name, colours, players and Captains. Nothing is written when a check fails.
+export async function saveTeam(
+  d1: D1Database,
+  id: string,
+  input: { name: string; kitHome: string[]; kitAway: string[]; playerIds: string[]; captainIds: string[] },
+): Promise<{ error?: TeamError }> {
+  const db = drizzle(d1);
+  const [team] = await db.select().from(teams).where(eq(teams.id, id));
+  if (!team) return { error: "teamNotFound" };
+  const name = parseName(input.name);
+  if (!name) return { error: "teamName" };
+  const five = team.format === "five";
+  const kitHome = parseKit(input.kitHome, five ? 1 : 3);
+  const kitAway = parseKit(input.kitAway, five ? 0 : 3);
+  if (kitHome === "invalid" || kitAway === "invalid") return { error: "teamColours" };
+  const captains = [...new Set(input.captainIds)];
+  if (captains.length > (five ? 1 : 2)) return { error: "captainFull" };
+  const played = await setPlayers(d1, id, input.playerIds);
+  if (played.error) return played;
+  const kept = captains.filter((c) => input.playerIds.includes(c));
+  await db.update(teams).set({ name, kitHome, kitAway, captainId: kept[0] ?? null, captain2Id: kept[1] ?? null }).where(eq(teams.id, id));
+  return {};
+}
+
+// Everything the admin Team page needs: the Team, its Season, its players, and the people who could join it
+// with the other Teams they play in this Season.
 export async function getAdminTeam(d1: D1Database, id: string) {
   const db = drizzle(d1);
   const [team] = await db.select().from(teams).where(eq(teams.id, id));
   if (!team) return null;
-  const members = await db
-    .select({ id: people.id, firstName: people.firstName, surname: people.surname })
+  const [season] = await db.select({ name: seasons.name }).from(seasons).where(eq(seasons.id, team.seasonId));
+  const rows = await db
+    .select({ id: people.id, firstName: people.firstName, surname: people.surname, phone: people.phone })
     .from(memberships)
     .innerJoin(people, eq(people.id, memberships.personId))
     .where(eq(memberships.seasonId, team.seasonId))
-    .orderBy(asc(people.firstName), asc(people.surname));
+    .orderBy(asc(people.surname), asc(people.firstName));
+  const links = await db
+    .select({ personId: teamPlayers.personId, name: teams.name })
+    .from(teamPlayers)
+    .innerJoin(teams, eq(teams.id, teamPlayers.teamId))
+    .where(and(eq(teams.seasonId, team.seasonId), ne(teams.id, id)))
+    .orderBy(asc(teams.name));
+  const members = rows.map((m) => ({ ...m, otherTeams: links.filter((l) => l.personId === m.id).map((l) => l.name) }));
   const players = await db.select({ id: teamPlayers.personId }).from(teamPlayers).where(eq(teamPlayers.teamId, id));
-  return { team, members, playerIds: players.map((p) => p.id) };
+  // A Captain plays in the Team, even if an old row says otherwise.
+  const playerIds = [...new Set([...players.map((p) => p.id), ...captainsOf(team)])];
+  return { team, seasonName: season?.name ?? team.seasonId, members, playerIds, captainIds: captainsOf(team) };
 }
 
-export async function listAdminTeams(d1: D1Database, forSeasonId?: string) {
-  const seasonId = forSeasonId ?? (await currentSeasonId(d1));
-  if (!seasonId) return [];
-  return drizzle(d1).select().from(teams).where(and(eq(teams.seasonId, seasonId), eq(teams.archived, false))).orderBy(asc(teams.name));
+export type AdminTeam = typeof teams.$inferSelect & { past: boolean; captains: string[]; playerCount: number };
+
+// Teams of one Season (the current one by default), with their Captains and player count. Past Seasons
+// are left out unless `includePast`. A Draft Season has its own list, asked for by id.
+export async function listAdminTeams(d1: D1Database, forSeasonId?: string, includePast = false): Promise<AdminTeam[]> {
+  const db = drizzle(d1);
+  const rows = await db
+    .select({ team: teams, current: seasons.isCurrent, draft: seasons.isDraft })
+    .from(teams)
+    .innerJoin(seasons, eq(seasons.id, teams.seasonId))
+    .orderBy(asc(teams.name));
+  const shown = rows.filter((r) => !r.team.archived && (forSeasonId ? r.team.seasonId === forSeasonId : r.current || (includePast && !r.draft)));
+  if (!shown.length) return [];
+  const ids = shown.map((r) => r.team.id);
+  const captainIds = shown.flatMap((r) => captainsOf(r.team));
+  const holders = captainIds.length ? await db.select({ id: people.id, firstName: people.firstName, surname: people.surname }).from(people).where(inArray(people.id, captainIds)) : [];
+  const names = new Map(holders.map((p) => [p.id, `${p.surname.toLocaleUpperCase()} ${p.firstName}`]));
+  const counts = new Map<string, number>();
+  for (const l of await db.select({ teamId: teamPlayers.teamId }).from(teamPlayers).where(inArray(teamPlayers.teamId, ids))) counts.set(l.teamId, (counts.get(l.teamId) ?? 0) + 1);
+  return shown.map((r) => ({
+    ...r.team,
+    past: !r.current && !r.draft,
+    captains: captainsOf(r.team).map((id) => names.get(id)!),
+    playerCount: counts.get(r.team.id) ?? 0,
+  }));
+}
+
+// The Seasons a Team can be created in.
+export async function listTeamSeasons(d1: D1Database) {
+  return drizzle(d1).select({ id: seasons.id, name: seasons.name, isCurrent: seasons.isCurrent }).from(seasons).where(or(eq(seasons.isCurrent, true), eq(seasons.isDraft, true))).orderBy(asc(seasons.startDate));
 }
 
 // Who the viewer may see the full phone number of: a 5-a-side Captain gets the other 5-a-side
