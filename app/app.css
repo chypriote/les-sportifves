@@ -3582,3 +3582,74 @@ button.danger {
   padding: var(--space-2) var(--space-3);
   border-radius: 6px;
 }
+
+/* Admin Sunday Tournaments */
+.tournament-table tr.next {
+  background: var(--selected);
+  box-shadow: inset 4px 0 0 var(--accent);
+}
+
+.tournament-table tr.cancelled td {
+  color: var(--mute);
+}
+
+.tournament-table .pill {
+  margin-left: var(--space-2);
+}
+
+.form-link {
+  margin-right: var(--space-2);
+}
+
+.form-link.set {
+  color: var(--pill-ink);
+}
+
+.form-link.missing {
+  color: var(--warn-ink);
+}
+
+.edit-card {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 2px solid var(--ink);
+  border-radius: 8px;
+}
+
+.button-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: var(--space-3);
+}
+
+button.danger {
+  margin-left: auto;
+  background: var(--danger);
+  color: #fff;
+}
+
+@media (max-width: 760px) {
+  .tournament-table thead {
+    display: none;
+  }
+
+  .tournament-table,
+  .tournament-table tbody,
+  .tournament-table tr,
+  .tournament-table td {
+    display: block;
+  }
+
+  .tournament-table tr {
+    margin-bottom: var(--space-3);
+    padding: var(--space-3);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+  }
+}
+
+.mute {
+  color: var(--mute);
+}
