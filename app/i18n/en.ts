@@ -508,4 +508,13 @@ export const en: Partial<Record<MessageKey, string>> = {
   "adherents.colTeams": "Teams",
   "adherents.empty": "Nobody is registered yet.",
   "adherents.add": "Add a person",
+  "adherents.search": "Search",
+  "adherents.team": "Team",
+  "adherents.allTeams": "All teams",
+  "adherents.view": "View",
+  "adherents.viewList": "List",
+  "adherents.viewTeams": "By team",
+  "adherents.colPhone": "Phone",
+  "adherents.phoneHidden": "…",
+  "adherents.noMatch": "Nobody matches.",
 };
