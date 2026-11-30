@@ -1779,6 +1779,108 @@ input[type="radio"] {
 
 .certificate-tools input {
   flex: 1 1 240px;
+
+/* Card (DESIGN.md "Containers") */
+.card {
+  margin: 0 0 var(--space-4);
+  padding: var(--space-4);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.card h2 {
+  margin: 0 0 var(--space-3);
+  font-size: 22px;
+}
+
+/* /me */
+.me-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.me-head .me-who {
+  flex: 1;
+  min-width: 0;
+}
+
+.me-head h2 {
+  margin: 0;
+}
+
+.me-teams {
+  margin: var(--space-1) 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  color: var(--mute);
+}
+
+.me-photo {
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.initials {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: var(--nav);
+  color: var(--nav-active);
+  font: 700 24px var(--head);
+}
+
+.me-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.def-rows {
+  margin: 0;
+}
+
+.def-rows > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.def-rows dt {
+  font: 700 11px var(--body);
+  text-transform: uppercase;
+  color: var(--mute);
+}
+
+.def-rows dd {
+  margin: 0;
+  font-weight: 700;
+  text-align: right;
+}
+
+.doc-lines {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.doc-lines > li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-2) 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
 }
 
 .pill.neutral {
@@ -1836,6 +1938,14 @@ input[type="radio"] {
 
   .certificates .certificate-form-row {
     margin-top: calc(-1 * var(--space-3));
+
+@media (max-width: 760px) {
+  .me-columns {
+    grid-template-columns: 1fr;
+  }
+
+  .me-head {
+    flex-wrap: wrap;
   }
 /* /payments: one card per Season. */
 .pay-seasons {
