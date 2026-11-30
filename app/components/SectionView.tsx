@@ -115,7 +115,7 @@ function Discount({ text, lang }: { text: string; lang: Lang }) {
   );
 }
 
-export function SectionView({ section, lang, turnstileSiteKey, variant }: { section: Section; lang: Lang; turnstileSiteKey?: string; variant?: Variant }) {
+export function SectionView({ section, lang, turnstileSiteKey, variant, hideTitle }: { section: Section; lang: Lang; turnstileSiteKey?: string; variant?: Variant; hideTitle?: boolean }) {
   const t = (key: MessageKey) => translate(lang, { fr, en }, key);
   const { kind, content } = section;
   const title = pick(lang, content.title);
@@ -125,7 +125,7 @@ export function SectionView({ section, lang, turnstileSiteKey, variant }: { sect
   const discount = variant === "discount" && parseDiscount(text).rows.length > 0;
   return (
     <section className={kind === "hero" ? "hero" : [`s-${kind}`, variant === "discount" && !discount ? undefined : variant].filter(Boolean).join(" ")}>
-      {title && <h2>{title}</h2>}
+      {title && !hideTitle && <h2>{title}</h2>}
       {image && (
         <img
           src={image}

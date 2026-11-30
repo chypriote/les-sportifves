@@ -92,7 +92,7 @@ export default function Fields() {
                     </span>
                   )}
                   <h2>
-                    <Link className="field-link" to={`${prefix}/fields/${f.id}`}>
+                    <Link className="field-card-link" to={`${prefix}/fields/${f.id}`}>
                       {f.name}
                     </Link>
                   </h2>

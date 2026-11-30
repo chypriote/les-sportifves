@@ -559,6 +559,7 @@ export const en: Partial<Record<MessageKey, string>> = {
   "error.championnatNothing": "There are no Fixtures to publish.",
   "error.championnatFixture": "This edit is not valid (Wednesday, Field, time or free Teams).",
   "adherent.reglement": "The rules",
+  "adherent.intro": "Insurance, contacts and statutes of the association.",
   "reglement.title": "Rules",
   "reglement.back": "‹ Members' area",
   "reglement.copyLink": "Copy the link",
