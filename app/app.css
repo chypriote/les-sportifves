@@ -2616,3 +2616,87 @@ section .field-cards li.field-card,
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Admin Licences */
+.lic-bar {
+  padding: 10px 14px;
+  border-radius: 8px;
+  font: 700 13px var(--body);
+  margin: var(--space-3) 0;
+}
+.lic-bar a {
+  color: inherit;
+  text-decoration: none;
+}
+.lic-bar-warn {
+  background: var(--warn);
+  color: var(--warn-ink);
+}
+.lic-bar-ok {
+  background: var(--pill);
+  color: var(--pill-ink);
+}
+.lic-bar-danger {
+  background: var(--danger-soft);
+  color: var(--danger-ink);
+}
+.lic-handle {
+  list-style: none;
+  margin: 0 0 var(--space-4);
+  padding: var(--space-3);
+  background: var(--warn-soft);
+  border: 1px solid var(--warn-line);
+  border-radius: 8px;
+}
+.lic-handle li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+}
+.lic-link {
+  display: flex;
+  gap: var(--space-2);
+}
+.lic-tools {
+  display: flex;
+  gap: var(--space-2);
+  margin: var(--space-4) 0;
+}
+.lic-tools input {
+  flex: 1;
+}
+.lic-expired td {
+  color: var(--mute);
+}
+.lic-warn {
+  color: var(--warn-line);
+}
+.lic-buttons {
+  display: flex;
+  gap: var(--space-3);
+}
+
+@media (max-width: 760px) {
+  .lic-table thead {
+    display: none;
+  }
+  .lic-table,
+  .lic-table tbody,
+  .lic-table tr,
+  .lic-table td {
+    display: block;
+  }
+  .lic-table tr {
+    margin-bottom: var(--space-2);
+    padding: var(--space-2);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--surface);
+  }
+  .lic-table td {
+    border: 0;
+    padding: 2px 8px;
+  }
+}

@@ -1,10 +1,12 @@
 import { env } from "cloudflare:workers";
-import { Form, Link, useActionData, useLoaderData } from "react-router";
-import { Heading } from "../components/Heading";
+import { useState } from "react";
+import { Form, Link, useActionData, useLoaderData, useSearchParams } from "react-router";
+import { PitchBanner } from "../components/PitchBanner";
 import { Layout } from "../components/Layout";
 import { useDates } from "../dates";
 import { useLang, useT } from "../i18n";
 import { formText } from "../form";
+import { nameKey } from "../licences";
 import { getLicencesPage, importLicences, linkLicence, skipLicence } from "../licences.server";
 import { requireAdmin, today } from "../session.server";
 import type { Route } from "./+types/admin-licences";
@@ -38,26 +40,51 @@ export default function AdminLicences() {
   const prefix = useLang() === "en" ? "/en" : "";
   const page = useLoaderData<typeof loader>();
   const result = useActionData<typeof action>();
+  const [params] = useSearchParams();
+  const [search, setSearch] = useState("");
+  const [filter, setFilter] = useState<"all" | "valid" | "expired">("all");
   const summary = result && "summary" in result ? result.summary : null;
+  const showImport = params.has("import");
+  const showMissing = params.has("missing");
+  const here = `${prefix}/admin/licences`;
+  const needle = nameKey(search);
+  const rows = page.linked.filter(
+    (l) =>
+      (filter === "all" || (filter === "valid") === l.valid) &&
+      (!needle || nameKey(`${l.firstName} ${l.surname} ${l.personName} ${l.number}`).includes(needle)),
+  );
+  const toLink = page.unlinked.length;
   return (
     <Layout>
-      <Heading>{t("licences.title")}</Heading>
+      <PitchBanner
+        title={t("licences.admin.title")}
+        actions={
+          <>
+            <Link className="button secondary" to={`${here}?import=1`}>
+              <span aria-hidden="true">⇪</span> <span className="label">{t("licences.importButton")}</span>
+            </Link>
+            <Link className="button" to={`${prefix}/admin/licences/new`}>
+              <span aria-hidden="true">+</span> <span className="label">{t("licences.new")}</span>
+            </Link>
+          </>
+        }
+      />
       {result && "error" in result && result.error && <p role="alert">{t(`error.${result.error}`)}</p>}
 
-      <h2>{t("licences.import")}</h2>
-      <Form method="post" encType="multipart/form-data">
-        <input type="hidden" name="intent" value="import" />
-        <label>
-          {t("licences.file")} <input type="file" name="file" accept=".csv,text/csv" required />
-        </label>{" "}
-        <button type="submit">{t("licences.import")}</button>
-      </Form>
+      {showImport && (
+        <section className="card lic-import">
+          <Form method="post" encType="multipart/form-data">
+            <input type="hidden" name="intent" value="import" />
+            <label>
+              {t("licences.file")} <input type="file" name="file" accept=".csv,text/csv" required />
+            </label>{" "}
+            <button type="submit">{t("licences.import")}</button> <Link to={here}>{t("licences.close")}</Link>
+          </Form>
+        </section>
+      )}
       {summary && (
-        <div role="status">
-          <p>
-            {t("licences.imported")} {summary.imported} - {t("licences.linked")} {summary.linked} - {t("licences.waiting")}{" "}
-            {summary.waiting}
-          </p>
+        <div role="status" className="lic-bar lic-bar-ok">
+          {t("licences.imported")} {summary.imported} - {t("licences.linked")} {summary.linked} - {t("licences.waiting")} {summary.waiting}
           {summary.errors.length > 0 && (
             <ul>
               {summary.errors.map((e) => (
@@ -70,57 +97,122 @@ export default function AdminLicences() {
         </div>
       )}
 
-      <h2>{t("licences.waiting")}</h2>
-      <ul>
-        {page.unlinked.map((l) => (
-          <li key={l.number}>
-            {l.number} - {l.firstName} {l.surname} {l.birthDate ? fmt.date(l.birthDate) : ""} {l.skipped ? `(${t("licences.skipped")})` : ""}
-            <Form method="post">
-              <input type="hidden" name="intent" value="link" />
-              <input type="hidden" name="number" value={l.number} />
-              <select name="personId" aria-label={t("licences.person")}>
-                {page.people.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
-                  </option>
-                ))}
-              </select>{" "}
-              <button type="submit">{t("licences.link")}</button>
-            </Form>
-            {!l.skipped && (
-              <Form method="post">
-                <input type="hidden" name="intent" value="skip" />
-                <input type="hidden" name="number" value={l.number} />
-                <button type="submit">{t("licences.skip")}</button>
-              </Form>
-            )}
-          </li>
-        ))}
-      </ul>
+      {toLink > 0 && (
+        <>
+          <p className="lic-bar lic-bar-warn">
+            {toLink === 1 ? t("licences.toLink.one") : t("licences.toLink").replace("{n}", String(toLink))}
+          </p>
+          <ul className="lic-handle">
+            {page.unlinked.map((l) => (
+              <li key={l.number}>
+                <span className="lic-number">{l.number}</span>
+                <strong>
+                  {l.firstName} {l.surname}
+                </strong>
+                <span>{l.birthDate ? fmt.date(l.birthDate) : ""}</span>
+                <Form method="post" className="lic-link">
+                  <input type="hidden" name="intent" value="link" />
+                  <input type="hidden" name="number" value={l.number} />
+                  <select name="personId" aria-label={t("licences.person")} defaultValue={l.suggestion ?? ""}>
+                    {l.suggestion === null && <option value="" disabled></option>}
+                    {page.people.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.name}
+                      </option>
+                    ))}
+                  </select>
+                  <button type="submit">{t("licences.link")}</button>
+                </Form>
+                <Form method="post">
+                  <input type="hidden" name="intent" value="skip" />
+                  <input type="hidden" name="number" value={l.number} />
+                  <button type="submit" className="secondary">
+                    {t("licences.skip")}
+                  </button>
+                </Form>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
 
-      <h2>{t("licences.missing")}</h2>
-      <ul>
-        {page.missing.map((p) => (
-          <li key={p.id}>
-            <Link to={`${prefix}/admin/people/${p.id}`}>{p.name}</Link>
-          </li>
-        ))}
-      </ul>
+      {page.missing.length > 0 && (
+        <p className="lic-bar lic-bar-danger">
+          <Link to={showMissing ? here : `${here}?missing=1`}>
+            {t("licences.missingBar").replace("{n}", String(page.missing.length))} ›
+          </Link>
+        </p>
+      )}
+      {showMissing && (
+        <table className="lic-table">
+          <thead>
+            <tr>
+              <th>{t("licences.name")}</th>
+              <th>{t("licences.team")}</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {page.missing.map((p) => (
+              <tr key={p.id}>
+                <td>
+                  <Link to={`${prefix}/admin/people/${p.id}`}>{p.name}</Link>
+                </td>
+                <td>{p.teams.join(", ")}</td>
+                <td>
+                  <span className="pill warn">{p.reason === "expired" ? t("licences.expired") : t("licences.none")}</span>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
 
-      <h2>{t("licences.all")}</h2>
-      <p>
-        <Link to={`${prefix}/admin/licences/new`}>{t("licences.add")}</Link>
-      </p>
-      <ul>
-        {page.linked.map((l) => (
-          <li key={l.number}>
-            <Link to={`${prefix}/admin/licences/${encodeURIComponent(l.number)}`}>{l.number}</Link> - {l.firstName} {l.surname}{" "}
-            {l.birthDate ? fmt.date(l.birthDate) : ""} - {l.state} {fmt.date(l.validFrom)} / {fmt.date(l.validUntil)} - {l.personName}
-            {l.valid ? "" : ` - ${t("licences.notValid")}`}
-            {l.differs ? ` - ${t("licences.differs")}` : ""}
-          </li>
-        ))}
-      </ul>
+      <div className="lic-tools">
+        <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t("licences.search")} aria-label={t("licences.search")} />
+        <select value={filter} onChange={(e) => setFilter(e.target.value as typeof filter)} aria-label={t("licences.state")}>
+          <option value="all">{t("licences.filter.all")}</option>
+          <option value="valid">{t("licences.filter.valid")}</option>
+          <option value="expired">{t("licences.filter.expired")}</option>
+        </select>
+      </div>
+      <table className="lic-table">
+        <thead>
+          <tr>
+            <th>{t("licences.number")}</th>
+            <th>{t("licences.name")}</th>
+            <th>{t("licences.person")}</th>
+            <th></th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((l) => (
+            <tr key={l.number} className={l.valid ? undefined : "lic-expired"}>
+              <td>{l.number}</td>
+              <td>
+                {l.firstName} {l.surname}{" "}
+                {l.differs && (
+                  <span title={t("licences.differs")} role="img" aria-label={t("licences.differs")} className="lic-warn">
+                    ⚠
+                  </span>
+                )}
+              </td>
+              <td>{l.personName}</td>
+              <td>
+                <span title={l.valid ? t("licences.valid") : t("licences.expired")} role="img" aria-label={l.valid ? t("licences.valid") : t("licences.expired")}>
+                  {l.valid ? "✓" : "✗"}
+                </span>
+              </td>
+              <td>
+                <Link to={`${prefix}/admin/licences/${encodeURIComponent(l.number)}`} title={t("licences.edit")} aria-label={t("licences.edit")}>
+                  ✎
+                </Link>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </Layout>
   );
 }

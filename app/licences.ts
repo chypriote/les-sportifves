@@ -150,9 +150,21 @@ export function isValidLicence(l: { state: string; validFrom: string; validUntil
   return l.state.trim().toLowerCase() === "active" && l.validFrom <= today && today <= l.validUntil;
 }
 
-export function namesDiffer(
+export type Difference = "firstName" | "surname" | "birthDate";
+
+// What on the Licence is not the same as on the person record.
+export function differences(
   l: { firstName: string; surname: string; birthDate: string | null },
   p: { firstName: string; surname: string; birthDate: string | null },
-) {
-  return nameKey(l.firstName) !== nameKey(p.firstName) || nameKey(l.surname) !== nameKey(p.surname) || (l.birthDate ?? "") !== (p.birthDate ?? "");
+): Difference[] {
+  const found: Difference[] = [];
+  if (nameKey(l.firstName) !== nameKey(p.firstName)) found.push("firstName");
+  if (nameKey(l.surname) !== nameKey(p.surname)) found.push("surname");
+  if ((l.birthDate ?? "") !== (p.birthDate ?? "")) found.push("birthDate");
+  return found;
 }
+
+export const namesDiffer = (
+  l: { firstName: string; surname: string; birthDate: string | null },
+  p: { firstName: string; surname: string; birthDate: string | null },
+) => differences(l, p).length > 0;

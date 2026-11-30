@@ -4,7 +4,7 @@ import { currentAdherents } from "./adherents.server";
 import { licences, people, seasons, teamPlayers, teams } from "./db/schema";
 import { orNull } from "./form";
 import { teamNamesByPerson } from "./teams.server";
-import { isValidLicence, namesDiffer, nameKey, parseLicenceCsv, type LicenceInput, type RowError } from "./licences";
+import { differences, isValidLicence, namesDiffer, nameKey, parseLicenceCsv, type LicenceInput, type RowError } from "./licences";
 
 export type LicenceError = RowError["error"] | "licenceFile" | "licencePerson" | "licenceExists";
 export type ImportResult = { imported: number; linked: number; waiting: number; errors: RowError[] };
@@ -137,7 +137,13 @@ export async function getLicencesPage(d1: D1Database, today: string) {
   const everyone = await db.select().from(people).orderBy(asc(people.surname), asc(people.firstName));
   const byId = new Map(everyone.map((p) => [p.id, p]));
   const all = await db.select().from(licences).orderBy(asc(licences.surname), asc(licences.firstName));
-  const unlinked = all.filter((l) => !l.personId);
+  // A skipped row needs no link; a suggestion is the one person with the same names.
+  const unlinked = all
+    .filter((l) => !l.personId && !l.skipped)
+    .map((l) => {
+      const same = everyone.filter((p) => nameKey(p.firstName) === nameKey(l.firstName) && nameKey(p.surname) === nameKey(l.surname));
+      return { ...l, suggestion: same.length === 1 ? same[0].id : null };
+    });
   const linked = all
     .filter((l) => l.personId)
     .map((l) => {
@@ -145,11 +151,25 @@ export async function getLicencesPage(d1: D1Database, today: string) {
       return { ...l, personName: `${p.firstName} ${p.surname}`, differs: namesDiffer(l, p), valid: isValidLicence(l, today) };
     });
   const validOwners = new Set(linked.filter((l) => l.valid).map((l) => l.personId));
+  const holders = new Set(linked.map((l) => l.personId));
+  const teamNames = await teamNamesByPerson(d1, today);
   const missing = (await currentAdherents(d1, today))
     .map((r) => r.person)
     .filter((p) => !validOwners.has(p.id))
-    .map((p) => ({ id: p.id, name: `${p.firstName} ${p.surname}` }));
+    .map((p) => ({
+      id: p.id,
+      name: `${p.firstName} ${p.surname}`,
+      teams: teamNames.get(p.id) ?? [],
+      reason: holders.has(p.id) ? ("expired" as const) : ("none" as const),
+    }));
   return { people: everyone.map((p) => ({ id: p.id, name: `${p.firstName} ${p.surname}` })), unlinked, linked, missing };
+}
+
+// What on a Licence differs from its linked person record.
+export async function licenceDifferences(d1: D1Database, licence: { personId: string | null; firstName: string; surname: string; birthDate: string | null }) {
+  if (!licence.personId) return [];
+  const [p] = await drizzle(d1).select().from(people).where(eq(people.id, licence.personId));
+  return p ? differences(licence, p) : [];
 }
 
 // An Adherent's own Licences: number, names, state and dates, never the contact data.
