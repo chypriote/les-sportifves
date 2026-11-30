@@ -5,8 +5,10 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { fieldPhotos, fields, shoeAdvice } from "../app/db/schema";
 import { getField, saveField, type FieldInput } from "../app/fields.server";
 import {
+  deleteShoeAdvice,
   getShoeAdvice,
   listShoeAdvice,
+  listShoeAdviceUsage,
   readShoePicture,
   saveShoeAdvice,
   type ShoeAdviceInput,
@@ -126,17 +128,49 @@ describe("shoe advice on Fields", () => {
     }
   });
 
-  it("needs a record that exists, for a Field the association uses", async () => {
-    expect(await saveField(env.DB, "admin", null, field(""))).toEqual({ errors: { shoeAdvice: true } });
+  it("needs a record that exists, or none", async () => {
+    const none = await saveField(env.DB, "admin", null, field(""));
+    expect(none).toHaveProperty("id");
+    await db.delete(fields);
     expect(await saveField(env.DB, "admin", null, field("nope"))).toEqual({ errors: { shoeAdvice: true } });
     expect(await db.select().from(fields)).toHaveLength(0);
   });
 
-  it("takes no record on an away Field", async () => {
+  it("takes a record on an away Field", async () => {
     const id = await make();
     const res = await saveField(env.DB, "admin", null, { ...field(id), isUsed: false });
     const { field: f, shoeAdvice: advice } = await getField(env.DB, "admin", (res as { id: string }).id);
+    expect(f.shoeAdviceId).toBe(id);
+    expect(advice).toMatchObject({ id });
+  });
+});
+
+describe("shoe advice usage and delete", () => {
+  it("counts the Fields that use a record, by name", async () => {
+    const used = await make();
+    const unused = await make({ ...indoor, nameFr: "Crampons moulés" });
+    await saveField(env.DB, "admin", null, field(used, "B"));
+    await saveField(env.DB, "admin", null, field(used, "A"));
+    const rows = await listShoeAdviceUsage(env.DB, "admin");
+    expect(rows.find((r) => r.id === used)?.fieldNames).toEqual(["A", "B"]);
+    expect(rows.find((r) => r.id === unused)?.fieldNames).toEqual([]);
+    await expect(listShoeAdviceUsage(env.DB, "adherent")).rejects.toMatchObject({ status: 403 });
+  });
+
+  it("deletes a record that Fields use; those Fields keep no shoe advice", async () => {
+    const id = await make();
+    const res = await saveField(env.DB, "admin", null, field(id));
+    await deleteShoeAdvice(env.DB, env.FILES, "admin", id);
+    expect(await db.select().from(shoeAdvice)).toHaveLength(0);
+    expect((await env.FILES.list({ prefix: `shoe-advice/${id}/` })).objects).toHaveLength(0);
+    const { field: f, shoeAdvice: advice } = await getField(env.DB, "admin", (res as { id: string }).id);
     expect(f.shoeAdviceId).toBeNull();
     expect(advice).toBeNull();
+  });
+
+  it("is deleted by Admins only", async () => {
+    const id = await make();
+    await expect(deleteShoeAdvice(env.DB, env.FILES, "adherent", id)).rejects.toMatchObject({ status: 403 });
+    await expect(deleteShoeAdvice(env.DB, env.FILES, "admin", "nope")).rejects.toMatchObject({ status: 404 });
   });
 });

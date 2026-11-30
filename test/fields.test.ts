@@ -72,15 +72,20 @@ describe("what a Field has", () => {
     });
   });
 
-  it("needs at least one Format, a French description and a shoe advice", async () => {
+  it("needs at least one Format and a French description", async () => {
     const res = await saveField(env.DB, "admin", null, {
       ...used,
       fiveASide: false,
       descriptionFr: " ",
-      shoeAdviceId: "",
     });
-    expect(res).toEqual({ errors: { format: true, descriptionFr: true, shoeAdvice: true } });
+    expect(res).toEqual({ errors: { format: true, descriptionFr: true } });
     expect(await db.select().from(fields)).toHaveLength(0);
+  });
+
+  it("links a shoe advice that exists, and accepts none", async () => {
+    expect(await saveField(env.DB, "admin", null, { ...used, shoeAdviceId: "nope" })).toEqual({ errors: { shoeAdvice: true } });
+    const id = await make({ ...used, shoeAdviceId: "" });
+    expect((await getField(env.DB, "admin", id)).field.shoeAdviceId).toBeNull();
   });
 
   it("accepts a Field with no English text", async () => {
@@ -93,7 +98,7 @@ describe("what a Field has", () => {
     expect(res).toEqual({ errors: { mapsUrl: true } });
   });
 
-  it("needs a name and an address, and nothing else, for an away Field", async () => {
+  it("needs a name and an address, and keeps only the shoe advice, for an away Field", async () => {
     expect(await saveField(env.DB, "admin", null, { ...away, name: "", address: "" })).toEqual({
       errors: { name: true, address: true },
     });
@@ -103,7 +108,7 @@ describe("what a Field has", () => {
       isUsed: false,
       fiveASide: false,
       descriptionFr: null,
-      shoeAdviceId: null,
+      shoeAdviceId: "crampons",
       mapsUrl: null,
     });
   });
@@ -142,6 +147,15 @@ describe("order of the Fields", () => {
     expect(await names("adherent")).toEqual(["B", "A"]);
   });
 
+  it("gives each Field its first photo as cover", async () => {
+    const a = await make({ ...used, name: "A" });
+    await make({ ...used, name: "B" });
+    await addPhoto(env.DB, env.FILES, "admin", a, photo("guide"));
+    const { id: first } = (await addPhoto(env.DB, env.FILES, "admin", a, photo("field"))) as { id: string };
+    await addPhoto(env.DB, env.FILES, "admin", a, photo("field", "Autre"));
+    expect((await listFields(env.DB, "adherent")).map((f) => f.coverId)).toEqual([first, null]);
+  });
+
   it("keeps the order after an edit", async () => {
     const a = await make({ ...used, name: "A" });
     const b = await make({ ...used, name: "B" });
@@ -170,6 +184,14 @@ describe("English falls back to French", () => {
 });
 
 describe("photos", () => {
+  it("returns the shared shoe advice, and no guide or photos when the Field has none", async () => {
+    const id = await make(used);
+    const page = await getField(env.DB, "adherent", id);
+    expect(page.shoeAdvice).toMatchObject({ id: "crampons", nameFr: "Crampons moulés", hasPicture: false });
+    expect(page.guide).toEqual([]);
+    expect(page.photos).toEqual([]);
+  });
+
   it("keeps the photo guide in order, with captions, apart from the photos of the Field", async () => {
     const id = await make(used);
     await addPhoto(env.DB, env.FILES, "admin", id, photo("guide", "Entrée"));
@@ -262,10 +284,10 @@ describe("access rules", () => {
     expect(await db.select().from(fields)).toHaveLength(1);
   });
 
-  it("gives Adherents no page for an away Field, and lists it for Admins only", async () => {
+  it("gives Adherents no page for an away Field, and lists it for nobody", async () => {
     const id = await make(away);
     expect(await listFields(env.DB, "adherent")).toHaveLength(0);
-    expect(await listFields(env.DB, "admin")).toHaveLength(1);
+    expect(await listFields(env.DB, "admin")).toHaveLength(0);
     await expect(getField(env.DB, "adherent", id)).rejects.toMatchObject({ status: 404 });
     expect((await getField(env.DB, "admin", id)).field.isUsed).toBe(false);
   });

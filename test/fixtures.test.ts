@@ -44,12 +44,12 @@ async function cookieFor(email: string) {
   return res.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ");
 }
 
-async function call(fn: unknown, path: string, email: string | null, params: Record<string, string> = {}, form?: Record<string, string>) {
+async function call(fn: unknown, path: string, email: string | null, params: Record<string, string> = {}, form?: Record<string, string | string[]>) {
   const headers: Record<string, string> = email ? { cookie: await cookieFor(email) } : {};
   let body: FormData | undefined;
   if (form) {
     body = new FormData();
-    for (const [k, v] of Object.entries(form)) body.append(k, v);
+    for (const [k, v] of Object.entries(form)) for (const x of [v].flat()) body.append(k, x);
   }
   const request = new Request(ORIGIN + path, { method: body ? "POST" : "GET", headers, body });
   try {
@@ -115,7 +115,7 @@ describe("Fixtures", () => {
     })) as { id: string };
     expect(await db.select().from(opponents)).toHaveLength(1);
     const [row] = await db.select().from(fixtures).where(eq(fixtures.id, made.id));
-    const [field] = await db.select().from(fields).where(eq(fields.id, row.fieldId));
+    const [field] = await db.select().from(fields).where(eq(fields.id, row.fieldId!));
     expect(field).toMatchObject({ name: "Parc Sud", address: "3 avenue Foch", isUsed: false, fiveASide: false, sevenASide: false });
   });
 
@@ -192,6 +192,31 @@ describe("Opponent colours", () => {
   });
 });
 
+describe("/admin/opponents", () => {
+  it("saves the name and the colours together, and refuses a bad name without touching the colours", async () => {
+    await db.insert(opponents).values({ id: "opp", name: "Libre" });
+    const save = (name: string, kitHome: string[]) =>
+      call(adminOpponentsAction, "/admin/opponents", "boss@example.org", {}, { intent: "save", id: "opp", name, kitHome });
+    await save("Rivaux FC", ["#111111"]);
+    expect((await listOpponents(env.DB))[0]).toMatchObject({ name: "Rivaux FC", kitHome: ["#111111"] });
+    expect(await save(" ", ["#222222"])).toEqual({ error: "opponentName" });
+    expect((await listOpponents(env.DB))[0]).toMatchObject({ name: "Rivaux FC", kitHome: ["#111111"] });
+  });
+
+  it("archives, unarchives, and refuses to delete an Opponent that has Fixtures", async () => {
+    await createFixture(env.DB, "t7", base);
+    const [o] = await db.select().from(opponents);
+    const run = (intent: string) => call(adminOpponentsAction, "/admin/opponents", "boss@example.org", {}, { intent, id: o.id });
+    await run("archive");
+    expect((await listOpponents(env.DB)).map((x) => x.id)).toEqual([]);
+    expect((await listOpponents(env.DB, true)).map((x) => x.id)).toEqual([o.id]);
+    await run("unarchive");
+    expect((await listOpponents(env.DB)).map((x) => x.id)).toEqual([o.id]);
+    expect(await run("delete")).toEqual({ error: "opponentHasFixtures" });
+    expect(await db.select().from(opponents)).toHaveLength(1);
+  });
+});
+
 describe("Access", () => {
   const form = { date: "2026-10-04", kickoff: "10:30", newOpponent: "X", fieldId: "home", status: "scheduled" };
 
@@ -206,6 +231,28 @@ describe("Access", () => {
     const ok = (await call(adminFixtureAction, "/admin/teams/t7/fixtures/new", "boss@example.org", { teamId: "t7" }, form)) as Response;
     expect(ok.status).toBe(302);
     expect(await db.select().from(fixtures)).toHaveLength(1);
+  });
+
+  it("makes a new Fixture scheduled and without a score, whatever the form sends", async () => {
+    const res = (await call(adminFixtureAction, "/admin/teams/t7/fixtures/new", "boss@example.org", { teamId: "t7" }, {
+      ...form,
+      status: "cancelled",
+      ourScore: "3",
+      theirScore: "1",
+    })) as Response;
+    expect(res.status).toBe(302);
+    expect(await db.select().from(fixtures)).toMatchObject([{ status: "scheduled", ourScore: null, theirScore: null }]);
+  });
+
+  it("edits status, note and score of a Fixture and keeps the new Opponent made on the spot", async () => {
+    const { id } = (await createFixture(env.DB, "t7", base)) as { id: string };
+    const edit = { ...form, newOpponent: "Les Nouveaux", status: "postponed", note: "à jouer en mars", ourScore: "2", theirScore: "0" };
+    const res = (await call(adminFixtureAction, `/admin/fixtures/${id}`, "boss@example.org", { id }, edit)) as Response;
+    expect(res.status).toBe(302);
+    expect(await db.select().from(fixtures).where(eq(fixtures.id, id))).toMatchObject([{ status: "postponed", note: "à jouer en mars", ourScore: 2, theirScore: 0 }]);
+    expect((await db.select().from(opponents)).map((o) => o.name).sort()).toEqual(["FC Rivaux", "Les Nouveaux"]);
+    const data = (await call(adminFixtureLoader, `/admin/fixtures/${id}`, "boss@example.org", { id })) as { team: { name: string } };
+    expect(data.team.name).toBe("Condors");
   });
 
   it("shows Fixtures and scores to Adherents on the Team page", async () => {

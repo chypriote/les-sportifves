@@ -72,9 +72,9 @@ export async function requireAdminPerson(request: Request): Promise<{ id: string
 }
 
 // 7-a-side Captains of the current Season, and Admins.
-export async function requireSevenCaptain(request: Request): Promise<void> {
+export async function requireSevenCaptain(request: Request): Promise<string> {
   const { view, personId } = await requireAdherent(request);
-  if (view === "admin" || (await isSevenCaptain(env.DB, personId))) return;
+  if (view === "admin" || (await isSevenCaptain(env.DB, personId))) return personId;
   throw new Response("Forbidden", { status: 403 });
 }
 // Admins and Session Leads of the current Season. A signed-out person goes to sign-in, anyone else gets a 403.

@@ -20,8 +20,8 @@ export function spaceFor(pathname: string): Space {
 type Link = readonly [path: string, key: MessageKey];
 export type LinkGroup = { title: MessageKey; links: readonly Link[] };
 
-// What the signed-in person may open. The foot à 7 calendar has no page yet, so it has no link.
-export type NavAccess = { licences: boolean; calendarFive: boolean };
+// What the signed-in person may open.
+export type NavAccess = { licences: boolean; calendarFive: boolean; calendarSeven: boolean };
 
 // Order and groups follow #126.
 export function memberGroups(access: NavAccess | null): readonly LinkGroup[] {
@@ -38,6 +38,7 @@ export function memberGroups(access: NavAccess | null): readonly LinkGroup[] {
       title: "panel.group.club",
       links: [
         ...(access?.calendarFive ? ([["/championnat", "calendar5.link"]] as const) : []),
+        ...(access?.calendarSeven ? ([["/calendrier-foot-7", "calendar7.link"]] as const) : []),
         ["/fields", "fields.link"],
         ["/adherents", "adherents.title"],
         ["/adherent", "adherent.link"],
@@ -84,6 +85,9 @@ export const ADMIN_GROUPS: readonly LinkGroup[] = [
   },
   {
     title: "panel.group.site",
-    links: [["/admin/sections/home", "admin.title"]],
+    links: [
+      ["/admin/sections/public", "admin.title"],
+      ["/admin/shoe-advice", "shoeAdvice.title"],
+    ],
   },
 ];

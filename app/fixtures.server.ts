@@ -2,7 +2,7 @@ import { and, asc, count, desc, eq, isNull } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import { buildCalendar, type CalendarEvent } from "./calendar";
 import { parseKit } from "./kits";
-import { FIXTURE_STATUSES, fields, fixtures, opponentGroups, opponents, seasons, teams, type FixtureStatus } from "./db/schema";
+import { FIXTURE_STATUSES, fields, fixtures, fsgtTournaments, opponentGroups, opponents, seasons, teams, type FixtureStatus } from "./db/schema";
 
 export type FixtureError =
   | "fixtureTeam"
@@ -115,17 +115,23 @@ export async function createFixture(d1: D1Database, teamId: string, input: Fixtu
 }
 
 export async function updateFixture(d1: D1Database, id: string, input: FixtureInput): Promise<{ error?: FixtureError }> {
-  const [fixture] = await drizzle(d1).select({ id: fixtures.id }).from(fixtures).where(eq(fixtures.id, id));
+  const [fixture] = await drizzle(d1).select({ id: fixtures.id, tournamentId: fixtures.tournamentId }).from(fixtures).where(eq(fixtures.id, id));
   if (!fixture) return { error: "fixtureNotFound" };
   const parsed = await toValues(d1, input);
   if ("error" in parsed) return { error: parsed.error };
   await drizzle(d1).update(fixtures).set(parsed.values).where(eq(fixtures.id, id));
+  if (fixture.tournamentId) await drizzle(d1).update(fsgtTournaments).set({ updatedAt: new Date().toISOString() }).where(eq(fsgtTournaments.id, fixture.tournamentId));
   return {};
 }
 
 export async function getFixture(d1: D1Database, id: string) {
   const [fixture] = await drizzle(d1).select().from(fixtures).where(eq(fixtures.id, id));
   return fixture ?? null;
+}
+
+export async function getFixtureTeam(d1: D1Database, teamId: string) {
+  const [team] = await drizzle(d1).select({ id: teams.id, name: teams.name }).from(teams).where(and(eq(teams.id, teamId), eq(teams.format, "seven")));
+  return team ?? null;
 }
 
 // A cancelled or postponed Fixture stays in the list; the page marks it with its status.
@@ -146,7 +152,7 @@ export async function listTeamFixtures(d1: D1Database, teamId: string) {
     })
     .from(fixtures)
     .innerJoin(opponents, eq(opponents.id, fixtures.opponentId))
-    .innerJoin(fields, eq(fields.id, fixtures.fieldId))
+    .leftJoin(fields, eq(fields.id, fixtures.fieldId))
     .where(eq(fixtures.teamId, teamId))
     .orderBy(asc(fixtures.date), asc(fixtures.kickoff));
 }
@@ -234,7 +240,7 @@ export async function getOpponentPage(d1: D1Database, id: string) {
       season: seasons.name,
     })
     .from(fixtures)
-    .innerJoin(fields, eq(fields.id, fixtures.fieldId))
+    .leftJoin(fields, eq(fields.id, fixtures.fieldId))
     .innerJoin(teams, eq(teams.id, fixtures.teamId))
     .innerJoin(seasons, eq(seasons.id, fixtures.seasonId))
     .where(eq(fixtures.opponentId, id))
@@ -291,18 +297,18 @@ export async function getTeamFeed(d1: D1Database, token: string): Promise<string
     })
     .from(fixtures)
     .innerJoin(opponents, eq(opponents.id, fixtures.opponentId))
-    .innerJoin(fields, eq(fields.id, fixtures.fieldId))
+    .leftJoin(fields, eq(fields.id, fixtures.fieldId))
     .where(eq(fixtures.teamId, team.id))
     .orderBy(asc(fixtures.date), asc(fixtures.kickoff));
-  const events: CalendarEvent[] = rows.map((f) => {
+  const events: CalendarEvent[] = rows.filter((f) => f.kickoff).map((f) => {
     const mark = STATUS_FR[f.status];
     return {
       uid: `fixture-${f.id}`,
       name: `${team.name} contre ${f.opponent}${mark ? ` (${mark})` : ""}`,
       date: f.date,
-      startTime: f.kickoff,
-      fieldName: f.fieldName,
-      address: f.address,
+      startTime: f.kickoff!,
+      fieldName: f.fieldName ?? "",
+      address: f.address ?? "",
       url: null,
       status: f.status === "cancelled" ? "CANCELLED" : f.status === "postponed" ? "TENTATIVE" : "CONFIRMED",
       description: [f.isHome ? "Domicile" : "Extérieur", mark, f.status === "postponed" ? f.note : null].filter(Boolean).join(" - "),
