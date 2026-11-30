@@ -2322,6 +2322,86 @@ a.field-link:hover {
 }
 
 section ul.chips {
+
+  }
+
+/* Open Events (/open-events): next card, upcoming cards, past lines. */
+.event-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: var(--space-4);
+}
+
+.event-card h3 {
+  margin: 0 0 var(--space-1);
+  font-size: 18px;
+}
+
+.event-next {
+  border-color: var(--accent);
+  padding: 0;
+  overflow: hidden;
+}
+
+.event-next > header {
+  background: var(--selected);
+  padding: var(--space-2) var(--space-4);
+}
+
+.event-body {
+  display: flex;
+  gap: var(--space-4);
+  padding: var(--space-4);
+}
+
+.date-badge {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 12px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  text-transform: uppercase;
+  line-height: 1;
+}
+
+.date-badge strong {
+  font: 700 28px var(--head);
+}
+
+.date-badge span {
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.event-meta {
+  margin: 0;
+  color: var(--mute);
+}
+
+.event-description {
+  margin: var(--space-3) 0 0;
+  white-space: pre-line;
+}
+
+.event-list,
+.event-links,
+.event-past {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.event-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+}
+
+.event-links {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
@@ -2736,7 +2816,338 @@ button.danger {
 .tabs button[aria-selected="true"] {
   border-bottom-color: var(--accent);
   color: var(--ink);
+
+
+.event-next > .event-links {
+  padding: 0 var(--space-4) var(--space-4);
+  margin-top: 0;
 }
+
+.event-past li {
+  color: var(--mute);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--line);
+}
+
+/* Admin detail pages (/admin/people/:id sets the pattern) */
+.header-card {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.header-card h1 {
+  margin: 0;
+}
+
+.header-card > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--nav);
+  color: var(--accent-text);
+  font: 900 26px var(--head);
+  text-transform: uppercase;
+}
+
+.detail-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+  margin: var(--space-4) 0;
+}
+
+.detail-column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.detail-column .card {
+  margin-bottom: 0;
+}
+
+.card h2 {
+  margin-top: 0;
+  font-size: 26px;
+}
+
+.definition-row {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.definition-row dt {
+  color: var(--mute);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.definition-row dd {
+  margin: 0;
+  font-weight: 700;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.definition-rows {
+  margin: 0;
+}
+
+.buttons {
+  display: flex;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+.switch {
+  appearance: none;
+  position: relative;
+  width: 30px;
+  height: 18px;
+  margin: 0 var(--space-2) -4px 0;
+  border-radius: 999px;
+  background: var(--field-line);
+  cursor: pointer;
+}
+
+.switch::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--surface);
+  transition: left 0.15s;
+}
+
+.switch:checked {
+  background: var(--accent);
+}
+
+.switch:checked::after {
+  left: 14px;
+}
+
+.switch-line {
+  margin-top: var(--space-2);
+}
+
+.card details {
+  border-top: 1px solid var(--line);
+  padding: var(--space-2) 0;
+}
+
+.card details > summary {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.membership label,
+.card details form label {
+  display: block;
+  margin-top: var(--space-2);
+}
+
+.payment-rows,
+.document-rows,
+.notes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.payment-rows li,
+.document-rows li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.document-rows li > :first-child {
+  font-weight: 700;
+}
+
+.admin-note {
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.note-meta {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--mute);
+}
+
+.note-actions {
+  display: inline-flex;
+  gap: var(--space-1);
+  margin-left: auto;
+}
+
+.note-body {
+  margin: var(--space-1) 0 0;
+  white-space: pre-wrap;
+}
+
+.icon-button.danger,
+button.danger {
+  color: var(--danger);
+  border-color: var(--danger);
+}
+
+.confirm-step {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+  color: var(--danger-ink);
+  font-weight: 700;
+}
+
+button.danger-fill {
+  background: var(--danger);
+  color: #fff;
+}
+
+@media (max-width: 760px) {
+  .detail-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .header-card {
+    align-items: flex-start;
+
+/* /championnat: one card per Wednesday. */
+.ical-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.wednesdays {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.wednesday {
+  padding: var(--space-4);
+}
+
+.wednesday h2 {
+  margin: 0 0 var(--space-3);
+}
+
+.wednesday .cancelled {
+  margin: 0;
+  color: var(--danger-ink);
+  font-weight: 600;
+}
+
+.field-group + .field-group {
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
+}
+
+.fixture-row {
+  display: grid;
+  grid-template-columns: 180px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+}
+
+.fixture-when {
+  color: var(--mute);
+  font-size: 13px;
+}
+
+.fixture-when a {
+  color: var(--mute);
+  text-decoration: none;
+}
+
+.fixture-when a:hover {
+  text-decoration: underline;
+}
+
+.fixture-teams {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-3);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.fixture-teams .home {
+  text-align: right;
+}
+
+.fixture-teams .vs {
+  color: var(--mute);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.team-name {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.team-name.own {
+  text-decoration: underline;
+}
+
+.rest-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  margin: var(--space-3) 0 0;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
+  color: var(--mute);
+  font-size: 13px;
+}
+
+@media (max-width: 760px) {
+  .fixture-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-1);
+  }
+
+  .fixture-when {
+    text-align: center;
 
 /* /fields cards: the name link covers the card; the Maps link and the grip sit above it. */
 .field-cards {
@@ -3274,6 +3685,27 @@ button.captain-mark.unset {
   margin: 0;
   padding: var(--space-4);
   background: var(--surface);
+/* One Field */
+.field-info h2 {
+  margin-top: 0;
+}
+
+.field-info-address {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.field-info-address p {
+  margin: 0;
+}
+
+.shoe-advice {
+  display: flex;
+  gap: var(--space-4);
+  align-items: flex-start;
+  padding: var(--space-4);
   border: 1px solid var(--line);
   border-radius: 8px;
 }
@@ -3393,4 +3825,295 @@ button.danger {
   background: var(--danger-soft);
   padding: var(--space-2) var(--space-3);
   border-radius: 6px;
+.shoe-advice img {
+  width: 96px;
+  height: auto;
+  border-radius: 8px;
+}
+
+.shoe-advice h3,
+.shoe-advice p {
+  margin: 0 0 var(--space-2);
+}
+
+.accordion-state {
+  margin-left: auto;
+  color: var(--mute);
+  font-weight: 400;
+}
+
+.field-photos {
+  margin: var(--space-4) 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: var(--space-4);
+}
+
+.field-photos img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 8px;
+}
+
+/* Admin Sunday Tournaments */
+.tournament-table tr.next {
+  background: var(--selected);
+  box-shadow: inset 4px 0 0 var(--accent);
+}
+
+.tournament-table tr.cancelled td {
+  color: var(--mute);
+}
+
+.tournament-table .pill {
+  margin-left: var(--space-2);
+}
+
+.form-link {
+  margin-right: var(--space-2);
+}
+
+.form-link.set {
+  color: var(--pill-ink);
+}
+
+.form-link.missing {
+  color: var(--warn-ink);
+}
+
+.edit-card {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 2px solid var(--ink);
+  border-radius: 8px;
+}
+
+.button-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: var(--space-3);
+}
+
+button.danger {
+  margin-left: auto;
+  background: var(--danger);
+  color: #fff;
+}
+
+@media (max-width: 760px) {
+  .tournament-table thead {
+    display: none;
+  }
+
+  .tournament-table,
+  .tournament-table tbody,
+  .tournament-table tr,
+  .tournament-table td {
+    display: block;
+  }
+
+  .tournament-table tr {
+    margin-bottom: var(--space-3);
+    padding: var(--space-3);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+  }
+}
+
+.mute {
+  color: var(--mute);
+}
+/* /admin/teams/:id */
+.at-error {
+  margin: 0 0 var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border-left: 4px solid var(--danger);
+  border-radius: 8px;
+  background: var(--danger-soft);
+  color: var(--danger-ink);
+  font-weight: 600;
+}
+
+.at-muted {
+  color: var(--mute);
+}
+
+button.danger-outline {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+button.danger-fill {
+  background: var(--danger);
+  color: #fff;
+}
+
+.at-head {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
+  padding: var(--space-4);
+  padding-top: calc(var(--space-4) + 5px);
+  overflow: hidden;
+}
+
+.at-head .kit-bar {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 5px;
+}
+
+.at-head-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.at-head h1 {
+  margin: 0;
+}
+
+.at-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin: var(--space-2) 0 0;
+  color: var(--mute);
+  font-size: 13px;
+}
+
+.at-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.at-columns .card {
+  margin-bottom: var(--space-4);
+  padding: var(--space-4);
+}
+
+.at-columns h2 {
+  margin: 0 0 var(--space-3);
+}
+
+.at-rows,
+.at-matches ul,
+.at-search {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.at-rows li,
+.at-matches li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.at-matches li {
+  flex-wrap: wrap;
+}
+
+.at-name,
+.at-what {
+  flex: 1;
+  min-width: 0;
+}
+
+.at-when {
+  color: var(--mute);
+  font-size: 13px;
+}
+
+.at-matches .button {
+  margin-top: var(--space-3);
+}
+
+.at-matches li .icon-button {
+  margin: 0;
+}
+
+.at-initials {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  font: 700 12px var(--body);
+}
+
+.captain-mark.off {
+  padding: 0;
+  border: 1px dashed var(--placeholder);
+  background: transparent;
+  color: var(--placeholder);
+}
+
+button.captain-mark {
+  min-width: 16px;
+  padding: 0;
+  border: 0;
+  cursor: pointer;
+}
+
+button.captain-mark.off {
+  border: 1px dashed var(--placeholder);
+}
+
+button.captain-mark:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+
+.at-search {
+  margin-bottom: var(--space-3);
+}
+
+.at-search li {
+  padding: var(--space-1) 0;
+}
+
+.at-actions,
+.at-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0;
+}
+
+.at-copy-line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.at-copy-line input {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 760px) {
+  .at-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .at-head {
+    flex-wrap: wrap;
+  }
 }

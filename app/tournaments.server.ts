@@ -1,7 +1,7 @@
-import { and, asc, eq, gte, sql } from "drizzle-orm";
+import { and, asc, count, eq, gte, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import type { HelloAssoClient, HelloAssoPayment } from "./helloasso.server";
-import { fields, memberships, payments, people, seasons, settings, sundayTeams, sundayTournaments, tournamentParticipations } from "./db/schema";
+import { fields, memberships, payments, people, seasons, settings, sundayTeams, sundayTournaments, tournamentParticipations, waitListEntries } from "./db/schema";
 import { peopleWithEmail } from "./payments.server";
 import { createPerson } from "./people.server";
 import { shortNames } from "./adherents";
@@ -189,6 +189,32 @@ export async function listTournaments(d1: D1Database, seasonId: string) {
     .leftJoin(fields, eq(fields.id, sundayTournaments.fieldId))
     .where(eq(sundayTournaments.seasonId, seasonId))
     .orderBy(asc(sundayTournaments.date));
+}
+
+// listTournaments plus the number of participants and of people waiting, for the admin table.
+export async function listTournamentsWithCounts(d1: D1Database, seasonId: string) {
+  const db = drizzle(d1);
+  const list = await listTournaments(d1, seasonId);
+  const participants = await db
+    .select({ id: tournamentParticipations.tournamentId, n: count() })
+    .from(tournamentParticipations)
+    .innerJoin(sundayTournaments, eq(sundayTournaments.id, tournamentParticipations.tournamentId))
+    .where(eq(sundayTournaments.seasonId, seasonId))
+    .groupBy(tournamentParticipations.tournamentId);
+  const waiting = await db
+    .select({ id: waitListEntries.tournamentId, n: count() })
+    .from(waitListEntries)
+    .innerJoin(sundayTournaments, eq(sundayTournaments.id, waitListEntries.tournamentId))
+    .where(and(eq(sundayTournaments.seasonId, seasonId), eq(waitListEntries.status, "waiting")))
+    .groupBy(waitListEntries.tournamentId);
+  const of = (rows: { id: string; n: number }[]) => new Map(rows.map((r) => [r.id, r.n]));
+  const [p, w] = [of(participants), of(waiting)];
+  return list.map((t) => ({ ...t, participantCount: p.get(t.id) ?? 0, waitingCount: w.get(t.id) ?? 0 }));
+}
+
+export async function listSeasonChoices(d1: D1Database) {
+  const all = await drizzle(d1).select({ id: seasons.id, name: seasons.name, isDraft: seasons.isDraft, startDate: seasons.startDate }).from(seasons);
+  return all.filter((s) => !s.isDraft).sort((a, b) => b.startDate.localeCompare(a.startDate));
 }
 
 export async function currentSeasonId(d1: D1Database): Promise<string | null> {

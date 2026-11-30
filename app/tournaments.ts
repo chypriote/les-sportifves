@@ -46,3 +46,8 @@ export function splitTournaments<T extends { date: string }>(tournaments: T[], t
   const past = sorted.filter((t) => t.date < today).reverse();
   return { next: sorted.find((t) => t.date >= today) ?? null, last: past[0] ?? null, earlier: past.slice(1) };
 }
+
+// The next Tournament: the first scheduled one dated today or later. list is sorted by date.
+export function nextTournamentId(list: { id: string; date: string; status: string }[], today: string): string | null {
+  return list.find((t) => t.status === "scheduled" && t.date >= today)?.id ?? null;
+}
