@@ -27,7 +27,7 @@ export async function action({ request }: Route.ActionArgs) {
 export default function MyRecord() {
   const t = useT();
   const fmt = useDates();
-  const { person, teamPreference, teams, feeCents, documents, changeRequests } = useLoaderData<typeof loader>();
+  const { person, teamPreference, playerLevel, regularity, teams, feeCents, documents, changeRequests } = useLoaderData<typeof loader>();
   const result = useActionData<typeof action>();
   const info: [string, string | null][] = [
     [t("person.firstName"), person.firstName],
@@ -40,6 +40,8 @@ export default function MyRecord() {
   ];
   const membership: [string, string | null][] = [
     [t("membership.teamPreference"), teamPreference],
+    [t("membership.playerLevel"), playerLevel && t(`playerLevel.${playerLevel}`)],
+    [t("membership.regularity"), regularity && t(`regularity.${regularity}.answer`)],
     [t("membership.fee"), feeCents === null ? null : `${euros(feeCents)} €`],
   ];
   const { certificate, licence } = documents;

@@ -130,10 +130,19 @@ async function recordPayment(d1: D1Database, seasonId: string, p: HelloAssoPayme
     payerSurname: p.payer.lastName,
     teamPreference: p.teamPreference,
     priceName: p.priceName,
+    playerLevel: p.playerLevel,
+    regularity: p.regularity,
   });
   if (p.priceName) await addPrices(d1, seasonId, [p.priceName]);
   if (!personId) return "pending";
-  await addMembership(d1, { personId, seasonId, teamPreference: p.teamPreference, ...(await formatsOfPrice(d1, seasonId, p.priceName)) });
+  await addMembership(d1, {
+    personId,
+    seasonId,
+    teamPreference: p.teamPreference,
+    playerLevel: p.playerLevel,
+    regularity: p.regularity,
+    ...(await formatsOfPrice(d1, seasonId, p.priceName)),
+  });
   return "created";
 }
 
@@ -178,6 +187,8 @@ export async function linkPayment(d1: D1Database, paymentId: string, personId: s
     seasonId: payment.seasonId,
     teamPreference: payment.teamPreference,
     ...(await formatsOfPrice(d1, payment.seasonId, payment.priceName)),
+    playerLevel: payment.playerLevel,
+    regularity: payment.regularity,
   });
   return {};
 }

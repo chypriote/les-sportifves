@@ -2,6 +2,7 @@ import { env } from "cloudflare:workers";
 import { useEffect, useState } from "react";
 import { Form, Link, useActionData, useFetcher, useLoaderData } from "react-router";
 import { Heading } from "../components/Heading";
+import { PLAYER_LEVELS, REGULARITIES } from "../memberships";
 import { Layout } from "../components/Layout";
 import { PersonFields } from "../components/PersonFields";
 import { RoleIcons } from "../components/RoleIcons";
@@ -14,6 +15,7 @@ import {
   addMembership,
   getPersonPage,
   getPersonStatus,
+  membershipAnswers,
   membershipFields,
   parsePersonForm,
   setAdmin,
@@ -80,7 +82,9 @@ export async function action({ request, params }: Route.ActionArgs) {
     });
   }
   if (intent === "updateMembership") {
-    return updateMembership(env.DB, formText(form, "membershipId"), membershipFields(form));
+    const answers = membershipAnswers(form);
+    if (answers.error) return { error: answers.error };
+    return updateMembership(env.DB, formText(form, "membershipId"), { ...membershipFields(form), ...answers.value });
   }
   if (intent === "addPayment" || intent === "editPayment") {
     const parsed = manualPaymentFields(form);
@@ -388,6 +392,28 @@ export default function AdminPerson() {
                       </label>
                       <label>
                         {t("membership.endDate")} <input type="date" name="endDate" defaultValue={m.endDate ?? ""} />
+                      </label>
+                      <label>
+                        {t("membership.playerLevel")}{" "}
+                        <select name="playerLevel" defaultValue={m.playerLevel ?? ""}>
+                          <option value="">{t("membership.noAnswer")}</option>
+                          {PLAYER_LEVELS.map((l) => (
+                            <option key={l} value={l}>
+                              {t(`playerLevel.${l}`)}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      <label>
+                        {t("membership.regularity")}{" "}
+                        <select name="regularity" defaultValue={m.regularity ?? ""}>
+                          <option value="">{t("membership.noAnswer")}</option>
+                          {REGULARITIES.map((r) => (
+                            <option key={r} value={r}>
+                              {t(`regularity.${r}.answer`)}
+                            </option>
+                          ))}
+                        </select>
                       </label>
                       <fieldset className="chips">
                         <legend>{t("membership.formats")}</legend>

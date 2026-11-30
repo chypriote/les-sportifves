@@ -1,3 +1,5 @@
+import { playerLevelFromAnswer, regularityFromAnswer, type PlayerLevel, type Regularity } from "./memberships";
+
 export type HelloAssoPayment = {
   id: string;
   amountCents: number;
@@ -6,6 +8,8 @@ export type HelloAssoPayment = {
   teamPreference: string | null;
   // The name of the price that the person chose; an export file with no price column has none.
   priceName: string | null;
+  playerLevel: PlayerLevel | null;
+  regularity: Regularity | null;
 };
 
 // A form 1 order, paid or not: a man on the Wait List registers for free.
@@ -41,12 +45,21 @@ type Order = {
 
 const API = "https://api.helloasso.com";
 const TEAM_FIELD = /[ée]quipe|team/i;
+const LEVEL_FIELD = /niveau|level/i;
+
+// The Player Level is the answer to the question that names a level. The Régularité is found by its answer: no other question has one of the 5 texts.
+function formAnswers(fields: { name: string; answer: string }[]) {
+  const first = <T,>(values: (T | null)[]) => values.find((v) => v !== null) ?? null;
+  return {
+    playerLevel: first(fields.filter((f) => LEVEL_FIELD.test(f.name)).map((f) => playerLevelFromAnswer(f.answer))),
+    regularity: first(fields.map((f) => regularityFromAnswer(f.answer))),
+  };
+}
 
 export function paymentsFromOrders(orders: Order[]): HelloAssoPayment[] {
   return orders.flatMap((order) => {
-    const answer = order.items
-      ?.flatMap((i) => i.customFields ?? [])
-      .find((f) => f.name && TEAM_FIELD.test(f.name) && f.answer?.trim())?.answer;
+    const fields = (order.items ?? []).flatMap((i) => i.customFields ?? []).map((f) => ({ name: f.name ?? "", answer: f.answer ?? "" }));
+    const answer = fields.find((f) => TEAM_FIELD.test(f.name) && f.answer.trim())?.answer;
     const priceName = order.items?.find((i) => i.name?.trim())?.name?.trim() ?? null;
     return (order.payments ?? [])
       .filter((p) => p.state === "Authorized")
@@ -61,6 +74,7 @@ export function paymentsFromOrders(orders: Order[]): HelloAssoPayment[] {
         },
         teamPreference: answer?.trim() || null,
         priceName,
+        ...formAnswers(fields),
       }));
   });
 }
@@ -217,6 +231,7 @@ export function paymentsFromExport(text: string): ExportRow[] {
         payer: { firstName: get("firstName"), lastName: get("lastName"), email: get("email").toLowerCase() },
         teamPreference: (team >= 0 ? cells[team]?.trim() : "") || null,
         priceName: (price >= 0 ? cells[price]?.trim() : "") || null,
+        ...formAnswers(cells.map((answer, c) => ({ name: header[c] ?? "", answer }))),
       },
     };
   });

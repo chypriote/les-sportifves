@@ -40,6 +40,8 @@ const payment = (id: string, email: string, priceName: string | null): HelloAsso
   date: "2026-09-03",
   payer: { firstName: "P", lastName: id, email },
   teamPreference: null,
+  playerLevel: null,
+  regularity: null,
   priceName,
 });
 
