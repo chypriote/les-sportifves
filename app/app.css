@@ -1583,6 +1583,28 @@ input[type="radio"] {
   font: 900 26px/1 var(--head);
 }
 
+/* /licences */
+.licence-card h2 {
+  margin-top: 0;
+}
+
+.licence-lines {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.licence-lines li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--line);
+}
+
+.licence-name,
+.licence-number {
 /* Admin people list */
 .tool-line {
   display: flex;
@@ -1739,6 +1761,34 @@ input[type="radio"] {
   gap: var(--space-2);
 }
 
+.licence-tools {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.licence-tools input {
+  min-width: 220px;
+}
+
+.licence-team-small {
+  display: none;
+  color: var(--mute);
+}
+
+@media (max-width: 760px) {
+  .licence-team-col {
+    display: none;
+  }
+
+  .licence-team-small {
+    display: block;
+  }
+
+  .licence-tools {
+    flex-direction: column;
+    align-items: stretch;
 .team-name.own {
   text-decoration: underline;
 }
