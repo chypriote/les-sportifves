@@ -37,7 +37,8 @@ Detail: [Which platform and sign-in method do we choose?](https://github.com/chy
 ### Person record
 
 - The app keeps one record per person for all Seasons, and one Membership per Season.
-- Fields: first name, surname, email (for sign-in), phone, gender, birth date, photo, payer emails.
+- Fields: first name, surname, email (for sign-in), phone, gender, birth date, nationality, postal address (address, postal code, city), photo, payer emails.
+- Nationality is one free text. The nationality and the three address fields are optional. Admins see and edit them. An Adherent sees their own and changes them with a Change Request. No other Adherent and no Captain sees them. The address on a Licence (part 5) is a different thing.
 - Gender is one of: Woman, Man, Non-binary woman, Non-binary man.
 - Payer emails are used only to match HelloAsso Payments. They never give sign-in.
 
@@ -50,7 +51,12 @@ Detail: [Which platform and sign-in method do we choose?](https://github.com/chy
 - The Team Preference is free text from the HelloAsso form. The app copies it to the Membership. Admins can edit it.
 - Régularité is how often a 5-a-side player can come on Wednesdays (Championnat Interne): "Tout le temps", "Régulièrement", "Une fois sur deux", "De temps en temps" or "Rarement". The list is the list of the HelloAsso form, as it is. It is a question in the HelloAsso membership form. The app copies the answer to the Membership, for each Season. Admins can edit it. A Membership with no answer has none. It is only a help for Admins to balance Teams: no rule uses it. Admins see it in the Draft Season pool and Teams (5-a-side only) and on the person record; an Adherent sees their own and changes it with a Change Request.
 - The Player Level is a number from 1 (grand débutant) to 5 (confirmé). It is a question in the HelloAsso membership form. The app copies the answer to the Membership, for each Season. Admins can edit it. A Membership with no answer has none. Admins use it to balance 5-a-side and 7-a-side Teams: no rule uses it. It follows the rule of Régularité for who sees it: Admins see it in the Draft Season and on the person record; an Adherent sees their own and changes it with a Change Request. The Level of a Sunday Tournament (part 10) is a different thing and keeps its 3 values.
-- First load: the association imports its HelloAsso export files. Past Seasons are loaded on a best-effort basis.
+- A Membership has a "registered at" date and time. The import copies it from the HelloAsso order. For a Membership made by hand, it is the time of creation, and an Admin can edit it. Only Admins see it.
+- A Membership has a "Medical Certificate needed" value: yes, no or not known. The import sets it from the health questionnaire answer of the HelloAsso form. A Membership with no answer has "not known". Admins can edit it, for example after they read the Health Questionnaire.
+- The import reads the person fields of the form too: first name, surname, phone, gender, birth date, nationality and postal address. For a new person, it fills the record. For a known person, it fills only the fields that are empty; it never replaces a value. The email is the match key and is not compared.
+- When a form answer differs from the record of a known person, the Membership is still created at once and the person gets a mark, "form differs from record". On the person record, each field that differs shows both values, with "Keep" and "Use form answer". The mark goes away when no field is left. The Admin list of people has a filter for the mark.
+- The import drops every other answer of the form: "were you an Adherent last Season?", the promise to send a Medical Certificate, the four FSGT Licence consents (photo on the Licence, image rights, data rights, FSGT rules) and the two optional ones (commercial offers, newsletter). They stay in HelloAsso.
+- First load: the association imports its HelloAsso export files. Past Seasons are loaded on a best-effort basis. The first load fills the person fields, "registered at" and "Medical Certificate needed" where the files have the columns. For the person fields, the newest file wins and no "form differs from record" mark is set.
 
 ### How a Membership ends
 
@@ -58,13 +64,15 @@ Detail: [Which platform and sign-in method do we choose?](https://github.com/chy
 - Admins see a pro rata, for information only: Membership Fee × days left in the Season ÷ days in the Season. The app makes no refund.
 - The Membership Fee is the amount of the person's own Membership Fee Payment for that Season. A person with no matching Payment shows no pro rata.
 
-### Photo and Medical Certificate
+### Photo, Health Questionnaire and Medical Certificate
 
-- Adherents send both by email. An Admin uploads them.
+- Adherents send the three by email. An Admin uploads them.
 - A person has one photo; a new one replaces the old one.
-- A Medical Certificate belongs to one Season. The Admin types its validity date at upload.
-- Admins see all of them. An Adherent sees their own and can ask for deletion with a Change Request.
-- Admins have a list of current Adherents with no valid Medical Certificate.
+- A Health Questionnaire is a document. A person has one per Season; a new one replaces the old one.
+- A Medical Certificate belongs to one Season. The Admin types its validity date at upload. An Admin can upload it before the Health Questionnaire.
+- Admins see all of them. An Adherent sees their own and can ask for deletion with a Change Request. No other Adherent and no Captain sees them.
+- On their own record, an Adherent with no Health Questionnaire for the Season sees one line: "Health questionnaire: not received". With one, they see the Health Questionnaire, "Medical Certificate needed: yes / no / not known" and the Medical Certificate.
+- Admins have one health list of the current Adherents, with three columns: Health Questionnaire received, Medical Certificate needed, valid Medical Certificate. A "to follow up" filter keeps the Adherents with no Health Questionnaire, or with a needed Medical Certificate that is missing or not valid. "Not known" counts as needed.
 
 ### What an Adherent sees of other Adherents
 
@@ -94,7 +102,7 @@ Detail: [Which platform and sign-in method do we choose?](https://github.com/chy
 - An Admin can delete a manual Payment. An imported Payment cannot be deleted, because the next import would bring it back.
 - Admins see and edit all Payments. An Adherent sees their own, manual Payments included.
 
-Detail: [How do Adherents enter the app and renew each Season?](https://github.com/chypriote/les-sportifves/issues/13), [Who sees and edits each piece of data?](https://github.com/chypriote/les-sportifves/issues/9), [What do Admin notes on an Adherent hold?](https://github.com/chypriote/les-sportifves/issues/24)
+Detail: [How do Adherents enter the app and renew each Season?](https://github.com/chypriote/les-sportifves/issues/13), [Who sees and edits each piece of data?](https://github.com/chypriote/les-sportifves/issues/9), [What do Admin notes on an Adherent hold?](https://github.com/chypriote/les-sportifves/issues/24), [Person fields and consents from the HelloAsso form](https://github.com/chypriote/les-sportifves/issues/325)
 
 ## 4. Seasons
 
@@ -339,7 +347,7 @@ Detail: [How are the app's own French and English texts kept and edited?](https:
 | Change Requests | — | Creates; sees own and their state | | | | Sees all, marks done |
 | Admin Notes | — | — | — | — | — | See, write |
 | Licences | — | Own only | | Names and number of all | | Import, edit |
-| Photos, Medical Certificates | — | Own only | | | | Upload, see all |
+| Photos, Health Questionnaires, Medical Certificates | — | Own only | | | | Upload, see all |
 | Payments | — | Own only | | | | See, edit |
 | Teams and players | — | See, current Season | | | | Edit |
 | Championnat Interne Fixtures | — | See, once published; the iCal link | | | | Generate, edit |
