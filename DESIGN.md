@@ -68,6 +68,7 @@ Tiers: primitive (raw value) → semantic (role, switches with the theme) → co
 | `pill-neutral` | `gray.100` | not set |
 | `pill-neutral-ink` | `navy.ink` | not set |
 | `warn-line` | `#E0B000` | not set |
+| `warn-soft` | `#FFF9E5` | not set |
 | `captain` | `#F2C94C` | not set |
 | `captain-ink` | `#3A2A00` | not set |
 | `gender-f` | `#B0306A` | not set |
@@ -192,6 +193,7 @@ Extracted from the 40 chosen mockups in the last pass before the page build (#26
 | Rows-to-handle block | Under a yellow status bar: a block on `warn` with a `warn-line` border, one line per item with a person select (suggestion first) and one button per line ("Associer"). | `/admin/payments`, `/admin/licences`, `/calendrier-foot-7` |
 | Edit under the row | A card under the table row (under the card on phone) with an `ink` border and a close cross, the fields, then the buttons on one line. | Admin Tournaments, Open Events, Payments, Certificates, Seasons, Sections |
 | Master-detail | List card on the left (380px), form card on the right; selected row on `selected`. Phone: the list, then the form as a page with a back link. | `/admin/opponents`, `/admin/shoe-advice` |
+| Pool block | People still to place: `warn-soft` background, 1px `warn-line` border, 8px corners; title with count, search on the right. | Draft Season |
 | Team card with drop zone | Card with a 4px top bar in the Team colour, name and size, tally on the right, person rows, dashed drop zone. | Admin Tournament "Équipes", Draft Season |
 
 ### Lists and data
@@ -220,7 +222,7 @@ Extracted from the 40 chosen mockups in the last pass before the page build (#26
 | Archive icon | Tool line toggle that shows old records, hidden by default. On a record, the same icon left of the name, tooltip "Ancien.ne", "Saison passée", "Archivé". | Admin lists, `/opponents/:id` |
 | Gender mark | Coloured sign, no background: ♀ `gender-f`, ♂ `gender-m` (non-binary women ♀, non-binary men ♂). | `/sessions/:id`, Admin Tournament, Draft Season |
 | Level pill | "Déb." neutral, "Inter." warning, "Conf." positive; tooltip gives the full word. | Admin Tournament, Draft Season |
-| Régularité pill | Foot à 5 only. The HelloAsso answer: "Tout le temps" positive, "Régulièrement" warning, "De temps en temps" neutral, "–" when not answered. | Draft Season |
+| Régularité pill | Foot à 5 only. The HelloAsso answer, short: "Tjs" (Tout le temps) positive, "Svt" (Régulièrement) warning, "Parf" (De temps en temps) neutral, "–" when not answered. In full ("Toujours", "Souvent", "Parfois") where the space is wide: a Team card from 400px, the pool table on desktop. The tooltip gives the HelloAsso answer. | Draft Season |
 | Link icon | 15px, `pill-ink` when set, `warn-ink` when missing, `mute` when optional and empty; tooltip says which. | Admin Tournaments, Open Events, Seasons |
 | Initials circle | Round, initials. In the Team colour on a Team page, with a text colour that stays readable; navy with mint text elsewhere. | Navbar, `/me`, Team pages |
 | Tooltip | `nav` box, `nav-ink` text, 11px, 6px corners. One component; no native `title`. | Every icon |
