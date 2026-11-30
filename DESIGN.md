@@ -62,6 +62,7 @@ Tiers: primitive (raw value) → semantic (role, switches with the theme) → co
 | `nav-line` | `navy.600` | `navy.600` |
 | `nav-ink` | `ice` | `ice` |
 | `nav-strip` | `#061C28` | `#061C28` |
+| `nav-mute` | `fog` | `fog` |
 | `danger` | `#D64545` | `#D64545` |
 | `danger-soft` | `#F6D6D6` | not set |
 | `danger-ink` | `#8A2222` | not set |
@@ -172,8 +173,8 @@ Extracted from the 40 chosen mockups in the last pass before the page build (#26
 
 | Component | Build it as | Used by |
 |---|---|---|
-| Top strip | Thin bar above the navbar on `nav-strip`: Linktree, Facebook, Instagram as text links, then FR \| EN. 12px, `mute`. Scrolls away. Not built. | Every page |
-| Navbar, sidebar, drawer (built in part) | Sticky bar, "Mon espace" / "Administration" switch, grouped sidebar 200px, drawer on phone. Missing: "Se déconnecter", the initials circle next to the name, a 38px burger icon button. | Signed-in pages |
+| Top strip | Thin bar above the navbar on `nav-strip`: Linktree, Facebook, Instagram as text links, then FR \| EN. 12px, `nav-mute` (`mute` is too dark on navy: 3.15:1). Scrolls away. Built. | Every page |
+| Navbar, sidebar, drawer (built in part) | Sticky bar, "Mon espace" / "Administration" switch, grouped sidebar 200px, drawer on phone. The menu button sits in the navbar on phone; the drawer ends with the name, the role and "Se déconnecter". Missing: the initials circle next to the name, a 38px burger icon button. | Signed-in pages |
 | Footer | Centred: logo 56px; Contact, Se connecter, Linktree, Facebook, Instagram; FR \| EN; copyright. Not built. | Public pages |
 | Pitch banner (built, no slot) | Flat `accent-text` green with field lines, the title only. A slot on the right holds 1 or 2 buttons (icon only on phone). On a create or edit page the title is the form title ("Nouveau match"); the card has no title. Exception: `/opponents/:id` adds the jerseys and a short line. | Every signed-in page |
 | Photo band (built) | Header photo; the form card overlaps its edge. | `/contact`, `/sign-in` |
@@ -305,7 +306,8 @@ Buttons are verbs ("Envoyer le lien de connexion"). Counts are an icon and a num
 - In Admin, keep old records hidden behind the archive icon, and put the buttons of a form on one line.
 - Put the result first when the data rarely changes (Fixture: result, then details).
 - Mark the next item green with "Prochain".
-- Use icons for toggles, counts and links, with an accessible name.
+- Use icons for toggles, counts and links, with an accessible name. A toggle that is a link takes `aria-current="true"` when on (`aria-pressed` is for buttons only).
+- Write the page title with `Heading` (or `PitchBanner`, `StateFrame`): it also sets the browser tab title. First link of every page: "Aller au contenu".
 - Keep letters and numbers that people cite (rules).
 
 **Don't**

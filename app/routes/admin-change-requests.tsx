@@ -48,7 +48,7 @@ export default function AdminChangeRequests() {
           <input type="search" name="q" defaultValue={params.get("q") ?? ""} placeholder={t("changeRequests.search")} aria-label={t("changeRequests.search")} />
           {showDone && <input type="hidden" name="done" value="1" />}
         </Form>
-        <Link className="button secondary icon-button tip" to={`?${toggled}`} aria-pressed={showDone} aria-label={t("changeRequests.showDone")} data-tip={t("changeRequests.showDone")}>
+        <Link className="button secondary icon-button tip" to={`?${toggled}`} aria-current={showDone ? "true" : undefined} aria-label={t("changeRequests.showDone")} data-tip={t("changeRequests.showDone")}>
           <svg {...iconProps}>
             <path d="m5 12 5 5L20 7" />
           </svg>

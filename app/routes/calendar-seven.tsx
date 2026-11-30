@@ -147,13 +147,15 @@ export default function CalendarSeven() {
         </p>
       )}
       <Form method="get" action={base} className="tool-line calendar7-tools">
-        <select name="t" aria-label={t("calendar7.tournament")} defaultValue={selected?.id ?? ""} onChange={(e) => e.currentTarget.form?.requestSubmit()}>
-          {data.tournaments.map((x) => (
-            <option key={x.id} value={x.id}>
-              {x.label}
-            </option>
-          ))}
-        </select>
+        {data.tournaments.length > 0 && (
+          <select name="t" aria-label={t("calendar7.tournament")} defaultValue={selected?.id ?? ""} onChange={(e) => e.currentTarget.form?.requestSubmit()}>
+            {data.tournaments.map((x) => (
+              <option key={x.id} value={x.id}>
+                {x.label}
+              </option>
+            ))}
+          </select>
+        )}
         <select name="team" aria-label={t("calendar7.team")} defaultValue={data.teamFilter} onChange={(e) => e.currentTarget.form?.requestSubmit()}>
           <option value="">{t("calendar7.all")}</option>
           {ourTeams.map((x) => (

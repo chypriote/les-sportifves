@@ -89,7 +89,7 @@ export default function AdminOpponents() {
               to={showArchived ? (selectedId ? `${base}?id=${selectedId}` : base) : `${base}?archived=1${selectedId ? `&id=${selectedId}` : ""}`}
               title={t(showArchived ? "admin.opponents.hideArchived" : "admin.opponents.showArchived")}
               aria-label={t(showArchived ? "admin.opponents.hideArchived" : "admin.opponents.showArchived")}
-              aria-pressed={showArchived}
+              aria-current={showArchived ? "true" : undefined}
             >
               <ArchiveIcon />
             </Link>

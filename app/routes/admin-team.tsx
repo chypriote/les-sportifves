@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Form, Link, redirect, useActionData, useLoaderData } from "react-router";
 import { KitFields } from "../components/ColourRow";
 import { CopyLinkButton } from "../components/CopyLinkButton";
+import { Heading } from "../components/Heading";
 import { Jerseys, kitBar } from "../components/Jersey";
 import { Layout } from "../components/Layout";
 import { useDates } from "../dates";
@@ -188,7 +189,7 @@ export default function AdminTeam() {
               </>
             ) : (
               <>
-                <h1>{team.name}</h1>
+                <Heading>{team.name}</Heading>
                 <p className="at-meta">
                   <span className="pill neutral">{t(`format.${team.format}`)}</span> <span>{seasonName}</span>
                   <span className="team-count" aria-label={`${t("teams.players")} : ${playerIds.length}`}>

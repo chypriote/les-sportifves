@@ -51,6 +51,9 @@ export function Layout({ children, public: isPublic = false }: { children: React
   );
   return (
     <div className={isPublic ? "page public" : "page"}>
+      <a className="skip-link" href="#main">
+        {t("skip")}
+      </a>
       <div className="strip">
         {outside.map((link, i) => (
           <a key={i} href={link.url}>
@@ -79,6 +82,11 @@ export function Layout({ children, public: isPublic = false }: { children: React
           </>
         )}
         {view === "admin" && !isPublic && <div className="navbar-switch">{switcher}</div>}
+        {hasPanel && !isPublic && (
+          <button type="button" className="menu-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>
+            {t("panel.menu")}
+          </button>
+        )}
         {identity && (
           <div className="who">
             <strong>{identity.name}</strong>
@@ -102,18 +110,28 @@ export function Layout({ children, public: isPublic = false }: { children: React
       </header>
       {hasPanel && !isPublic ? (
         <div className="admin">
-          <button type="button" className="menu-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>
-            {t("panel.menu")}
-          </button>
           {open && <button type="button" className="drawer-backdrop" aria-label={t("panel.menu")} onClick={() => setOpen(false)} />}
           <nav className={open ? "admin-nav open" : "admin-nav"}>
             {view === "admin" && <div className="drawer-switch">{switcher}</div>}
             {(view === "admin" && space === "admin" ? ADMIN_GROUPS : memberGroups(identity?.nav ?? null)).map(group)}
+            {identity && (
+              <div className="drawer-who">
+                <strong>{identity.name}</strong>
+                {labels.map((label) => (
+                  <span key={label}>{label}</span>
+                ))}
+                <Form method="post" action="/sign-out">
+                  <button type="submit" className="sign-out">
+                    {t("signOut")}
+                  </button>
+                </Form>
+              </div>
+            )}
           </nav>
-          <main>{children}</main>
+          <main id="main">{children}</main>
         </div>
       ) : (
-        <main>{children}</main>
+        <main id="main">{children}</main>
       )}
       {isPublic && (
         <footer className="footer">
