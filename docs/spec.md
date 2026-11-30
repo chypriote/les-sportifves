@@ -56,7 +56,7 @@ Detail: [Which platform and sign-in method do we choose?](https://github.com/chy
 - The import reads the person fields of the form too: first name, surname, phone, gender, birth date, nationality and postal address. For a new person, it fills the record. For a known person, it fills only the fields that are empty; it never replaces a value. The email is the match key and is not compared.
 - When a form answer differs from the record of a known person, the Membership is still created at once and the person gets a mark, "form differs from record". On the person record, each field that differs shows both values, with "Keep" and "Use form answer". The mark goes away when no field is left. The Admin list of people has a filter for the mark.
 - The import drops every other answer of the form: "were you an Adherent last Season?", the promise to send a Medical Certificate, the four FSGT Licence consents (photo on the Licence, image rights, data rights, FSGT rules) and the two optional ones (commercial offers, newsletter). They stay in HelloAsso.
-- First load: the association imports its HelloAsso export files. Past Seasons are loaded on a best-effort basis. The first load fills the person fields, "registered at" and "Medical Certificate needed" where the files have the columns. For the person fields, the newest file wins and no "form differs from record" mark is set.
+- First load: the association imports its HelloAsso export files. Only Season 2026-27 is loaded; past Seasons are not. The first load fills the person fields, "registered at" and "Medical Certificate needed" where the files have the columns. For the person fields, the newest file wins and no "form differs from record" mark is set.
 
 ### How a Membership ends
 
@@ -100,7 +100,20 @@ Detail: [Which platform and sign-in method do we choose?](https://github.com/chy
 - An Admin can add a manual Payment from the person record, for example for a reimbursement. It has a person, a Season, a date, an amount and a free text type (for example "Remboursement"). The amount can be negative. It is marked "manuel".
 - A manual Payment is a record only. It creates no Membership, sets no Formats and does not change the pro rata. The app makes no refund itself.
 - An Admin can delete a manual Payment. An imported Payment cannot be deleted, because the next import would bring it back.
+- An unconfirmed Payment is one that the Drive load (below) makes from a row of the association's adherents file. It has a person, a Season, the amount, the date of the order and the price name, and no HelloAsso number. It counts as the person's Membership Fee Payment. It is marked "non confirmé".
+- When the HelloAsso import brings a Payment of the same person, Season, price name and amount as an unconfirmed Payment, it does not add a second Payment: it completes the unconfirmed one and marks it valid. An unconfirmed Payment with no match stays unconfirmed.
 - Admins see and edit all Payments. An Adherent sees their own, manual Payments included.
+
+### Drive load
+
+The association kept its data of Season 2026-27 in Google Drive files. A developer loads them one time with a script, before the first HelloAsso import. There is no Admin page for it. Past Seasons are not loaded. Every other Drive document stays in Drive.
+
+- When a row has no clear match, the script stops before it writes anything.
+- Adherents file: the Adherents are the rows of the 5-a-side, 7-a-side and simple membership tabs. One email is one person. A row gives the person fields, one Membership with "registered at", Player Level, Régularité, Team Preference and "Medical Certificate needed", and one unconfirmed Payment. For this load only, the Formats come from the price name. The gender comes from the file, else from the price name; an Admin corrects it when needed.
+- A row of the two waiting list tabs gives a person record with no Membership, as for an Adherent of a past Season. It gives no Membership Wait List entry.
+- Teams file: the script makes the Teams and their players. Admins set the Captains by hand.
+- Championnat Interne calendar file: every Wednesday becomes published Fixtures, with the Slots of the file. The app does not generate Fixtures for this Season. The script creates a Field that the app does not have, and puts the access notes of the file in the Field description.
+- Sunday Tournament file: each mark of September, October and November 2026 becomes a Tournament Participation with no Payment and no level. A person who is not an Adherent becomes a Tournament Guest.
 
 Detail: [How do Adherents enter the app and renew each Season?](https://github.com/chypriote/les-sportifves/issues/13), [Who sees and edits each piece of data?](https://github.com/chypriote/les-sportifves/issues/9), [What do Admin notes on an Adherent hold?](https://github.com/chypriote/les-sportifves/issues/24), [Person fields and consents from the HelloAsso form](https://github.com/chypriote/les-sportifves/issues/325)
 

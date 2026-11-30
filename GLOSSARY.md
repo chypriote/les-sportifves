@@ -78,6 +78,10 @@ _Avoid_: Subscription, dues
 An amount a person paid, either for a Membership Fee or for a Sunday Tournament. The app imports it from HelloAsso with the name of the price. A manual Payment is one that an Admin types, for example a reimbursement with a negative amount.
 _Avoid_: Transaction
 
+**Unconfirmed Payment**:
+A Membership Fee Payment that the one-time load of the association's Drive files made, with no HelloAsso number. It becomes valid when the HelloAsso import brings the same Payment.
+_Avoid_: Draft Payment, pending Payment
+
 ## Teams and games
 
 **Team**:
