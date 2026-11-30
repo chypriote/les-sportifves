@@ -87,7 +87,7 @@ describe("Change Requests", () => {
     await call(meAction, "/me", cookie, form({ body: "hello", personId: "leo" }));
     const [r] = await db.select().from(changeRequests);
     expect(r.personId).toBe("mia");
-    expect(((await call(meAction, "/me", ""))as Response).status).toBe(302);
+    expect(((await call(meAction, "/me", ""))as Response).status).toBe(401);
   });
 
   it("are all seen and marked done by Admins only", async () => {

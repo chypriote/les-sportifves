@@ -3,6 +3,7 @@ import { createRoutesStub } from "react-router";
 import { describe, expect, it } from "vitest";
 import { EmptyList } from "../app/components/EmptyList";
 import { ErrorPage } from "../app/components/ErrorPage";
+import { accessDenied, signInRequired } from "../app/session.server";
 
 const render = (node: React.ReactNode, path = "/") => {
   const Stub = createRoutesStub([{ id: "root", path: "*", Component: () => node }]);
@@ -38,6 +39,14 @@ describe("the state pages", () => {
   it("speaks English under /en", () => {
     expect(render(<ErrorPage status={404} signedIn={false} />, "/en/nope")).toContain("Page not found");
     expect(render(<ErrorPage status={401} signedIn={false} />, "/en/me")).toContain('action="/en/sign-in"');
+  });
+});
+
+describe("access errors", () => {
+  it("answers 401 to a signed-out person and 403 to a signed-in one", () => {
+    expect(signInRequired().status).toBe(401);
+    expect(accessDenied(null).status).toBe(401);
+    expect(accessDenied("visitor").status).toBe(403);
   });
 });
 

@@ -130,7 +130,7 @@ describe("Team management", () => {
   });
 
   it("is for Admins only", async () => {
-    expect(((await call(adminTeamsLoader, "/admin/teams", null)) as Response).status).toBe(302);
+    expect(((await call(adminTeamsLoader, "/admin/teams", null)) as Response).status).toBe(401);
     expect(((await call(adminTeamsLoader, "/admin/teams", "p5a@example.org")) as Response).status).toBe(403);
     const denied = (await call(adminTeamsAction, "/admin/teams", "cap5a@example.org", {}, { name: "Hack", format: "five" })) as Response;
     expect(denied.status).toBe(403);
@@ -198,7 +198,7 @@ describe("Teams for Adherents", () => {
   });
 
   it("turns away Visitors", async () => {
-    expect(((await call(teamsLoader, "/teams", null)) as Response).status).toBe(302);
+    expect(((await call(teamsLoader, "/teams", null)) as Response).status).toBe(401);
     expect(((await call(teamsLoader, "/teams", "outsider@example.org")) as Response).status).toBe(403);
     expect(((await call(teamLoader, "/teams/t5a", "outsider@example.org", { id: "t5a" })) as Response).status).toBe(403);
   });

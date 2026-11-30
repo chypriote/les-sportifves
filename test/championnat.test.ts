@@ -297,7 +297,7 @@ describe("Championnat Interne Fixtures in the app", () => {
     expect(asAdherent.status).toBe(403);
     const asAction = (await call(adminAction, "/admin/championnat", "ada@example.org", { intent: "generate", seasonId: "2026-27" })) as Response;
     expect(asAction.status).toBe(403);
-    expect(((await call(adminLoader, "/admin/championnat", null)) as Response).status).toBe(302);
+    expect(((await call(adminLoader, "/admin/championnat", null)) as Response).status).toBe(401);
     const asAdmin = (await call(adminLoader, "/admin/championnat?season=2026-27", "boss@example.org")) as { plan: { seasonId: string } };
     expect(asAdmin.plan.seasonId).toBe("2026-27");
   });
@@ -453,7 +453,7 @@ describe("publishing and editing the Championnat Interne", () => {
     const page = (await call(pageLoader, "/championnat", "ada@example.org")) as { fixtures: unknown[]; feed: string };
     expect(page.fixtures).toHaveLength(27);
     expect(page.feed).toMatch(/\/championnat\/[0-9a-f]{64}\/calendar\.ics$/);
-    expect(((await call(pageLoader, "/championnat", null)) as Response).status).toBe(302);
+    expect(((await call(pageLoader, "/championnat", null)) as Response).status).toBe(401);
   });
 
   it("lists one entry per Wednesday, by Field then by time, with the resting Teams", async () => {

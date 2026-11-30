@@ -316,7 +316,7 @@ describe("what people see", () => {
         return e as Response;
       }
     };
-    expect(((await run(adminLoader)) as Response).headers.get("location")).toBe("/sign-in");
-    expect(((await run(tournamentsLoader)) as Response).headers.get("location")).toBe("/sign-in");
+    expect(((await run(adminLoader)) as Response).status).toBe(401);
+    expect(((await run(tournamentsLoader)) as Response).status).toBe(401);
   });
 });

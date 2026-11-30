@@ -282,7 +282,7 @@ describe("Opponent page and archive", () => {
       ["2025-26", ["2025-10-05"]],
     ]);
     expect(await getOpponentPage(env.DB, "nope")).toBeNull();
-    expect(((await call(opponentLoader, "/opponents/x", null, { id: o.id })) as Response).status).toBe(302);
+    expect(((await call(opponentLoader, "/opponents/x", null, { id: o.id })) as Response).status).toBe(401);
   });
 
   it("counts the record from scored Fixtures only, and carries the group of each Season", async () => {

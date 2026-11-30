@@ -17,12 +17,12 @@ import {
 import { formText } from "../form";
 import { listShoeAdvice } from "../shoe-advice.server";
 import { langFromPath, localized, prefixFor, useLang, useT } from "../i18n";
-import { currentView, signInRedirect } from "../session.server";
+import { currentView, signInRequired } from "../session.server";
 import type { Route } from "./+types/field-edit";
 
 async function signedInView(request: Request) {
   const view = await currentView(request);
-  if (!view) throw signInRedirect(request);
+  if (!view) throw signInRequired();
   return { view, prefix: prefixFor(langFromPath(new URL(request.url).pathname)) };
 }
 

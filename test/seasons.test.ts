@@ -159,7 +159,7 @@ describe("the pool", () => {
 
   it("is shown to Admins only", async () => {
     expect(((await call(draftLoader, "/admin/seasons/draft", "ada@example.org")) as Response).status).toBe(403);
-    expect(((await call(draftLoader, "/admin/seasons/draft", null)) as Response).status).toBe(302);
+    expect(((await call(draftLoader, "/admin/seasons/draft", null)) as Response).status).toBe(401);
     const data = (await call(draftLoader, "/admin/seasons/draft", "boss@example.org")) as { draft: { id: string } | null; pool: unknown[] };
     expect(data.draft?.id).toBe("2027-28");
     expect(data.pool).toHaveLength(3);

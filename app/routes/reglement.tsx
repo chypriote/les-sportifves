@@ -8,12 +8,12 @@ import { localized, prefixFor, useLang, useT } from "../i18n";
 import { isRulebookTab, isRuleTab, parseRulebook, RULE_TABS, type RuleTab } from "../rules";
 import { addRuleDocument, getRulebook, listRuleDocuments, removeRuleDocument } from "../rules.server";
 import { canSee } from "../sections";
-import { currentView, requireAdherent, signInRedirect } from "../session.server";
+import { currentView, requireAdherent, accessDenied } from "../session.server";
 import type { Route } from "./+types/reglement";
 
 export async function loader({ request }: Route.LoaderArgs) {
   const view = await currentView(request);
-  if (!canSee("adherent", view)) throw signInRedirect(request);
+  if (!canSee("adherent", view)) throw accessDenied(view);
   const param = new URL(request.url).searchParams.get("tab");
   const tab: RuleTab = isRuleTab(param) ? param : "association";
   return {

@@ -204,11 +204,11 @@ describe("pages", () => {
       }
     };
     const get = new Request("https://example.test/payments");
-    expect(((await run(paymentsLoader, get)) as Response).headers.get("location")).toBe("/sign-in");
-    expect(((await run(adminLoader, get)) as Response).headers.get("location")).toBe("/sign-in");
+    expect(((await run(paymentsLoader, get)) as Response).status).toBe(401);
+    expect(((await run(adminLoader, get)) as Response).status).toBe(401);
     const post = new Request("https://example.test/admin/seasons", { method: "POST", body: new FormData() });
-    expect(((await run(adminAction, post.clone())) as Response).status).toBe(302);
-    expect(((await run(seasonsAction, post.clone())) as Response).status).toBe(302);
+    expect(((await run(adminAction, post.clone())) as Response).status).toBe(401);
+    expect(((await run(seasonsAction, post.clone())) as Response).status).toBe(401);
   });
 });
 

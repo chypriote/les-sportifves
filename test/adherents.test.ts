@@ -114,14 +114,13 @@ describe("Adherent pages", () => {
       [recordLoader, "/me"],
     ] as const) {
       const out = (await call(loader, path, "")) as Response;
-      expect(out.status).toBe(302);
-      expect(out.headers.get("location")).toBe("/sign-in");
+      expect(out.status).toBe(401);
       for (const email of ["nobody@example.org", "old@example.org", "gone@example.org"]) {
         expect(((await call(loader, path, await cookieFor(email))) as Response).status).toBe(403);
       }
     }
     const en = (await call(listLoader, "/en/adherents", "")) as Response;
-    expect(en.headers.get("location")).toBe("/en/sign-in");
+    expect(en.status).toBe(401);
   });
 
   it("gives an Adherent the short form of the current Season's Adherents, and nothing more", async () => {
