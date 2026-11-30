@@ -3553,6 +3553,27 @@ button.captain-mark.unset {
   margin: 0;
   padding: var(--space-4);
   background: var(--surface);
+/* One Field */
+.field-info h2 {
+  margin-top: 0;
+}
+
+.field-info-address {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.field-info-address p {
+  margin: 0;
+}
+
+.shoe-advice {
+  display: flex;
+  gap: var(--space-4);
+  align-items: flex-start;
+  padding: var(--space-4);
   border: 1px solid var(--line);
   border-radius: 8px;
 }
@@ -3672,6 +3693,106 @@ button.danger {
   background: var(--danger-soft);
   padding: var(--space-2) var(--space-3);
   border-radius: 6px;
+.shoe-advice img {
+  width: 96px;
+  height: auto;
+  border-radius: 8px;
+}
+
+.shoe-advice h3,
+.shoe-advice p {
+  margin: 0 0 var(--space-2);
+}
+
+.accordion-state {
+  margin-left: auto;
+  color: var(--mute);
+  font-weight: 400;
+}
+
+.field-photos {
+  margin: var(--space-4) 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: var(--space-4);
+}
+
+.field-photos img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 8px;
+}
+
+/* Admin Sunday Tournaments */
+.tournament-table tr.next {
+  background: var(--selected);
+  box-shadow: inset 4px 0 0 var(--accent);
+}
+
+.tournament-table tr.cancelled td {
+  color: var(--mute);
+}
+
+.tournament-table .pill {
+  margin-left: var(--space-2);
+}
+
+.form-link {
+  margin-right: var(--space-2);
+}
+
+.form-link.set {
+  color: var(--pill-ink);
+}
+
+.form-link.missing {
+  color: var(--warn-ink);
+}
+
+.edit-card {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 2px solid var(--ink);
+  border-radius: 8px;
+}
+
+.button-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: var(--space-3);
+}
+
+button.danger {
+  margin-left: auto;
+  background: var(--danger);
+  color: #fff;
+}
+
+@media (max-width: 760px) {
+  .tournament-table thead {
+    display: none;
+  }
+
+  .tournament-table,
+  .tournament-table tbody,
+  .tournament-table tr,
+  .tournament-table td {
+    display: block;
+  }
+
+  .tournament-table tr {
+    margin-bottom: var(--space-3);
+    padding: var(--space-3);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+  }
+}
+
+.mute {
+  color: var(--mute);
 }
 
 /* /calendrier-foot-7: Other Games and ranking */

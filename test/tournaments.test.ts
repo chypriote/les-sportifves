@@ -19,7 +19,7 @@ import { paymentsOfPerson, proRataFor } from "../app/payments.server";
 import { loader as adminLoader } from "../app/routes/admin-tournaments";
 import { loader as tournamentsLoader } from "../app/routes/tournaments";
 import { deleteField } from "../app/fields.server";
-import { firstSundays, formSlugFromLink, splitTournaments } from "../app/tournaments";
+import { firstSundays, formSlugFromLink, nextTournamentId, splitTournaments } from "../app/tournaments";
 import {
   addParticipant,
   ensureTournaments,
@@ -28,6 +28,7 @@ import {
   importParticipations,
   listParticipantNames,
   listTournaments,
+  listTournamentsWithCounts,
   removeParticipation,
   setTournamentField,
   updateTournament,
@@ -53,7 +54,7 @@ const client = () => createHelloAssoClient({ clientId: "id", clientSecret: "secr
 
 beforeEach(async () => {
   await applyD1Migrations(env.DB, env.TEST_MIGRATIONS);
-  for (const table of [settings, tournamentParticipations, payments, sundayTournaments, memberships, people, fields, seasons]) {
+  for (const table of [settings, waitListEntries, tournamentParticipations, payments, sundayTournaments, memberships, people, fields, seasons]) {
     await db.delete(table);
   }
   await db.insert(seasons).values({ id: "2026-27", name: "2026-27", startDate: "2026-09-01", endDate: "2027-06-30", isCurrent: true });
@@ -120,6 +121,27 @@ describe("Sunday Tournaments of a Season", () => {
     expect(await updateTournament(env.DB, t.id, { ...base, date: "soon" })).toEqual({ error: "date" });
     expect(await updateTournament(env.DB, t.id, { ...base, status: "x" })).toEqual({ error: "status" });
     expect(await updateTournament(env.DB, "nope", base)).toEqual({ error: "tournament" });
+  });
+});
+
+describe("the admin Tournament table", () => {
+  it("marks the next scheduled Tournament", () => {
+    const list = [
+      { id: "a", date: "2026-09-06", status: "scheduled" },
+      { id: "b", date: "2026-10-04", status: "cancelled" },
+      { id: "c", date: "2026-11-01", status: "scheduled" },
+    ];
+    expect(nextTournamentId(list, "2026-09-06")).toBe("a");
+    expect(nextTournamentId(list, "2026-09-07")).toBe("c");
+    expect(nextTournamentId(list, "2026-11-02")).toBeNull();
+  });
+
+  it("counts participants and the Wait List", async () => {
+    const [t] = await listTournaments(env.DB, "2026-27");
+    await addParticipant(env.DB, t.id, "ada");
+    await db.insert(waitListEntries).values({ id: "w1", tournamentId: t.id, personId: "ada", registeredAt: "2026-09-01T10:00:00Z" });
+    const [row] = await listTournamentsWithCounts(env.DB, "2026-27");
+    expect(row).toMatchObject({ participantCount: 1, waitingCount: 1 });
   });
 });
 

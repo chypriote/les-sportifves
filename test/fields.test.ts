@@ -184,6 +184,14 @@ describe("English falls back to French", () => {
 });
 
 describe("photos", () => {
+  it("returns the shared shoe advice, and no guide or photos when the Field has none", async () => {
+    const id = await make(used);
+    const page = await getField(env.DB, "adherent", id);
+    expect(page.shoeAdvice).toMatchObject({ id: "crampons", nameFr: "Crampons moulés", hasPicture: false });
+    expect(page.guide).toEqual([]);
+    expect(page.photos).toEqual([]);
+  });
+
   it("keeps the photo guide in order, with captions, apart from the photos of the Field", async () => {
     const id = await make(used);
     await addPhoto(env.DB, env.FILES, "admin", id, photo("guide", "Entrée"));
