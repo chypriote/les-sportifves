@@ -68,6 +68,7 @@ describe("HelloAsso client on recorded answers", () => {
       date: "2026-09-03",
       payer: { firstName: "Ada", lastName: "Lovelace", email: "ada@example.org" },
       teamPreference: "Les Rouges, avec Grace",
+      priceName: "Adhésion",
       playerLevel: 4,
       regularity: "half",
     });

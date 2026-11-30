@@ -6,6 +6,8 @@ export type HelloAssoPayment = {
   date: string;
   payer: { firstName: string; lastName: string; email: string };
   teamPreference: string | null;
+  // The name of the price that the person chose; an export file with no price column has none.
+  priceName: string | null;
   playerLevel: PlayerLevel | null;
   regularity: Regularity | null;
 };
@@ -25,6 +27,11 @@ export interface HelloAssoClient {
   listEventRegistrations(formSlug: string): Promise<HelloAssoRegistration[]>;
 }
 
+// Only the Season form needs this, so the import fakes need not have it.
+export interface HelloAssoPrices {
+  listMembershipPrices(formSlug: string): Promise<string[]>;
+}
+
 type Credentials = { clientId: string; clientSecret: string; organizationSlug: string };
 
 type Order = {
@@ -32,7 +39,7 @@ type Order = {
   date?: string;
   amount?: { total?: number };
   payer?: { firstName?: string; lastName?: string; email?: string };
-  items?: { customFields?: { name?: string; answer?: string }[] }[];
+  items?: { name?: string; customFields?: { name?: string; answer?: string }[] }[];
   payments?: { id: number | string; amount: number; date: string; state: string }[];
 };
 
@@ -53,6 +60,7 @@ export function paymentsFromOrders(orders: Order[]): HelloAssoPayment[] {
   return orders.flatMap((order) => {
     const fields = (order.items ?? []).flatMap((i) => i.customFields ?? []).map((f) => ({ name: f.name ?? "", answer: f.answer ?? "" }));
     const answer = fields.find((f) => TEAM_FIELD.test(f.name) && f.answer.trim())?.answer;
+    const priceName = order.items?.find((i) => i.name?.trim())?.name?.trim() ?? null;
     return (order.payments ?? [])
       .filter((p) => p.state === "Authorized")
       .map((p) => ({
@@ -65,6 +73,7 @@ export function paymentsFromOrders(orders: Order[]): HelloAssoPayment[] {
           email: (order.payer?.email ?? "").trim().toLowerCase(),
         },
         teamPreference: answer?.trim() || null,
+        priceName,
         ...formAnswers(fields),
       }));
   });
@@ -83,7 +92,7 @@ export function registrationsFromOrders(orders: Order[]): HelloAssoRegistration[
   }));
 }
 
-export function createHelloAssoClient(credentials: Credentials, fetchFn: typeof fetch = fetch): HelloAssoClient {
+export function createHelloAssoClient(credentials: Credentials, fetchFn: typeof fetch = fetch): HelloAssoClient & HelloAssoPrices {
   async function token() {
     const res = await fetchFn(`${API}/oauth2/token`, {
       method: "POST",
@@ -119,10 +128,17 @@ export function createHelloAssoClient(credentials: Credentials, fetchFn: typeof 
     listMembershipPayments: (formSlug) => listPayments("Membership", formSlug),
     listEventPayments: (formSlug) => listPayments("Event", formSlug),
     listEventRegistrations: async (formSlug) => registrationsFromOrders(await listOrders("Event", formSlug)),
+    listMembershipPrices: async (formSlug) => {
+      const url = `${API}/v5/organizations/${credentials.organizationSlug}/forms/Membership/${encodeURIComponent(formSlug)}/public`;
+      const res = await fetchFn(url, { headers: { authorization: `Bearer ${await token()}` } });
+      if (!res.ok) throw new Error(`HelloAsso form failed (${res.status})`);
+      const { tiers } = (await res.json()) as { tiers?: { label?: string }[] };
+      return (tiers ?? []).map((tier) => tier.label?.trim() ?? "").filter(Boolean);
+    },
   };
 }
 
-export function helloAssoClientFromEnv(env: Cloudflare.Env): HelloAssoClient | null {
+export function helloAssoClientFromEnv(env: Cloudflare.Env): (HelloAssoClient & HelloAssoPrices) | null {
   const { HELLOASSO_CLIENT_ID, HELLOASSO_CLIENT_SECRET, HELLOASSO_ORGANIZATION } = env;
   if (!HELLOASSO_CLIENT_ID || !HELLOASSO_CLIENT_SECRET || !HELLOASSO_ORGANIZATION) return null;
   return createHelloAssoClient({
@@ -181,6 +197,7 @@ const COLUMNS = {
   firstName: ["prenom payeur", "prenom du payeur", "payer first name", "prenom"],
   lastName: ["nom payeur", "nom du payeur", "payer last name", "nom"],
 };
+const PRICE_COLUMNS = ["tarif", "formule"];
 
 export type ExportRow = { line: number; payment: HelloAssoPayment } | { line: number; reason: string };
 
@@ -192,6 +209,7 @@ export function paymentsFromExport(text: string): ExportRow[] {
   const at = (candidates: string[]) => names.findIndex((n) => candidates.includes(n));
   const index = Object.fromEntries(Object.entries(COLUMNS).map(([k, v]) => [k, at(v)])) as Record<keyof typeof COLUMNS, number>;
   const team = names.findIndex((n) => TEAM_FIELD.test(n));
+  const price = names.findIndex((n) => PRICE_COLUMNS.includes(n));
   const missing = (Object.keys(index) as (keyof typeof COLUMNS)[]).find((k) => index[k] < 0);
   if (missing) return rows.map((_, i) => ({ line: i + 2, reason: `column:${missing}` }));
   return rows.map((cells, i) => {
@@ -212,6 +230,7 @@ export function paymentsFromExport(text: string): ExportRow[] {
         date: iso,
         payer: { firstName: get("firstName"), lastName: get("lastName"), email: get("email").toLowerCase() },
         teamPreference: (team >= 0 ? cells[team]?.trim() : "") || null,
+        priceName: (price >= 0 ? cells[price]?.trim() : "") || null,
         ...formAnswers(cells.map((answer, c) => ({ name: header[c] ?? "", answer }))),
       },
     };

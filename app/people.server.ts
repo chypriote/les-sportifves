@@ -96,7 +96,7 @@ export async function setAdmin(d1: D1Database, id: string, isAdmin: boolean) {
 
 export async function addMembership(
   d1: D1Database,
-  m: { personId: string; seasonId: string; teamPreference: string | null } & MembershipAnswers,
+  m: { personId: string; seasonId: string; teamPreference: string | null; fiveASide?: boolean; sevenASide?: boolean } & MembershipAnswers,
 ): Promise<{ error?: MembershipError }> {
   const db = drizzle(d1);
   const [season] = await db.select({ id: seasons.id }).from(seasons).where(eq(seasons.id, m.seasonId));
@@ -113,7 +113,7 @@ export async function addMembership(
 export async function updateMembership(
   d1: D1Database,
   id: string,
-  m: { teamPreference: string | null; endDate: string | null } & MembershipAnswers,
+  m: { teamPreference: string | null; endDate: string | null; fiveASide?: boolean; sevenASide?: boolean } & MembershipAnswers,
 ): Promise<{ error?: "endDate" }> {
   if (m.endDate && !isDate(m.endDate)) return { error: "endDate" };
   await drizzle(d1).update(memberships).set(m).where(eq(memberships.id, id));
@@ -197,6 +197,8 @@ export async function getPersonPage(d1: D1Database, id: string) {
       isCurrent: seasons.isCurrent,
       teamPreference: memberships.teamPreference,
       endDate: memberships.endDate,
+      fiveASide: memberships.fiveASide,
+      sevenASide: memberships.sevenASide,
       playerLevel: memberships.playerLevel,
       regularity: memberships.regularity,
     })
@@ -232,7 +234,13 @@ export async function getPersonStatus(d1: D1Database, person: { id: string; isAd
 }
 
 export function membershipFields(form: FormData) {
-  return { teamPreference: orNull(formText(form, "teamPreference")), endDate: orNull(formText(form, "endDate")) };
+  const formats = form.getAll("formats");
+  return {
+    teamPreference: orNull(formText(form, "teamPreference")),
+    endDate: orNull(formText(form, "endDate")),
+    fiveASide: formats.includes("five"),
+    sevenASide: formats.includes("seven"),
+  };
 }
 
 // The Player Level and Régularité selects of the Membership form; an empty choice is "no answer".

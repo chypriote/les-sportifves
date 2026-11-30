@@ -59,6 +59,9 @@ export const memberships = sqliteTable(
     playerLevel: integer("player_level").$type<PlayerLevel>(),
     // How often a 5-a-side player can come on Wednesdays.
     regularity: text("regularity", { enum: REGULARITIES }),
+    // The Membership Formats: both false is a simple membership.
+    fiveASide: integer("five_a_side", { mode: "boolean" }).notNull().default(false),
+    sevenASide: integer("seven_a_side", { mode: "boolean" }).notNull().default(false),
   },
   (t) => [uniqueIndex("memberships_person_season").on(t.personId, t.seasonId)],
 );
@@ -229,6 +232,8 @@ export const payments = sqliteTable(
     payerFirstName: text("payer_first_name").notNull(),
     payerSurname: text("payer_surname").notNull(),
     teamPreference: text("team_preference"),
+    // The name of the HelloAsso price that the person chose, copied as text.
+    priceName: text("price_name"),
     // The form answers, kept so that a Payment linked later gives them to the Membership.
     playerLevel: integer("player_level").$type<PlayerLevel>(),
     regularity: text("regularity", { enum: REGULARITIES }),
@@ -236,6 +241,20 @@ export const payments = sqliteTable(
     manualType: text("manual_type"),
   },
   (t) => [uniqueIndex("payments_helloasso_id").on(t.helloassoId), index("payments_person").on(t.personId)],
+);
+
+// The prices of a Season's HelloAsso membership form, by name, with the Formats that an Admin ticked for each.
+export const seasonPrices = sqliteTable(
+  "season_prices",
+  {
+    seasonId: text("season_id")
+      .notNull()
+      .references(() => seasons.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    fiveASide: integer("five_a_side", { mode: "boolean" }).notNull().default(false),
+    sevenASide: integer("seven_a_side", { mode: "boolean" }).notNull().default(false),
+  },
+  (t) => [primaryKey({ columns: [t.seasonId, t.name] })],
 );
 
 // Tables below are the ones Better Auth needs.

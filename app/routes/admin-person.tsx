@@ -224,7 +224,10 @@ function PaymentItem({ payment, seasons }: { payment: Data["payments"][number]; 
           {manual && <span className="pill neutral">{t("payment.manual")}</span>}
         </span>
         <span className="mute">{fmt.date(payment.paidAt)}</span>
-        <strong>{euros(payment.amountCents)} €</strong>
+        <strong>
+          {payment.priceName && <small className="payments-sub">{payment.priceName}</small>}
+          {euros(payment.amountCents)} €
+        </strong>
         {manual && mode === "view" && (
           <span className="note-actions">
             <button type="button" className="secondary icon-button" aria-label={t("payment.edit")} onClick={() => setMode("edit")}>
@@ -412,6 +415,15 @@ export default function AdminPerson() {
                           ))}
                         </select>
                       </label>
+                      <fieldset className="chips">
+                        <legend>{t("membership.formats")}</legend>
+                        <label className="chip">
+                          <input type="checkbox" name="formats" value="five" defaultChecked={m.fiveASide} /> {t("teams.five")}
+                        </label>
+                        <label className="chip">
+                          <input type="checkbox" name="formats" value="seven" defaultChecked={m.sevenASide} /> {t("teams.seven")}
+                        </label>
+                      </fieldset>
                       <div className="form-actions buttons">
                         <button type="submit">{t("save")}</button>
                       </div>
