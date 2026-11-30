@@ -126,7 +126,7 @@ export const fr = {
   "error.noteForbidden": "Seul l'auteur de la note peut la modifier ou la supprimer.",
   "fields.title": "Terrains",
   "fields.link": "Terrains",
-  "fields.new": "Ajouter un terrain",
+  "fields.new": "Nouveau terrain",
   "fields.edit": "Modifier",
   "fields.back": "Retour aux terrains",
   "fields.away": "Terrain extérieur",
