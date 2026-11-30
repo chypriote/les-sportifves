@@ -253,6 +253,13 @@
       "when": 1796007494511,
       "tag": "0035_bright_ben_parker",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "6",
+      "when": 1796007843431,
+      "tag": "0036_skinny_colonel_america",
+      "breakpoints": true
     }
   ]
 }
