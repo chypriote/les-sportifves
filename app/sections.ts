@@ -130,6 +130,26 @@ export function itemRows(form: FormData): number[] {
   return rows;
 }
 
+function readButtons(form: FormData, str: (name: string) => string): { buttons: ButtonContent[] } | { error: string } {
+  const buttons: ButtonContent[] = [];
+  for (let i = 0; form.has(`buttonLabelFr${i}`); i++) {
+    const label = { fr: str(`buttonLabelFr${i}`), en: str(`buttonLabelEn${i}`) };
+    const join = form.get(`buttonJoin${i}`) === "on";
+    const url = join ? "" : str(`buttonUrl${i}`);
+    if (!label.fr && !label.en && !url) continue;
+    if (!label.fr) return { error: "buttonLabelFr" };
+    if (!join && !safeUrl(url)) return { error: "buttonUrl" };
+    buttons.push(join ? { label, url, join } : { label, url });
+  }
+  return { buttons };
+}
+
+// True when any English text of the Section is filled. Without it the site shows the French.
+export function hasEnglish(content: Content): boolean {
+  const texts = [content.title, content.text, ...content.buttons.map((b) => b.label), ...(content.items ?? []).flatMap((i) => [i.title, i.text])];
+  return texts.some((text) => text.en.trim() !== "");
+}
+
 export type ParseResult = { content: Content } | { error: string };
 
 // Reads the edit form of a Section. French is required where a text is; English never is.
@@ -145,6 +165,10 @@ export function parseContent(kind: Kind, form: FormData, previous: Content): Par
       const percent = (name: string) => Math.min(100, Math.max(0, Math.round(Number(str(name))) || 0));
       content.focus = { x: percent("focusX"), y: percent("focusY") };
     }
+    // A hero has at most one button, and none is fine.
+    const button = readButtons(form, str);
+    if ("error" in button) return button;
+    content.buttons = button.buttons.slice(0, 1);
   } else if (kind === "text" || kind === "text_image") {
     content.title = loc("title");
     content.text = loc("text");
@@ -178,15 +202,9 @@ export function parseContent(kind: Kind, form: FormData, previous: Content): Par
     }
     if (content.items.length === 0) return { error: "items" };
   } else {
-    for (let i = 0; form.has(`buttonLabelFr${i}`); i++) {
-      const label = { fr: str(`buttonLabelFr${i}`), en: str(`buttonLabelEn${i}`) };
-      const join = form.get(`buttonJoin${i}`) === "on";
-      const url = join ? "" : str(`buttonUrl${i}`);
-      if (!label.fr && !label.en && !url) continue;
-      if (!label.fr) return { error: "buttonLabelFr" };
-      if (!join && !safeUrl(url)) return { error: "buttonUrl" };
-      content.buttons.push(join ? { label, url, join } : { label, url });
-    }
+    const read = readButtons(form, str);
+    if ("error" in read) return read;
+    content.buttons = read.buttons;
     if (content.buttons.length === 0) return { error: "buttons" };
   }
   return { content };
