@@ -3,7 +3,7 @@ import { applyD1Migrations } from "cloudflare:test";
 import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import { beforeEach, describe, expect, it } from "vitest";
-import { memberships, payments, people, seasons } from "../app/db/schema";
+import { memberships, payments, people, seasons, sundayTournaments } from "../app/db/schema";
 import { createHelloAssoClient, helloAssoClientFromEnv, type HelloAssoClient } from "../app/helloasso.server";
 import { proRataCents } from "../app/payments";
 import {
@@ -13,7 +13,9 @@ import {
   linkPayment,
   paymentsOfPerson,
   proRataFor,
+  listAllPayments,
   setFormSlug,
+  suggestPerson,
   updatePayment,
 } from "../app/payments.server";
 import { loader as adminLoader, action as adminAction } from "../app/routes/admin-payments";
@@ -39,7 +41,7 @@ const fakeClient = (): HelloAssoClient =>
 
 beforeEach(async () => {
   await applyD1Migrations(env.DB, env.TEST_MIGRATIONS);
-  for (const table of [payments, memberships, people, seasons]) await db.delete(table);
+  for (const table of [payments, sundayTournaments, memberships, people, seasons]) await db.delete(table);
   await db.insert(seasons).values({
     id: "2026-27",
     name: "2026-27",
@@ -257,5 +259,42 @@ describe("first load from an export file", () => {
 
   it("reports every row when a column is missing", async () => {
     expect(await firstLoad(env.DB, "2026-27", "Foo;Bar\n1;2")).toMatchObject({ created: 0, failed: [{ line: 2 }] });
+  });
+});
+
+describe("Admin Payments page data", () => {
+  it("lists the Payments of one Season, with a suggestion for a waiting one", async () => {
+    await db.insert(seasons).values({ id: "2025-26", name: "2025-26", startDate: "2025-09-01", endDate: "2026-06-30" });
+    await db.insert(payments).values({ id: "old", helloassoId: "old", seasonId: "2025-26", personId: "ada", amountCents: 2000, paidAt: "2025-09-10", payerEmail: "ada@example.org", payerFirstName: "Ada", payerSurname: "Lovelace" });
+    await importPayments(env.DB, fakeClient(), "2026-27");
+    await db.insert(payments).values({ id: "same-name", helloassoId: "same-name", seasonId: "2026-27", amountCents: 3000, paidAt: "2026-09-08", payerEmail: "other@example.org", payerFirstName: "grace", payerSurname: "HOPPER" });
+    const { payments: rows } = await listAllPayments(env.DB, "2026-27");
+    expect(rows.map((p) => p.id)).not.toContain("old");
+    expect(rows[0].id).toBe("same-name");
+    expect(rows[0].suggestedPersonId).toBe("grace");
+    expect(rows.find((p) => p.payerEmail === "stranger@example.org")?.suggestedPersonId).toBeNull();
+    expect(rows.find((p) => p.personId === "ada")?.suggestedPersonId).toBeNull();
+  });
+
+  it("suggests a person by e-mail before name", () => {
+    const everyone = [
+      { id: "a", firstName: "Ada", surname: "Lovelace", email: "ada@example.org", payerEmails: [] },
+      { id: "b", firstName: "Bob", surname: "Smith", email: null, payerEmails: ["Parent@Example.org"] },
+    ];
+    expect(suggestPerson({ payerEmail: "parent@example.org", payerFirstName: "Ada", payerSurname: "Lovelace" }, everyone)).toBe("b");
+    expect(suggestPerson({ payerEmail: "", payerFirstName: "x", payerSurname: "y" }, everyone)).toBeNull();
+  });
+
+  it("edits the person, the type and the Tournament of a Payment", async () => {
+    await importPayments(env.DB, fakeClient(), "2026-27");
+    await db.insert(sundayTournaments).values({ id: "t1", seasonId: "2026-27", month: "2026-10", date: "2026-10-04" });
+    const [row] = await paymentsOfPerson(env.DB, "ada");
+    const edit = { amountCents: row.amountCents, paidAt: row.paidAt };
+    expect(await updatePayment(env.DB, row.id, { ...edit, personId: "grace", tournamentId: "t1" })).toEqual({});
+    expect(await paymentsOfPerson(env.DB, "grace")).toContainEqual(expect.objectContaining({ id: row.id, tournamentDate: "2026-10-04" }));
+    expect(await updatePayment(env.DB, row.id, { ...edit, tournamentId: null })).toEqual({});
+    expect((await paymentsOfPerson(env.DB, "grace")).find((p) => p.id === row.id)?.tournamentDate).toBeNull();
+    expect(await updatePayment(env.DB, row.id, { ...edit, personId: "nobody" })).toEqual({ error: "person" });
+    expect(await updatePayment(env.DB, row.id, { ...edit, tournamentId: "nope" })).toEqual({ error: "tournament" });
   });
 });
