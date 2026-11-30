@@ -1583,24 +1583,7 @@ input[type="radio"] {
   font: 900 26px/1 var(--head);
 }
 
-/* Admin people list */
-.tool-line {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  margin-bottom: var(--space-4);
-}
-
-.tool-line input[type="search"] {
-  flex: 1;
-  margin-top: 0;
-  min-width: 0;
-}
-
-.tool-line select {
-  margin-top: 0;
-}
-
+/* Admin people list (tool line: see /adherents below) */
 .tool-line .icon-button[aria-pressed="true"] {
   background: var(--selected);
 }
@@ -1981,6 +1964,10 @@ section > .card {
 .tool-line select {
   flex: 0 1 180px;
   min-width: 0;
+}
+
+.tool-line .icon-button {
+  flex: none;
 }
 
 .view-toggle {
