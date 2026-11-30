@@ -3,15 +3,14 @@ import { Form, useActionData, useLoaderData } from "react-router";
 import { Heading } from "../components/Heading";
 import { Layout } from "../components/Layout";
 import { useT } from "../i18n";
-import { listOpenEvents, saveOpenEvent } from "../open-events.server";
+import { listOpenEvents, saveOpenEvent, type OpenEventView } from "../open-events.server";
 import { formText } from "../form";
 import { requireAdmin } from "../session.server";
-import { listFieldNames } from "../tournaments.server";
 import type { Route } from "./+types/admin-open-events";
 
 export async function loader({ request }: Route.LoaderArgs) {
   await requireAdmin(request);
-  return { events: await listOpenEvents(env.DB), fields: await listFieldNames(env.DB) };
+  return { events: await listOpenEvents(env.DB) };
 }
 
 export async function action({ request }: Route.ActionArgs) {
@@ -21,18 +20,20 @@ export async function action({ request }: Route.ActionArgs) {
     name: formText(form, "name"),
     date: formText(form, "date"),
     startTime: formText(form, "startTime"),
-    fieldId: formText(form, "fieldId"),
-    registrationUrl: formText(form, "registrationUrl"),
+    address: formText(form, "address"),
+    description: formText(form, "description"),
+    links: form.getAll("linkLabel").map((label, i) => ({
+      label: String(label),
+      url: String(form.getAll("linkUrl")[i] ?? ""),
+    })),
   });
 }
 
-type Row = { id: string; name: string; date: string; startTime: string; fieldId: string; registrationUrl: string | null };
-
 export default function AdminOpenEvents() {
   const t = useT();
-  const { events, fields } = useLoaderData<typeof loader>();
+  const { events } = useLoaderData<typeof loader>();
   const result = useActionData<typeof action>();
-  const rows: (Row | null)[] = [...events, null];
+  const rows: (OpenEventView | null)[] = [...events, null];
   return (
     <Layout>
       <Heading>{t("admin.openEvents.title")}</Heading>
@@ -52,19 +53,21 @@ export default function AdminOpenEvents() {
                 {t("openEvent.time")} <input type="time" name="startTime" defaultValue={x?.startTime ?? ""} required />
               </label>{" "}
               <label>
-                {t("tournament.field")}{" "}
-                <select name="fieldId" defaultValue={x?.fieldId ?? ""} required>
-                  <option value="" />
-                  {fields.map((f) => (
-                    <option key={f.id} value={f.id}>
-                      {f.name}
-                    </option>
-                  ))}
-                </select>
+                {t("openEvent.address")} <input name="address" defaultValue={x?.address ?? ""} required />
               </label>{" "}
               <label>
-                {t("openEvent.url")} <input type="url" name="registrationUrl" defaultValue={x?.registrationUrl ?? ""} />
-              </label>{" "}
+                {t("openEvent.description")} <textarea name="description" defaultValue={x?.description ?? ""} />
+              </label>
+              {[...(x?.links ?? []), { label: "", url: "" }].map((l, i) => (
+                <div key={i}>
+                  <label>
+                    {t("openEvent.linkLabel")} <input name="linkLabel" defaultValue={l.label} />
+                  </label>{" "}
+                  <label>
+                    {t("openEvent.linkUrl")} <input type="url" name="linkUrl" defaultValue={l.url} />
+                  </label>
+                </div>
+              ))}
               <button type="submit">{x ? t("save") : t("openEvent.create")}</button>
             </Form>
           </li>

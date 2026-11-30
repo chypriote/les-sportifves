@@ -2322,6 +2322,86 @@ a.field-link:hover {
 }
 
 section ul.chips {
+
+  }
+
+/* Open Events (/open-events): next card, upcoming cards, past lines. */
+.event-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: var(--space-4);
+}
+
+.event-card h3 {
+  margin: 0 0 var(--space-1);
+  font-size: 18px;
+}
+
+.event-next {
+  border-color: var(--accent);
+  padding: 0;
+  overflow: hidden;
+}
+
+.event-next > header {
+  background: var(--selected);
+  padding: var(--space-2) var(--space-4);
+}
+
+.event-body {
+  display: flex;
+  gap: var(--space-4);
+  padding: var(--space-4);
+}
+
+.date-badge {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 12px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  text-transform: uppercase;
+  line-height: 1;
+}
+
+.date-badge strong {
+  font: 700 28px var(--head);
+}
+
+.date-badge span {
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.event-meta {
+  margin: 0;
+  color: var(--mute);
+}
+
+.event-description {
+  margin: var(--space-3) 0 0;
+  white-space: pre-line;
+}
+
+.event-list,
+.event-links,
+.event-past {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.event-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+}
+
+.event-links {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
@@ -2736,6 +2816,17 @@ button.danger {
 .tabs button[aria-selected="true"] {
   border-bottom-color: var(--accent);
   color: var(--ink);
+
+
+.event-next > .event-links {
+  padding: 0 var(--space-4) var(--space-4);
+  margin-top: 0;
+}
+
+.event-past li {
+  color: var(--mute);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--line);
 }
 
 /* /fields cards: the name link covers the card; the Maps link and the grip sit above it. */
