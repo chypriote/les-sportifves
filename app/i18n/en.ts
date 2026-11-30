@@ -366,6 +366,7 @@ export const en: Partial<Record<MessageKey, string>> = {
   "payment.confirmDelete": "Delete this Payment?",
   "payment.type.manual": "Manual",
   "error.type": "The type is required.",
+  "error.manual": "This Payment is manual: edit it on the record of the person.",
   "error.imported": "This Payment comes from HelloAsso: it cannot be edited here or deleted.",
   "error.formLink": "This is not a HelloAsso form link.",
   "error.fieldInUse": "A Sunday Tournament uses this Field, so it cannot be deleted.",

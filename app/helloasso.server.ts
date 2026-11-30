@@ -45,13 +45,13 @@ type Order = {
 
 const API = "https://api.helloasso.com";
 const TEAM_FIELD = /[ée]quipe|team/i;
-const LEVEL_FIELD = /niveau|level/i;
+const PLAYER_LEVEL_FIELD = /niveau|level/i;
 
 // The Player Level is the answer to the question that names a level. The Régularité is found by its answer: no other question has one of the 5 texts.
 function formAnswers(fields: { name: string; answer: string }[]) {
   const first = <T,>(values: (T | null)[]) => values.find((v) => v !== null) ?? null;
   return {
-    playerLevel: first(fields.filter((f) => LEVEL_FIELD.test(f.name)).map((f) => playerLevelFromAnswer(f.answer))),
+    playerLevel: first(fields.filter((f) => PLAYER_LEVEL_FIELD.test(f.name)).map((f) => playerLevelFromAnswer(f.answer))),
     regularity: first(fields.map((f) => regularityFromAnswer(f.answer))),
   };
 }

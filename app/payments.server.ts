@@ -6,7 +6,7 @@ import { addMembership, createPerson } from "./people.server";
 import { parseEuros, proRataCents } from "./payments";
 
 export type ImportResult = { created: number; pending: number; skipped: number };
-export type PaymentError = "formSlug" | "season" | "payment" | "person" | "amount" | "date" | "alreadyLinked" | "tournament" | "type" | "imported";
+export type PaymentError = "formSlug" | "season" | "payment" | "person" | "amount" | "date" | "alreadyLinked" | "tournament" | "type" | "imported" | "manual";
 
 const SLUG = /^[a-z0-9][a-z0-9-]*$/;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -261,9 +261,10 @@ export async function addManualPayment(d1: D1Database, v: ManualPayment & { pers
   return {};
 }
 
-export async function updateManualPayment(d1: D1Database, id: string, v: ManualPayment): Promise<{ error?: PaymentError }> {
+// With personId, only a Payment of that person.
+export async function updateManualPayment(d1: D1Database, id: string, v: ManualPayment, personId?: string): Promise<{ error?: PaymentError }> {
   const payment = await getPayment(d1, id);
-  if (!payment) return { error: "payment" };
+  if (!payment || (personId !== undefined && payment.personId !== personId)) return { error: "payment" };
   if (payment.manualType === null) return { error: "imported" };
   if (!(await seasonExists(d1, v.seasonId))) return { error: "season" };
   await drizzle(d1)
@@ -274,9 +275,10 @@ export async function updateManualPayment(d1: D1Database, id: string, v: ManualP
 }
 
 // Only a manual Payment: the next import would bring an imported one back.
-export async function deletePayment(d1: D1Database, id: string): Promise<{ error?: PaymentError }> {
+// With personId, only a Payment of that person.
+export async function deletePayment(d1: D1Database, id: string, personId?: string): Promise<{ error?: PaymentError }> {
   const payment = await getPayment(d1, id);
-  if (!payment) return { error: "payment" };
+  if (!payment || (personId !== undefined && payment.personId !== personId)) return { error: "payment" };
   if (payment.manualType === null) return { error: "imported" };
   await drizzle(d1).delete(payments).where(eq(payments.id, id));
   return {};
@@ -289,7 +291,9 @@ export async function updatePayment(
   v: { amountCents: number; paidAt: string; personId?: string; tournamentId?: string | null },
 ): Promise<{ error?: PaymentError }> {
   const db = drizzle(d1);
-  if (!(await getPayment(d1, id))) return { error: "payment" };
+  const payment = await getPayment(d1, id);
+  if (!payment) return { error: "payment" };
+  if (payment.manualType !== null) return { error: "manual" };
   if (v.personId !== undefined) {
     const [person] = await db.select({ id: people.id }).from(people).where(eq(people.id, v.personId));
     if (!person) return { error: "person" };
