@@ -751,6 +751,15 @@ input[type="radio"] {
   margin: 0 6px 0 0;
 }
 
+/* Card. Kept before the page rules, so a page class on the same element wins. */
+.card {
+  margin: 0;
+  padding: var(--space-4);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
 .pill {
   display: inline-block;
   font: 700 11px var(--body);
@@ -3330,7 +3339,11 @@ section .field-cards li.field-card,
   .field-cards {
     grid-template-columns: minmax(0, 1fr);
   }
-  color: var(--placeholder);
+}
+
+/* Draft Season drag grip (DESIGN.md "Drag grip": 14px). */
+.draft-person .grip,
+.pool .grip {
   font-size: 14px;
   line-height: 1;
   user-select: none;
@@ -3690,13 +3703,6 @@ button.captain-mark.unset {
   max-width: 720px;
 }
 
-.card {
-  margin: 0;
-  padding: var(--space-4);
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 8px;
-}
 /* One Field */
 .field-info h2 {
   margin-top: 0;
