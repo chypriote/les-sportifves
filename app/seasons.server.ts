@@ -1,8 +1,9 @@
-import { asc, desc, eq, inArray, lt } from "drizzle-orm";
+import { asc, count, desc, eq, inArray, isNull, lt, max, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
-import { memberships, people, seasons, teamPlayers, teams } from "./db/schema";
+import { memberships, payments, people, seasons, teamPlayers, teams } from "./db/schema";
+import { formSlugFromLink } from "./tournaments";
 
-export type SeasonError = "seasonDates" | "seasonExists" | "draftExists" | "noCurrentSeason" | "noDraft";
+export type SeasonError = "seasonDates" | "seasonExists" | "draftExists" | "noCurrentSeason" | "noDraft" | "formLink" | "season";
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const validDate = (d: string) => DATE.test(d) && !Number.isNaN(Date.parse(d));
@@ -131,4 +132,54 @@ export async function publishDraft(d1: D1Database): Promise<{ id: string } | { e
     db.update(seasons).set({ isCurrent: true, isDraft: false }).where(eq(seasons.id, draft.id)),
   ]);
   return { id: draft.id };
+}
+
+// Every Season, latest first, with what the Seasons page shows: Adherents, and the Membership Fee Payments
+// (the last one's date, how many have no person yet).
+export async function listSeasonOverviews(d1: D1Database) {
+  const db = drizzle(d1);
+  const all = await db.select().from(seasons).orderBy(desc(seasons.startDate));
+  const adherents = await db.select({ seasonId: memberships.seasonId, n: count() }).from(memberships).groupBy(memberships.seasonId);
+  const fees = await db
+    .select({
+      seasonId: payments.seasonId,
+      n: count(),
+      toLink: sql<number>`coalesce(sum(case when ${payments.personId} is null then 1 else 0 end), 0)`,
+      last: max(payments.paidAt),
+    })
+    .from(payments)
+    .where(isNull(payments.tournamentId))
+    .groupBy(payments.seasonId);
+  return all.map((s) => {
+    const fee = fees.find((f) => f.seasonId === s.id);
+    return {
+      id: s.id,
+      name: s.name,
+      startDate: s.startDate,
+      endDate: s.endDate,
+      isCurrent: s.isCurrent,
+      isDraft: s.isDraft,
+      formSlug: s.helloassoFormSlug,
+      adherents: adherents.find((a) => a.seasonId === s.id)?.n ?? 0,
+      payments: fee?.n ?? 0,
+      toLink: fee?.toLink ?? 0,
+      lastPaymentDate: fee?.last ?? null,
+    };
+  });
+}
+
+// Dates and HelloAsso membership form of a Season. An empty link removes the form.
+export async function updateSeason(
+  d1: D1Database,
+  id: string,
+  input: { startDate: string; endDate: string; formLink: string },
+): Promise<{ error?: SeasonError }> {
+  if (!validDate(input.startDate) || !validDate(input.endDate) || input.endDate <= input.startDate) return { error: "seasonDates" };
+  const slug = input.formLink ? formSlugFromLink(input.formLink) : null;
+  if (input.formLink && !slug) return { error: "formLink" };
+  const db = drizzle(d1);
+  const [season] = await db.select({ id: seasons.id }).from(seasons).where(eq(seasons.id, id));
+  if (!season) return { error: "season" };
+  await db.update(seasons).set({ startDate: input.startDate, endDate: input.endDate, helloassoFormSlug: slug }).where(eq(seasons.id, id));
+  return {};
 }

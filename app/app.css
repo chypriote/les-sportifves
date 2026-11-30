@@ -3586,6 +3586,138 @@ button.captain-mark.unset {
   }
 }
 
+/* Admin Sunday Tournament */
+.summary-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin: var(--space-3) 0;
+  color: var(--mute);
+}
+
+.link-icon.set {
+  color: var(--pill-ink);
+}
+
+.link-icon.missing {
+  color: var(--warn-ink);
+}
+
+.gender-mark {
+  font-weight: 700;
+}
+
+.gender-mark.female {
+  color: var(--gender-f);
+}
+
+.gender-mark.male {
+  color: var(--gender-m);
+}
+
+[data-tip] {
+  position: relative;
+}
+
+[data-tip]:hover::after,
+[data-tip]:focus-visible::after {
+  content: attr(data-tip);
+  position: absolute;
+  bottom: 125%;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: var(--nav);
+  color: var(--nav-ink);
+  font-size: 11px;
+  white-space: nowrap;
+  z-index: 10;
+}
+
+.wait-list {
+  margin-top: var(--space-5);
+}
+
+.proposal li,
+.candidates li,
+.invited li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--line);
+}
+
+.confirm-step {
+  padding: var(--space-3);
+  border-radius: 8px;
+  background: var(--warn);
+}
+
+.segmented {
+  display: inline-flex;
+  border: 1.5px solid var(--ink);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.segmented button {
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--ink);
+}
+
+.segmented button.on {
+  background: var(--ink);
+  color: var(--surface);
+}
+
+.sunday-teams {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: var(--space-4);
+}
+
+.sunday-teams .unassigned {
+  order: -1;
+}
+
+.sunday-teams .team-card header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+.sunday-teams .drop-zone {
+  min-height: 56px;
+  margin: 0;
+  padding: var(--space-2);
+  border: 1px dashed var(--placeholder);
+  border-radius: 8px;
+  list-style: none;
+}
+
+.team-person {
+  display: flex;
+  gap: var(--space-2);
+  padding: var(--space-1) 0;
+  cursor: grab;
+}
+
+.team-person .grip {
+  color: var(--placeholder);
+}
+
+.play-with {
+  font-size: 12px;
+}
+
+.back-link {
+  display: inline-block;
+  margin-bottom: var(--space-2);
 /* Back link: "‹ Parent" above the banner. */
 .back-link {
   color: var(--accent-text);
@@ -4156,4 +4288,102 @@ button.captain-mark:disabled {
 
 input.invalid {
   border-color: var(--danger);
+}
+
+/* Admin Seasons: three titled blocks. */
+.season-card.draft {
+  background: var(--warn-soft);
+  border-color: var(--warn-line);
+}
+
+.season-card.current {
+  background: var(--selected);
+  border-color: var(--accent);
+}
+
+.season-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.season-dates,
+.season-facts {
+  color: var(--mute);
+  font-size: 13px;
+}
+
+.season-link {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+.season-link-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+}
+
+.link-icon.linked {
+  color: var(--pill-ink);
+}
+
+.link-icon.missing {
+  color: var(--warn-ink);
+}
+
+.season-form {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+}
+
+.season-actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.season-past {
+  margin-bottom: var(--space-2);
+}
+
+.season-past > summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.season-past > summary .season-facts {
+  margin-left: auto;
+}
+
+.back-link {
+  display: inline-block;
+  margin-bottom: var(--space-2);
+  color: var(--accent-text);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+a[aria-disabled="true"] {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+.pitch-banner-actions .plus {
+  display: none;
+  font-size: 18px;
+  line-height: 1;
+}
+
+@media (max-width: 760px) {
+  .pitch-banner-actions .plus {
+    display: inline;
+  }
 }
