@@ -3000,3 +3000,182 @@ button.captain-mark.unset {
     padding: 2px 8px;
   }
 }
+
+/* Back link: "‹ Parent" above the banner. */
+.back-link {
+  color: var(--accent-text);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+/* Gender mark, name chips and people count */
+.gender {
+  font-weight: 700;
+}
+
+.gender-f {
+  color: var(--gender-f);
+}
+
+.gender-m {
+  color: var(--gender-m);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chip {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--pill-neutral);
+  color: var(--pill-neutral-ink);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.people-count {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--mute);
+  font: 600 12px var(--body);
+}
+
+/* /sessions/:id */
+.session-columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.session-columns > div,
+.session-single {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.session-single {
+  max-width: 720px;
+}
+
+.card {
+  margin: 0;
+  padding: var(--space-4);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.card h2 {
+  font-size: 26px;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-3);
+}
+
+.card h2 .tally {
+  display: inline-flex;
+  gap: var(--space-1);
+  color: var(--mute);
+  font: 600 12px var(--body);
+  text-transform: none;
+}
+
+.add-form,
+.fill-form {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.add-form select {
+  flex: 1;
+  margin: 0;
+}
+
+.fill-form details {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.fill-form details summary {
+  color: var(--accent-text);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.registered {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.registered li {
+  display: grid;
+  grid-template-columns: 22px 1fr auto 24px;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.registered li form {
+  display: contents;
+}
+
+.tick {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 1.5px solid var(--placeholder);
+  border-radius: 4px;
+  background: none;
+  color: var(--accent-ink);
+  font-size: 12px;
+}
+
+.tick[aria-pressed="true"],
+span.tick:not(:empty) {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+.registered .remove {
+  padding: 0;
+  background: none;
+  color: var(--placeholder);
+}
+
+.note-form {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+}
+
+.note-form textarea {
+  width: 100%;
+}
+
+.saved-by {
+  margin: var(--space-2) 0 0;
+  color: var(--mute);
+  font-size: 12px;
+}
+
+@media (max-width: 760px) {
+  .session-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
