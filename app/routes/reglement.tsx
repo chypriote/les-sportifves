@@ -1,7 +1,9 @@
 import { env } from "cloudflare:workers";
 import { Form, Link, useActionData, useLoaderData } from "react-router";
-import { Heading } from "../components/Heading";
+import { CopyLinkButton } from "../components/CopyLinkButton";
 import { Layout } from "../components/Layout";
+import { PitchBanner } from "../components/PitchBanner";
+import { Tabs } from "../components/Tabs";
 import { localized, prefixFor, useLang, useT } from "../i18n";
 import { isRulebookTab, isRuleTab, parseRulebook, RULE_TABS, type RuleTab } from "../rules";
 import { addRuleDocument, getRulebook, listRuleDocuments, removeRuleDocument } from "../rules.server";
@@ -45,37 +47,41 @@ export default function Reglement() {
   const book = rulebook ? parseRulebook(localized(lang, rulebook.textFr, rulebook.textEn)) : null;
   return (
     <Layout>
-      <Heading>{t("reglement.title")}</Heading>
-      <p>
-        <Link to={`${prefix}/adherent`}>{t("reglement.back")}</Link>
-      </p>
-      <nav aria-label={t("reglement.title")}>
-        {RULE_TABS.map((name) => (
-          <Link key={name} to={`${prefix}/reglement?tab=${name}`} aria-current={name === tab ? "page" : undefined}>
-            {t(`reglement.tab.${name}`)}{" "}
-          </Link>
-        ))}
-      </nav>
+      <PitchBanner title={t("reglement.title")} />
+      <div className="reading">
+        <div className="reading-tools">
+          <Link to={`${prefix}/adherent`}>{t("reglement.back")}</Link>
+          <CopyLinkButton label={t("reglement.copyLink")} />
+        </div>
+        <Tabs
+          label={t("reglement.title")}
+          tabs={RULE_TABS.map((name) => ({ to: `${prefix}/reglement?tab=${name}`, label: t(`reglement.tab.${name}`), active: name === tab }))}
+        />
+        <div className="card">
       {book && (
         <>
           <p>{t(`reglement.intro.${tab as "association" | "foot5"}`)}</p>
           {book.groups.length === 0 && <p>{t("reglement.empty")}</p>}
           {book.groups.map((group) => (
-            <section key={group.letter}>
+            <section key={group.letter} className="rule-group">
               <h2>
-                {group.letter}.{group.title && ` ${group.title}`}
+                <span className="rule-letter">{group.letter}</span>
+                {group.title}
               </h2>
-              <ul>
+              <ul className="rules">
                 {group.rules.map((rule) => (
                   <li key={rule.number} id={`rule-${rule.number}`} data-highlight={rule.highlight || undefined}>
-                    <a href={`#rule-${rule.number}`}>{rule.number}</a> {rule.highlight ? <strong>{rule.text}</strong> : rule.text}
-                    {rule.items.length > 0 && (
-                      <ul>
-                        {rule.items.map((item, i) => (
-                          <li key={i}>{item}</li>
-                        ))}
-                      </ul>
-                    )}
+                    <span className="rule-number">{rule.number}</span>
+                    <div>
+                      {rule.highlight ? <strong>{rule.text}</strong> : rule.text}
+                      {rule.items.length > 0 && (
+                        <ul>
+                          {rule.items.map((item, i) => (
+                            <li key={i}>{item}</li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
                   </li>
                 ))}
               </ul>
@@ -124,6 +130,8 @@ export default function Reglement() {
           )}
         </section>
       )}
+        </div>
+      </div>
     </Layout>
   );
 }

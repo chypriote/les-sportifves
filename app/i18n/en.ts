@@ -432,6 +432,7 @@ export const en: Partial<Record<MessageKey, string>> = {
   "adherent.reglement": "The rules",
   "reglement.title": "Rules",
   "reglement.back": "‹ Members' area",
+  "reglement.copyLink": "Copy the link",
   "reglement.tab.association": "Association",
   "reglement.tab.foot5": "5-a-side",
   "reglement.tab.foot7": "7-a-side",

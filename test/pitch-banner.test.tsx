@@ -17,6 +17,12 @@ describe("pitch banner", () => {
     expect(html).toMatch(/<h1[^>]*>Adhérent\.e\.s<\/h1>/);
   });
 
+  it("shows buttons on the right when given, with a label to hide on phone", () => {
+    const html = renderToString(<PitchBanner title="Règlement" actions={<button type="button"><span className="label">Copier</span></button>} />);
+    expect(html).toContain('class="pitch-banner-actions"');
+    expect(html).toContain('class="label"');
+  });
+
   it("is the header of /adherents and /adherent", () => {
     const pages = [
       [Adherents, "/adherents", { full: false, rows: [] }],

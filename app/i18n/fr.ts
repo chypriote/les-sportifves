@@ -176,6 +176,7 @@ export const fr = {
   "adherent.reglement": "Le règlement",
   "reglement.title": "Règlement",
   "reglement.back": "‹ Espace adhérent",
+  "reglement.copyLink": "Copier le lien",
   "reglement.tab.association": "Association",
   "reglement.tab.foot5": "Foot à 5",
   "reglement.tab.foot7": "Foot à 7",

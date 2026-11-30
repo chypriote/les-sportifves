@@ -1047,3 +1047,109 @@ input[type="radio"] {
     right: var(--space-5);
   }
 }
+
+/* Pitch banner button slot: 1 or 2 buttons on the right. Phones show the icon only. */
+.pitch-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.pitch-banner-actions {
+  position: relative;
+  display: flex;
+  gap: var(--space-2);
+}
+
+@media (max-width: 760px) {
+  .pitch-banner-actions .label {
+    display: none;
+  }
+}
+
+/* Tabs: text on a 1px line; the active tab has a 3px accent underline. */
+.tabs {
+  display: flex;
+  gap: var(--space-5);
+  margin-bottom: var(--space-4);
+  border-bottom: 1px solid var(--line);
+}
+
+.tabs a {
+  margin-bottom: -1px;
+  padding: var(--space-2) 0;
+  border-bottom: 3px solid transparent;
+  color: var(--mute);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.tabs a[aria-current="page"] {
+  border-bottom-color: var(--accent);
+  color: var(--ink);
+}
+
+/* Reading template: one narrow column. */
+.reading {
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+.reading-tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-4);
+}
+
+.reading-tools a {
+  color: var(--accent-text);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.icon-button {
+  padding: 8px;
+}
+
+/* Rule rows */
+.rule-group h2 {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.rule-letter {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font: 900 18px var(--head);
+}
+
+.rules {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rules > li {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-2);
+  border-top: 1px solid var(--line);
+}
+
+.rules > li[data-highlight] {
+  background: var(--selected);
+}
+
+.rule-number {
+  font: 900 26px/1 var(--head);
+}
