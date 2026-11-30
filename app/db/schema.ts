@@ -349,6 +349,8 @@ export const tournamentParticipations = sqliteTable(
       .references(() => people.id),
     paymentId: text("payment_id").references(() => payments.id, { onDelete: "set null" }),
     teamId: text("team_id").references(() => sundayTeams.id, { onDelete: "set null" }),
+    level: text("level", { enum: ["beginner", "intermediate", "advanced"] }),
+    playWith: text("play_with"),
   },
   (t) => [uniqueIndex("tournament_participations_unique").on(t.tournamentId, t.personId)],
 );
