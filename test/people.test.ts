@@ -4,10 +4,11 @@ import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createAuth } from "../app/auth.server";
-import { memberships, people, seasons, session, user, verification } from "../app/db/schema";
+import { memberships, people, seasons, session, teams, user, verification } from "../app/db/schema";
 import {
   addMembership,
   createPerson,
+  getPersonStatus,
   parsePersonForm,
   setAdmin,
   updateMembership,
@@ -23,7 +24,7 @@ const db = drizzle(env.DB);
 
 beforeEach(async () => {
   await applyD1Migrations(env.DB, env.TEST_MIGRATIONS);
-  for (const table of [memberships, people, seasons, session, verification, user]) await db.delete(table);
+  for (const table of [teams, memberships, people, seasons, session, verification, user]) await db.delete(table);
   await db
     .insert(seasons)
     .values({ id: "2026-27", name: "2026-27", startDate: "2026-09-01", endDate: "2027-06-30", isCurrent: true });
@@ -251,5 +252,26 @@ describe("Admin pages", () => {
     expect(await viewFor(env.DB, "ada@example.org", "2026-12-05")).toBe("admin");
     await call("person", "action", "/admin/people/p1", cookie, form({ intent: "setAdmin" }));
     expect(await viewFor(env.DB, "ada@example.org", "2026-12-05")).toBe("visitor");
+  });
+});
+
+describe("person page status", () => {
+  it("marks Admins, Captains (first or second) and former Adherents, and lists current Teams", async () => {
+    await db.insert(people).values([
+      { id: "c1", firstName: "Cy", surname: "A", email: "c1@example.org" },
+      { id: "c2", firstName: "Di", surname: "B", email: "c2@example.org" },
+      { id: "old", firstName: "Ol", surname: "D", email: "old@example.org" },
+      { id: "boss", firstName: "Bo", surname: "S", email: "boss@example.org", isAdmin: true },
+    ]);
+    await db.insert(memberships).values([
+      { id: "mc1", personId: "c1", seasonId: "2026-27" },
+      { id: "mc2", personId: "c2", seasonId: "2026-27" },
+    ]);
+    await db.insert(teams).values({ id: "t7", name: "Sept", format: "seven", seasonId: "2026-27", captainId: "c1", captain2Id: "c2" });
+    const status = (id: string, isAdmin = false) => getPersonStatus(env.DB, { id, isAdmin }, "2026-10-01");
+    expect(await status("c1")).toEqual({ teams: ["Sept"], isCaptain: true, isFormer: false });
+    expect(await status("c2")).toMatchObject({ isCaptain: true, isFormer: false });
+    expect(await status("old")).toEqual({ teams: [], isCaptain: false, isFormer: true });
+    expect(await status("boss", true)).toMatchObject({ isCaptain: false, isFormer: false });
   });
 });

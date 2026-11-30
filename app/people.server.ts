@@ -1,4 +1,4 @@
-import { and, asc, eq, ne, sql } from "drizzle-orm";
+import { and, asc, eq, ne, or, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import { memberships, people, seasons, sessionLeads, teams } from "./db/schema";
 import { activeMembership } from "./memberships.server";
@@ -146,7 +146,7 @@ export async function getPersonStatus(d1: D1Database, person: { id: string; isAd
     .select({ id: teams.id })
     .from(teams)
     .innerJoin(seasons, eq(seasons.id, teams.seasonId))
-    .where(and(eq(seasons.isCurrent, true), eq(teams.captainId, person.id)));
+    .where(and(eq(seasons.isCurrent, true), or(eq(teams.captainId, person.id), eq(teams.captain2Id, person.id))));
   const [member] = await db
     .select({ id: memberships.id })
     .from(memberships)
