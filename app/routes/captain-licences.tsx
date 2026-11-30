@@ -67,7 +67,7 @@ export default function CaptainLicences() {
             </select>
           </label>
         </div>
-        <table className="licence-table">
+        <table>
           <thead>
             <tr>
               <th>{t("licences.name")}</th>

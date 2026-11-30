@@ -176,7 +176,7 @@ export default function Session() {
                 {r.invited ? "✓" : ""}
               </span>
             )}
-            <span className="registered-name">
+            <span>
               <Gender side={r.side} /> {r.name}
             </span>
             <PeopleCount count={r.count} label={t("sessions.count")} />

@@ -45,7 +45,7 @@ const plain = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLocaleL
 
 function PastSeasonMark({ label }: { label: string }) {
   return (
-    <span className="archive-icon" role="img" aria-label={label} data-tooltip={label}>
+    <span className="archive-icon" role="img" aria-label={label} data-tip={label}>
       <ArchiveIcon />
     </span>
   );
@@ -97,7 +97,7 @@ export default function AdminTeams() {
       />
       <div className="tool-line">
         <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t("admin.teams.search")} aria-label={t("admin.teams.search")} />
-        <Link className="icon-button" to={togglePath} aria-label={toggleLabel} data-tooltip={toggleLabel} aria-pressed={showPast}>
+        <Link className="icon-button" to={togglePath} aria-label={toggleLabel} data-tip={toggleLabel} aria-pressed={showPast}>
           <ArchiveIcon />
         </Link>
       </div>
