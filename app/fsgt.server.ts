@@ -1,6 +1,6 @@
 import { and, asc, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
-import { aliasKey, fsgtUrl, parseFsgtPage, type FsgtLine, type FsgtSide } from "./fsgt";
+import { aliasKey, fsgtUrl, parseFsgtPage, type FsgtLine, type FsgtSide, type OtherGame, type RankingEntry } from "./fsgt";
 import { fields, fixtures, fsgtAliases, fsgtRests, fsgtTournaments, opponents, seasons, teamPlayers, teams, type FsgtAliasKind } from "./db/schema";
 
 export type FsgtError = "fsgtTournament" | "fsgtGroup" | "fsgtLabel" | "fsgtSeason" | "fsgtFetch" | "fsgtUnreadable" | "fsgtAlias";
@@ -168,7 +168,7 @@ export async function updateFromFsgt(d1: D1Database, tournamentId: string, fetch
     return { error: "fsgtFetch" };
   }
   const page = parseFsgtPage(html);
-  if (!page) return { error: "fsgtUnreadable" };
+  if (!page?.ranking) return { error: "fsgtUnreadable" };
   const r = await makeResolver(d1, t.seasonId);
   const lines = page.lines;
   const sides = sidesOf(lines);
@@ -279,7 +279,29 @@ export async function updateFromFsgt(d1: D1Database, tournamentId: string, fetch
   }
   await db.delete(fsgtRests).where(eq(fsgtRests.tournamentId, tournamentId));
   if (rests.length) await db.insert(fsgtRests).values(rests).onConflictDoNothing();
-  await db.update(fsgtTournaments).set({ updatedAt: new Date().toISOString() }).where(eq(fsgtTournaments.id, tournamentId));
+  // Other Games and the ranking are replaced with the rest. A name that matches no Opponent stays plain text.
+  const opponentOf = (side: FsgtSide) => {
+    const hit = r.team(side);
+    return hit?.kind === "opponent" ? hit.recordId : null;
+  };
+  const otherGames: OtherGame[] = [];
+  for (const line of lines) {
+    if (line.kind !== "game" || r.team(line.home)?.kind === "team" || r.team(line.away)?.kind === "team") continue;
+    otherGames.push({
+      journee: line.journee,
+      date: line.date,
+      time: line.time,
+      home: { name: line.home.name, opponentId: opponentOf(line.home) },
+      away: { name: line.away.name, opponentId: opponentOf(line.away) },
+      score: line.score,
+      forfeit: line.forfeit,
+    });
+  }
+  const ranking: RankingEntry[] = page.ranking.map((row) => {
+    const hit = r.team({ id: null, name: row.name });
+    return { ...row, ref: hit ? { kind: hit.kind === "team" ? "team" : "opponent", id: hit.recordId } : null };
+  });
+  await db.update(fsgtTournaments).set({ updatedAt: new Date().toISOString(), otherGames, ranking }).where(eq(fsgtTournaments.id, tournamentId));
   return { status: "done", games };
 }
 
@@ -399,7 +421,13 @@ export type CalendarGame = {
   note: string | null;
 };
 
-export type CalendarJournee = { journee: number; date: string; games: CalendarGame[]; rests: { teamId: string; teamName: string }[] };
+export type CalendarJournee = {
+  journee: number;
+  date: string;
+  games: CalendarGame[];
+  otherGames: OtherGame[];
+  rests: { teamId: string; teamName: string }[];
+};
 
 // The most common date of a Journée; the earliest one when there is a tie.
 export function usualDate(dates: string[]): string {
@@ -442,6 +470,18 @@ export async function getFsgtCalendar(d1: D1Database, opts: { personId: string; 
     ? await db.select({ id: teams.id, name: teams.name }).from(teams).where(and(eq(teams.seasonId, selected.seasonId), eq(teams.format, "seven"), eq(teams.archived, false))).orderBy(asc(teams.name))
     : [];
   const journees: CalendarJournee[] = [];
+  const [stored] = selected ? await db.select({ otherGames: fsgtTournaments.otherGames, ranking: fsgtTournaments.ranking }).from(fsgtTournaments).where(eq(fsgtTournaments.id, selected.id)) : [];
+  const ranking = stored?.ranking ?? [];
+  const otherGames = opts.teamId ? [] : (stored?.otherGames ?? []);
+  // Jersey colours of the Teams and Opponents of this page, by id. A record with no colour is left out.
+  const kits: Record<string, string[]> = {};
+  if (selected) {
+    const kitRows = [
+      ...(await db.select({ id: teams.id, kit: teams.kitHome }).from(teams).where(eq(teams.seasonId, selected.seasonId))),
+      ...(await db.select({ id: opponents.id, kit: opponents.kitHome }).from(opponents)),
+    ];
+    for (const k of kitRows) if (k.kit?.length) kits[k.id] = k.kit;
+  }
   if (selected) {
     const rows = await db
       .select({
@@ -474,13 +514,16 @@ export async function getFsgtCalendar(d1: D1Database, opts: { personId: string; 
       .innerJoin(teams, eq(teams.id, fsgtRests.teamId))
       .where(eq(fsgtRests.tournamentId, selected.id))
       .orderBy(asc(teams.name));
-    const numbers = [...new Set([...rows.map((x) => x.journee!), ...restRows.map((x) => x.journee)])].sort((a, b) => a - b);
+    const numbers = [...new Set([...rows.map((x) => x.journee!), ...restRows.map((x) => x.journee), ...otherGames.map((x) => x.journee)])].sort((a, b) => a - b);
     for (const n of numbers) {
       const games = rows.filter((x) => x.journee === n).map((g) => ({ ...g, journee: undefined }));
       const rests = restRows.filter((x) => x.journee === n);
-      const date = usualDate([...games.map((g) => g.date), ...rests.map((x) => x.date)]);
+      const others = otherGames.filter((x) => x.journee === n);
+      const date = usualDate([...games.map((g) => g.date), ...rests.map((x) => x.date), ...others.map((x) => x.date)]);
       const shown = opts.teamId ? { games: games.filter((g) => g.teamId === opts.teamId), rests: rests.filter((x) => x.teamId === opts.teamId) } : { games, rests };
-      if (shown.games.length || shown.rests.length) journees.push({ journee: n, date, games: shown.games, rests: shown.rests.map((x) => ({ teamId: x.teamId, teamName: x.teamName })) });
+      if (shown.games.length || shown.rests.length || others.length) {
+        journees.push({ journee: n, date, games: shown.games, otherGames: others, rests: shown.rests.map((x) => ({ teamId: x.teamId, teamName: x.teamName })) });
+      }
     }
   }
   return {
@@ -491,6 +534,8 @@ export async function getFsgtCalendar(d1: D1Database, opts: { personId: string; 
     ourTeams,
     ownTeamIds,
     journees,
+    ranking,
+    kits,
   };
 }
 

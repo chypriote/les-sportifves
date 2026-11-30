@@ -3926,6 +3926,38 @@ button.danger {
 .mute {
   color: var(--mute);
 }
+
+/* /calendrier-foot-7: Other Games and ranking */
+.club-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.other-game,
+.other-game a {
+  color: var(--mute);
+}
+
+.ranking-summary {
+  color: var(--mute);
+}
+
+.ranking-table {
+  width: 100%;
+  margin-top: var(--space-3);
+}
+
+.ranking-table .own-team {
+  background: var(--selected);
+}
+
+@media (max-width: 760px) {
+  .ranking-table .opt {
+    display: none;
+  }
+}
+
 /* /admin/teams/:id */
 .at-error {
   margin: 0 0 var(--space-4);

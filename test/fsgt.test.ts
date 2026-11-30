@@ -4,7 +4,7 @@ import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import { beforeEach, describe, expect, it } from "vitest";
 import { fields, fixtures, fsgtAliases, fsgtRests, fsgtTournaments, opponents, people, seasons, teams } from "../app/db/schema";
-import { parseFsgtPage } from "../app/fsgt";
+import { aliasKey, parseFsgtPage } from "../app/fsgt";
 import { createFsgtTournament, getFsgtCalendar, updateFromFsgt, updateFsgtAlias, usualDate } from "../app/fsgt.server";
 import { updateFixture, type FixtureInput } from "../app/fixtures.server";
 
@@ -23,7 +23,20 @@ const MARDI: [string, string] = ["15061", "FC MARDI MIXTE"];
 const PANAM: [string, string] = ["15127", "PANAMPRIDE FC MIXTE"];
 const EXEMPT: [string, string] = ["999", "EXEMPT"];
 
-const page = (score: string) =>
+// The ranking table as the live page writes it (F) and as the archive page writes it (F/P, no closing row tags).
+// Cells after the name: PTS, J, G, N, P, F, Pe, But+, But-, Diff, B/P.
+const rankingTable = (forfeitHeader: string, rows: [number, string, (number | string)[]][], closeRows = true) =>
+  `<table border="1" id="AutoNumber1"><tr><td>N°</td><td>&nbsp;Equipe</td>` +
+  ["PTS", "J", "G", "N", "P", forfeitHeader, "Pe", "But+", "But-", "Diff", "B/P"].map((h) => `<td><a href="x">${h}</a></td>`).join("") +
+  `</tr>` +
+  rows.map(([rank, name, cells]) => `<tr><td>${rank}</td><td>&nbsp;${name}</td>${cells.map((c) => `<td>${c}</td>`).join("")}${closeRows ? "</tr>" : ""}`).join("") +
+  `</table>`;
+const ranking = rankingTable("F", [
+  [1, "FC MARDI MIXTE", [9, 3, 3, 0, 0, 0, 0, 10, 2, "+8", 0]],
+  [2, "RACING SPORTIF.VE.S", [3, 3, 1, 0, 2, 1, 0, 7, 12, "-5", 0]],
+]);
+
+const page = (score: string, table = ranking) =>
   `<strong>FOOT A 7 - JEUDI - Mixte Réel - Groupe A</strong>` +
   journee(1) +
   row("08/10/2026", RACING, EXEMPT, "EXEMPT") +
@@ -31,12 +44,20 @@ const page = (score: string) =>
   journee(2) +
   row("15/10/2026", MARDI, RACING, score) +
   journee(3) +
-  row("22/10/2026", RACING, PANAM, "Choisy n°1 A - 21h00 - Paris 12");
+  row("22/10/2026", RACING, PANAM, "Choisy n°1 A - 21h00 - Paris 12") +
+  table;
 
 const archive = `<strong>FOOT A 7 - JEUDI - MIXTE REEL HIVER - GROUPE A</strong>` +
   journee(1) +
   `<table id="AutoNumber1"><tr><td></td><td>09-10-2025</td><td><span> RACING SPORTIF.VE.S </span></td><td>/</td><td><span> US PARIS XI </span></td><td><B> 0F - 5 </B></td></tr></table>` +
-  `<table id="AutoNumber1"><tr><td></td><td>09-10-2025</td><td><span> EXEMPT </span></td><td>/</td><td><span> OLYMPIQUE </span></td><td>EXEMPT</td></tr></table>`;
+  `<table id="AutoNumber1"><tr><td></td><td>09-10-2025</td><td><span> EXEMPT </span></td><td>/</td><td><span> OLYMPIQUE </span></td><td>EXEMPT</td></tr></table>` +
+  rankingTable("F/P", [
+    [1, "US PARIS XI", [3, 1, 1, 0, 0, 0, 0, 5, 0, "+5", 0]],
+    [2, "RACING SPORTIF.VE.S", [0, 1, 0, 0, 1, 1, 0, 0, 5, "-5", 0]],
+  ], false);
+
+// The archive page plus a game between two other clubs.
+const archiveWithOthers = archive.replace(/(<table border="1" id="AutoNumber1">)/, `<table id="AutoNumber1"><tr><td></td><td>09-10-2025</td><td><span> OLYMPIQUE </span></td><td>/</td><td><span> LES CLIMS </span></td><td><B> 2 - 2 </B></td></tr></table>$1`);
 
 describe("parseFsgtPage", () => {
   it("reads games, rests, scores, forfeits, times and Fields", () => {
@@ -52,6 +73,19 @@ describe("parseFsgtPage", () => {
     const p = parseFsgtPage(archive)!;
     expect(p.lines[0]).toMatchObject({ kind: "game", date: "2025-10-09", home: { id: null, name: "RACING SPORTIF.VE.S" }, score: { home: 0, away: 5 }, forfeit: "home" });
     expect(p.lines[1]).toMatchObject({ kind: "rest", team: { name: "OLYMPIQUE" } });
+  });
+
+  it("reads the ranking of the live page and of the archive page", () => {
+    expect(parseFsgtPage(page("<B>5 - 0F</B>"))!.ranking).toEqual([
+      { rank: 1, name: "FC MARDI MIXTE", pts: 9, played: 3, won: 3, drawn: 0, lost: 0, forfeits: 0, goalsFor: 10, goalsAgainst: 2, diff: 8 },
+      { rank: 2, name: "RACING SPORTIF.VE.S", pts: 3, played: 3, won: 1, drawn: 0, lost: 2, forfeits: 1, goalsFor: 7, goalsAgainst: 12, diff: -5 },
+    ]);
+    expect(parseFsgtPage(archive)!.ranking).toMatchObject([{ rank: 1, name: "US PARIS XI", pts: 3 }, { rank: 2, name: "RACING SPORTIF.VE.S", forfeits: 1, diff: -5 }]);
+  });
+
+  it("gives no ranking when the table is missing or a cell is not a number", () => {
+    expect(parseFsgtPage(page("<B>5 - 0F</B>", ""))!.ranking).toBeNull();
+    expect(parseFsgtPage(page("<B>5 - 0F</B>", ranking.replace("<td>9</td>", "<td>x</td>")))!.ranking).toBeNull();
   });
 
   it("gives null for a page with no game", () => {
@@ -160,6 +194,104 @@ describe("updateFromFsgt on a live page", () => {
     expect(await updateFromFsgt(env.DB, "nope", fetchPage)).toEqual({ error: "fsgtTournament" });
   });
 });
+
+describe("Other Games and the ranking", () => {
+  const OTHERS = { teams: {}, fields: {}, ticked: null };
+
+  // Imports the live page once, answering "new Opponent" for every club but ours.
+  async function imported(id: string) {
+    const q1 = (await updateFromFsgt(env.DB, id, fetchPage)) as { teams: { key: string; name: string }[] };
+    const k = q1.teams.find((x) => x.name === "RACING SPORTIF.VE.S")!.key;
+    const q2 = (await updateFromFsgt(env.DB, id, fetchPage, { ...OTHERS, teams: { [k]: "team:racing" } })) as { teams: { key: string }[]; fields: { key: string }[] };
+    await updateFromFsgt(env.DB, id, fetchPage, { teams: Object.fromEntries(q2.teams.map((x) => [x.key, "new"])), fields: Object.fromEntries(q2.fields.map((x) => [x.key, "new"])), ticked: null });
+  }
+  const stored = async (id: string) => (await db.select().from(fsgtTournaments).where(eq(fsgtTournaments.id, id)))[0];
+
+  it("stores the games between other clubs and the ranking as FSGT gives them, and replaces both at the next update", async () => {
+    const id = await tournament();
+    await imported(id);
+    const t = await stored(id);
+    const [mardi, panam] = [await oppId("FC MARDI MIXTE"), await oppId("PANAMPRIDE FC MIXTE")];
+    expect(t.otherGames).toEqual([
+      { journee: 1, date: "2026-10-08", time: null, home: { name: "PANAMPRIDE FC MIXTE", opponentId: panam }, away: { name: "FC MARDI MIXTE", opponentId: mardi }, score: { home: 3, away: 1 }, forfeit: null },
+    ]);
+    expect(t.ranking).toMatchObject([
+      { rank: 1, name: "FC MARDI MIXTE", pts: 9, diff: 8, ref: { kind: "opponent", id: mardi } },
+      { rank: 2, name: "RACING SPORTIF.VE.S", pts: 3, forfeits: 1, diff: -5, ref: { kind: "team", id: "racing" } },
+    ]);
+    html = page("<B>5 - 7</B>", rankingTable("F", [[1, "RACING SPORTIF.VE.S", [12, 4, 4, 0, 0, 0, 0, 20, 5, "+15", 0]]])).replace("<B>3 - 1</B>", "<B>4 - 4</B>");
+    expect(await updateFromFsgt(env.DB, id, fetchPage)).toMatchObject({ status: "done" });
+    const after = await stored(id);
+    expect(after.otherGames).toMatchObject([{ score: { home: 4, away: 4 } }]);
+    expect(after.ranking).toMatchObject([{ rank: 1, name: "RACING SPORTIF.VE.S", pts: 12 }]);
+  });
+
+  it("changes nothing when the page or the ranking table is unreadable", async () => {
+    const id = await tournament();
+    await imported(id);
+    await db.update(fsgtTournaments).set({ updatedAt: "2020-01-01T00:00:00.000Z" }).where(eq(fsgtTournaments.id, id));
+    const before = await stored(id);
+    html = page("<B>9 - 9</B>", "");
+    expect(await updateFromFsgt(env.DB, id, fetchPage)).toEqual({ error: "fsgtUnreadable" });
+    expect(await updateFromFsgt(env.DB, id, async () => Promise.reject(new Error("down")))).toEqual({ error: "fsgtFetch" });
+    expect(await stored(id)).toEqual(before);
+    expect((await db.select().from(fixtures).where(eq(fixtures.journee, 2)))[0]).toMatchObject({ ourScore: 7, theirScore: 5 });
+  });
+
+  it("matches a club to an Opponent by id first, then by name; an unmatched name stays text; a linked alias fixes the next update", async () => {
+    const id = await tournament();
+    await db.insert(opponents).values([{ id: "o-id", name: "Mardi FC" }, { id: "o-name", name: "Panam FC" }, { id: "o-other", name: "Autre" }]);
+    await db.insert(fsgtAliases).values([
+      { alias: "team:name:racing sportif.ve.s", name: "RACING SPORTIF.VE.S", fsgtId: "14486", kind: "team", recordId: "racing" },
+      // Found by its id although the name on the page differs.
+      { alias: "team:name:ancien nom", name: "ANCIEN NOM", fsgtId: "15061", kind: "opponent", recordId: "o-id" },
+      // Found by its name: the id is new.
+      { alias: "team:name:panampride fc mixte", name: "PANAMPRIDE FC MIXTE", fsgtId: null, kind: "opponent", recordId: "o-name" },
+    ]);
+    const field = { teams: {}, fields: { [aliasKey("field", "Choisy n°1 A")]: "new" }, ticked: null };
+    expect(await updateFromFsgt(env.DB, id, fetchPage, field)).toEqual({ status: "done", games: 2 });
+    expect((await stored(id)).otherGames).toMatchObject([{ home: { opponentId: "o-name" }, away: { opponentId: "o-id" } }]);
+
+    // A club with no alias on a ranking row stays plain text.
+    html = page("<B>5 - 7</B>", rankingTable("F", [[1, "CLUB INCONNU", [1, 1, 1, 0, 0, 0, 0, 1, 0, "+1", 0]]]));
+    await updateFromFsgt(env.DB, id, fetchPage);
+    expect((await stored(id)).ranking).toMatchObject([{ name: "CLUB INCONNU", ref: null }]);
+
+    expect(await updateFsgtAlias(env.DB, "team:name:panampride fc mixte", "opp:o-other")).toEqual({});
+    await updateFromFsgt(env.DB, id, fetchPage);
+    expect((await stored(id)).otherGames).toMatchObject([{ home: { name: "PANAMPRIDE FC MIXTE", opponentId: "o-other" } }]);
+  });
+
+  it("gives the calendar page the Other Games of each Journée, the ranking and the jersey colours", async () => {
+    const id = await tournament({ isPublished: true });
+    await db.update(teams).set({ kitHome: ["#ff0000"] }).where(eq(teams.id, "racing"));
+    await imported(id);
+    await db.update(opponents).set({ kitHome: ["#00ff00", "#ffffff"] }).where(eq(opponents.id, await oppId("FC MARDI MIXTE")));
+    const data = await getFsgtCalendar(env.DB, { personId: "adh", isAdmin: false, tournamentId: id, teamId: null });
+    expect(data.journees[0].otherGames).toMatchObject([{ home: { name: "PANAMPRIDE FC MIXTE" }, score: { home: 3, away: 1 } }]);
+    expect(data.journees[1].otherGames).toEqual([]);
+    expect(data.ranking.map((r) => r.name)).toEqual(["FC MARDI MIXTE", "RACING SPORTIF.VE.S"]);
+    expect(data.kits).toEqual({ racing: ["#ff0000"], [await oppId("FC MARDI MIXTE")]: ["#00ff00", "#ffffff"] });
+    // Filtering on a Team shows its own games only.
+    const filtered = await getFsgtCalendar(env.DB, { personId: "adh", isAdmin: false, tournamentId: id, teamId: "racing" });
+    expect(filtered.journees.flatMap((j) => j.otherGames)).toEqual([]);
+  });
+
+  it("backfills Other Games and the ranking from the archive page, matched by name", async () => {
+    const id = await tournament({ isPast: true, seasonId: "2025-26" });
+    html = archiveWithOthers;
+    const ask = (await updateFromFsgt(env.DB, id, fetchPage)) as { names: { key: string; name: string }[] };
+    expect(await updateFromFsgt(env.DB, id, fetchPage, { ...OTHERS, ticked: [ask.names[0].key] })).toMatchObject({ status: "done" });
+    const t = await stored(id);
+    const olympique = await oppId("OLYMPIQUE");
+    expect(t.otherGames).toMatchObject([{ journee: 1, date: "2025-10-09", time: null, home: { name: "OLYMPIQUE", opponentId: olympique }, score: { home: 2, away: 2 } }]);
+    expect(t.ranking).toMatchObject([{ rank: 1, name: "US PARIS XI", ref: { kind: "opponent" } }, { rank: 2, name: "RACING SPORTIF.VE.S", ref: { kind: "team" } }]);
+  });
+});
+
+async function oppId(name: string) {
+  return (await db.select().from(opponents).where(eq(opponents.name, name)))[0]?.id ?? null;
+}
 
 describe("backfill of a past Tournament", () => {
   it("makes archived Teams for ticked names and archived Opponents for the others", async () => {

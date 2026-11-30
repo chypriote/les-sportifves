@@ -19,7 +19,36 @@ export type FsgtLine =
       postponed: boolean;
     };
 
-export type FsgtPage = { title: string; lines: FsgtLine[] };
+// One row of the FSGT ranking, as the page gives it. The app counts nothing.
+export type FsgtRankingRow = {
+  rank: number;
+  name: string;
+  pts: number;
+  played: number;
+  won: number;
+  drawn: number;
+  lost: number;
+  forfeits: number;
+  goalsFor: number;
+  goalsAgainst: number;
+  diff: number;
+};
+
+export type FsgtPage = { title: string; lines: FsgtLine[]; ranking: FsgtRankingRow[] | null };
+
+// What the page stores for a ranking row: the row, plus the Team or Opponent its name stands for.
+export type RankingEntry = FsgtRankingRow & { ref: { kind: "team" | "opponent"; id: string } | null };
+
+// A game between two other clubs. opponentId is set when the name matches an Opponent.
+export type OtherGame = {
+  journee: number;
+  date: string;
+  time: string | null;
+  home: { name: string; opponentId: string | null };
+  away: { name: string; opponentId: string | null };
+  score: { home: number; away: number } | null;
+  forfeit: "home" | "away" | null;
+};
 
 const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
 
@@ -64,6 +93,29 @@ function parseScore(value: string): { home: number; away: number; forfeit: "home
   return { home: Number(m[1]), away: Number(m[3]), forfeit: m[2] === "F" ? "home" : m[4] === "F" ? "away" : null };
 }
 
+// The ranking table: the one with an "Equipe" header. Columns are found by their header, so the live page
+// (F) and the archive page (F/P) both read. Null when the table is missing or any row is unreadable.
+function parseRanking(html: string): FsgtRankingRow[] | null {
+  for (const table of html.matchAll(/<table[^>]*>[\s\S]*?<\/table>/gi)) {
+    const rows = table[0].split(/<tr[^>]*>/i).slice(1).map((r) => [...r.matchAll(/<td[^>]*>([\s\S]*?)<\/td>/gi)].map((c) => text(c[1])));
+    const head = rows[0]?.map((h) => h.toUpperCase());
+    if (!head?.includes("EQUIPE")) continue;
+    const col = (...labels: string[]) => head.findIndex((h) => labels.includes(h));
+    const at = { rank: 0, name: col("EQUIPE"), pts: col("PTS"), played: col("J"), won: col("G"), drawn: col("N"), lost: col("P"), forfeits: col("F", "F/P"), goalsFor: col("BUT+"), goalsAgainst: col("BUT-"), diff: col("DIFF") };
+    if (Object.values(at).some((i) => i < 0)) return null;
+    const out: FsgtRankingRow[] = [];
+    for (const cells of rows.slice(1)) {
+      if (!cells.some(Boolean)) continue;
+      const n = (i: number) => (/^[+-]?\d+$/.test(cells[i] ?? "") ? Number(cells[i]) : NaN);
+      const row = { rank: n(at.rank), name: cells[at.name] ?? "", pts: n(at.pts), played: n(at.played), won: n(at.won), drawn: n(at.drawn), lost: n(at.lost), forfeits: n(at.forfeits), goalsFor: n(at.goalsFor), goalsAgainst: n(at.goalsAgainst), diff: n(at.diff) };
+      if (!row.name || Object.values(row).some((v) => typeof v === "number" && Number.isNaN(v))) return null;
+      out.push(row);
+    }
+    return out.length ? out : null;
+  }
+  return null;
+}
+
 // The calendar page (ids on team links) or the archive page (names only). Null when no line is readable.
 export function parseFsgtPage(html: string): FsgtPage | null {
   const title = text(/<strong>([\s\S]*?)<\/strong>/.exec(html)?.[1] ?? "");
@@ -103,7 +155,7 @@ export function parseFsgtPage(html: string): FsgtPage | null {
       postponed: /^report/i.test(last),
     });
   }
-  return lines.length ? { title, lines } : null;
+  return lines.length ? { title, lines, ranking: parseRanking(html) } : null;
 }
 
 // The key of a name in the relation table: its scope and the name in lower case.
