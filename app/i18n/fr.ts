@@ -366,7 +366,6 @@ export const fr = {
   "admin.error.imageType": "Le fichier doit être une image (pas de SVG).",
   "admin.error.imageSize": "L'image dépasse 5 Mo.",
 
-  "cancel": "Annuler",
   "seasons.title": "Saisons",
   "seasons.new": "Nouvelle saison",
   "seasons.back": "‹ Saisons",

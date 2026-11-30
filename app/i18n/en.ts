@@ -214,7 +214,6 @@ export const en: Partial<Record<MessageKey, string>> = {
   "error.season": "This Season does not exist.",
   "error.membershipExists": "This person already has a Membership for this Season.",
   "error.endDate": "The end date is not valid.",
-  "cancel": "Cancel",
   "seasons.title": "Seasons",
   "seasons.new": "New Season",
   "seasons.back": "‹ Seasons",
