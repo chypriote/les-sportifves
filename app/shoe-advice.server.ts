@@ -1,7 +1,7 @@
 import { asc, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import { MAX_PHOTO_BYTES } from "./fields.server";
-import { shoeAdvice } from "./db/schema";
+import { fields, shoeAdvice } from "./db/schema";
 import { requireAdherentView, requireAdminView, type View } from "./views.server";
 
 export type ShoeAdviceInput = {
@@ -21,6 +21,13 @@ const isPicture = (f: File) => f.type.startsWith("image/") && f.type !== "image/
 export async function listShoeAdvice(d1: D1Database, view: View | null) {
   requireAdminView(view);
   return drizzle(d1).select().from(shoeAdvice).orderBy(asc(shoeAdvice.nameFr));
+}
+
+// Each record with the names of the Fields that use it.
+export async function listShoeAdviceUsage(d1: D1Database, view: View | null) {
+  const rows = await listShoeAdvice(d1, view);
+  const used = await drizzle(d1).select({ name: fields.name, shoeAdviceId: fields.shoeAdviceId }).from(fields).orderBy(asc(fields.name));
+  return rows.map((row) => ({ ...row, fieldNames: used.filter((f) => f.shoeAdviceId === row.id).map((f) => f.name) }));
 }
 
 export async function getShoeAdvice(d1: D1Database, view: View | null, id: string) {
@@ -71,4 +78,17 @@ export async function readShoePicture(d1: D1Database, bucket: R2Bucket, view: Vi
   const object = row?.r2Key ? await bucket.get(row.r2Key) : null;
   if (!object) throw notFound();
   return object;
+}
+
+// Deletes for good. The Fields that used the record have no shoe advice afterwards.
+export async function deleteShoeAdvice(d1: D1Database, bucket: R2Bucket, view: View | null, id: string) {
+  requireAdminView(view);
+  const db = drizzle(d1);
+  const [row] = await db.select().from(shoeAdvice).where(eq(shoeAdvice.id, id));
+  if (!row) throw notFound();
+  await db.batch([
+    db.update(fields).set({ shoeAdviceId: null }).where(eq(fields.shoeAdviceId, id)),
+    db.delete(shoeAdvice).where(eq(shoeAdvice.id, id)),
+  ]);
+  if (row.r2Key) await bucket.delete(row.r2Key);
 }
