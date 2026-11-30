@@ -4,6 +4,8 @@ BETTER_AUTH_SECRET=local-development-secret-change-me-0123456789
 HELLOASSO_CLIENT_ID=
 HELLOASSO_CLIENT_SECRET=
 HELLOASSO_ORGANIZATION=
+# Vault key: 32 random bytes in base64 (node -e "console.log(crypto.randomBytes(32).toString('base64'))"). Lose it and the Vault passwords are lost.
+VAULT_KEY=AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=
 # Cloudflare Turnstile test secret (always passes). Production: set the real secret.
 TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA
 # Sender address of the emails (an address on the domain onboarded in Cloudflare Email Sending, e.g. "Sportif.ve.s <contact@example.org>").

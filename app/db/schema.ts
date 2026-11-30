@@ -680,3 +680,45 @@ export const ruleDocuments = sqliteTable("rule_documents", {
   name: text("name").notNull(),
   r2Key: text("r2_key").notNull(),
 });
+
+// The Vault: Shared Logins of the Admins (#104). The password is encrypted with the VAULT_KEY Worker secret.
+// A deleted login keeps deleted_at for 30 days; the app removes it for good when an Admin opens the Vault.
+export const vaultLogins = sqliteTable("vault_logins", {
+  id: text("id").primaryKey(),
+  service: text("service").notNull(),
+  link: text("link").notNull().default(""),
+  username: text("username").notNull().default(""),
+  password: text("password").notNull(),
+  note: text("note").notNull().default(""),
+  changedBy: text("changed_by")
+    .notNull()
+    .references(() => people.id),
+  changedAt: text("changed_at").notNull(),
+  deletedAt: text("deleted_at"),
+});
+
+// The version an edit replaced. It can be restored for one hour; the app removes older ones.
+export const vaultVersions = sqliteTable("vault_versions", {
+  id: text("id").primaryKey(),
+  loginId: text("login_id")
+    .notNull()
+    .references(() => vaultLogins.id),
+  service: text("service").notNull(),
+  link: text("link").notNull(),
+  username: text("username").notNull(),
+  password: text("password").notNull(),
+  note: text("note").notNull(),
+  replacedAt: text("replaced_at").notNull(),
+});
+
+// One row for each Show or Copy.
+export const vaultReveals = sqliteTable("vault_reveals", {
+  id: text("id").primaryKey(),
+  loginId: text("login_id")
+    .notNull()
+    .references(() => vaultLogins.id),
+  personId: text("person_id")
+    .notNull()
+    .references(() => people.id),
+  at: text("at").notNull(),
+});

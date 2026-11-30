@@ -88,6 +88,7 @@ export const ADMIN_GROUPS: readonly LinkGroup[] = [
     links: [
       ["/admin/sections/public", "admin.title"],
       ["/admin/shoe-advice", "shoeAdvice.title"],
+      ["/admin/vault", "vault.title"],
     ],
   },
 ];

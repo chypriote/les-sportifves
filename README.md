@@ -39,6 +39,7 @@ npx wrangler d1 migrations apply DB --remote
 $env:ADMIN_EMAIL = "you@example.org"; npm run db:seed -- --remote
 npx wrangler secret put BETTER_AUTH_SECRET
 npx wrangler secret put TURNSTILE_SECRET_KEY
+npx wrangler secret put VAULT_KEY
 ```
 
 `BETTER_AUTH_SECRET`: a long random value (`node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`). `TURNSTILE_SECRET_KEY`: the test value in `.dev.vars.example` until the real pair exists.
