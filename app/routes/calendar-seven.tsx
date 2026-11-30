@@ -246,7 +246,12 @@ export default function CalendarSeven() {
           </div>
         </Form>
       )}
-      {!selected && <p>{t("calendar7.noTournament")}</p>}
+      {!selected && (
+        <div className="card empty-body">
+          <span className="empty-goal" aria-hidden="true" />
+          <h2>{t("calendar7.noTournament")}</h2>
+        </div>
+      )}
       {selected && journees.length === 0 && (
         <div className="card empty-body">
           <span className="empty-goal" aria-hidden="true" />
@@ -413,7 +418,7 @@ function GameRow({ day, time, field, home, away, pill, note, other = false }: { 
       <span className="fixture-teams">
         <span className="home">{home}</span>
         {pill}
-        <span className="away">{away}</span>
+        <span>{away}</span>
       </span>
       {note && <p className="fixture-note">{note}</p>}
     </div>

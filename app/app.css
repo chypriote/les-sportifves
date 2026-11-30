@@ -4120,6 +4120,7 @@ span.tick:not(:empty) {
 .journees {
   display: grid;
   gap: var(--space-3);
+  margin-bottom: var(--space-3);
 }
 
 .journee {
@@ -4196,8 +4197,7 @@ span.tick:not(:empty) {
   font-weight: 500;
 }
 
-.ranking,
-.journees {
+.ranking {
   margin-bottom: var(--space-3);
 }
 
