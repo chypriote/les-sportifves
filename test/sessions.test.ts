@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { createAuth } from "../app/auth.server";
 import {
   memberships,
+  mondayInvitations,
   mondayRegistrations,
   mondaySessions,
   people,
@@ -18,7 +19,7 @@ import {
 import { loader as personLoader, action as personAction } from "../app/routes/admin-person";
 import { loader as sessionLoader, action as sessionAction } from "../app/routes/session";
 import { loader as sessionsLoader } from "../app/routes/sessions";
-import { mondaysBetween } from "../app/sessions";
+import { mondaysBetween, sessionState } from "../app/sessions";
 import { ensureSessions, getSessionPage, listRegistered, listSessions, registerAdherent, setSessionLead, unregister } from "../app/sessions.server";
 
 const ORIGIN = "https://example.test";
@@ -258,6 +259,41 @@ describe("Monday Session pages", () => {
     const boss = await cookieFor("boss@example.org");
     await call(sessionAction, "/sessions/x", boss, { id: sessionId }, form({ intent: "cancel" }));
     expect((await db.select().from(mondaySessions).where(eq(mondaySessions.id, sessionId)))[0].cancelled).toBe(true);
+  });
+
+  it("list past and upcoming Sessions with state, Invitation count and the next Session", async () => {
+    await db.insert(mondaySessions).values([
+      { id: "next", seasonId: "s1", date: "2099-01-04" },
+      { id: "later", seasonId: "s1", date: "2099-01-11", cancelled: true },
+    ]);
+    await db.insert(mondayInvitations).values([
+      { id: "i1", sessionId: "next", personId: "ada" },
+      { id: "i2", sessionId: "next", personId: "bob" },
+    ]);
+    const cookie = await cookieFor("ada@example.org");
+    const page = (await call(sessionsLoader, "/sessions", cookie, {})) as {
+      tab: string;
+      next: { id: string; invited: number; state: string };
+      past: { date: string; state: string }[];
+      upcoming: { id: string; state: string }[];
+      defaultInvitations: number | null;
+      isAdmin: boolean;
+    };
+    expect(page.tab).toBe("past");
+    expect(page.next).toMatchObject({ id: "next", invited: 2, state: "upcoming" });
+    expect(page.upcoming.map((s) => [s.id, s.state])).toEqual([["next", "upcoming"], ["later", "cancelled"]]);
+    expect(page.past[0].date > page.past.at(-1)!.date).toBe(true);
+    expect(new Set(page.past.map((s) => s.state))).toEqual(new Set(["played"]));
+    const tab = (await call(sessionsLoader, "/sessions?tab=upcoming", cookie, {})) as typeof page;
+    expect(tab.tab).toBe("upcoming");
+    // Only Admins get the default Invitation count.
+    expect(page.isAdmin).toBe(false);
+    expect(page.defaultInvitations).toBeNull();
+    const admin = (await call(sessionsLoader, "/sessions", await cookieFor("boss@example.org"), {})) as typeof page;
+    expect(admin).toMatchObject({ isAdmin: true, defaultInvitations: 15 });
+    expect(sessionState({ date: "2026-11-29", cancelled: false }, "2026-11-29")).toBe("upcoming");
+    expect(sessionState({ date: "2026-11-22", cancelled: false }, "2026-11-29")).toBe("played");
+    expect(sessionState({ date: "2026-11-22", cancelled: true }, "2026-11-29")).toBe("cancelled");
   });
 
   it("let an Admin give and remove the Session Lead role from the person page", async () => {
