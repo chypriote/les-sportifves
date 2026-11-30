@@ -3179,6 +3179,25 @@ button.danger {
   }
 }
 
+/* /admin/championnat: the Fixture icon buttons sit on the row, on the right. */
+.day-card .fixture-row {
+  grid-template-columns: 180px minmax(0, 1fr) auto;
+}
+
+.day-card .fixture-row .confirm-line {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 760px) {
+  .day-card .fixture-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .day-card .fixture-when {
+    grid-column: 1 / -1;
+  }
+}
+
 /* /fields cards: the name link covers the card; the Maps link and the grip sit above it. */
 .field-cards {
   list-style: none;
@@ -4522,6 +4541,15 @@ button.danger.filled {
 
 .form-actions .spacer {
   margin-left: auto;
+}
+
+/* Open Event form: "Supprimer" on the left, "Annuler" and the save button on the right. */
+.admin-event-form .form-actions {
+  justify-content: flex-end;
+}
+
+.admin-event-form .form-actions button.danger {
+  margin-left: 0;
 }
 
 @media (max-width: 760px) {
