@@ -14,6 +14,17 @@ export function orderWaitList<T extends Waiting>(entries: T[]): T[] {
   );
 }
 
+export type Reason = "notPicked" | "fewest" | "earliest";
+
+// Why each man has his rank. Not picked last time comes first; then the fewest Sunday Tournaments; a tie goes to the earliest registration.
+export function rankReasons(sorted: Waiting[]): Reason[] {
+  return sorted.map((e, i) => {
+    if (e.carriedOver) return "notPicked";
+    const other = sorted[i + 1] ?? sorted[i - 1];
+    return other && !other.carriedOver && other.sundays !== e.sundays ? "fewest" : "earliest";
+  });
+}
+
 // An Adherent who is a woman or a non-binary woman follows the women rule, so she pays on form 1.
 export function followsWomenRule(gender: string | null): boolean {
   return gender === "woman" || gender === "non_binary_woman";
