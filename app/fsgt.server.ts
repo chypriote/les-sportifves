@@ -1,10 +1,12 @@
 import { and, asc, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
-import { aliasKey, fsgtUrl, parseFsgtPage, type FsgtLine, type FsgtSide, type OtherGame, type RankingEntry } from "./fsgt";
+import { fsgtUrl, noAnswers, parseFsgtPage, planFsgtUpdate, type FsgtAnswers, type FsgtPlanPage, type OtherGame } from "./fsgt";
 import { fields, fixtures, fsgtAliases, fsgtRests, fsgtTournaments, opponents, seasons, teamPlayers, teams, type FsgtAliasKind } from "./db/schema";
 import { seasonExists } from "./seasons.server";
 
 export type FsgtError = "fsgtTournament" | "fsgtGroup" | "fsgtLabel" | "fsgtSeason" | "fsgtFetch" | "fsgtUnreadable" | "fsgtAlias";
+
+export { noAnswers, type FsgtAnswers };
 
 // Gives the decoded HTML of an FSGT page, or throws.
 export type FsgtFetch = (url: string) => Promise<string>;
@@ -55,86 +57,6 @@ export async function setFsgtPublished(d1: D1Database, id: string, isPublished: 
   return row ? {} : { error: "fsgtTournament" };
 }
 
-type Hit = { kind: FsgtAliasKind; recordId: string };
-
-// Finds what an FSGT name stands for. The id of a live page comes first, then the name.
-async function makeResolver(d1: D1Database, seasonId: string) {
-  const db = drizzle(d1);
-  const aliasRows = await db.select().from(fsgtAliases);
-  const byKey = new Map(aliasRows.map((r) => [r.alias, r]));
-  const byId = new Map(aliasRows.filter((r) => r.fsgtId && r.alias.startsWith("team:")).map((r) => [r.fsgtId!, r]));
-  const allTeams = await db.select({ id: teams.id, name: teams.name, seasonId: teams.seasonId, format: teams.format }).from(teams);
-  const teamById = new Map(allTeams.map((x) => [x.id, x]));
-  const fieldIds = new Set((await db.select({ id: fields.id }).from(fields)).map((f) => f.id));
-  const lower = (s: string) => s.toLowerCase();
-  const sameNameInSeason = (name: string) => allTeams.find((x) => x.seasonId === seasonId && x.format === "seven" && lower(x.name) === lower(name));
-
-  // A Team of another Season stands for the Team of this Season that has the same name.
-  const inSeason = (hit: Hit): Hit | null => {
-    if (hit.kind !== "team") return hit;
-    const team = teamById.get(hit.recordId);
-    if (!team) return null;
-    if (team.seasonId === seasonId) return hit;
-    const same = sameNameInSeason(team.name);
-    return same ? { kind: "team", recordId: same.id } : null;
-  };
-
-  const remember = async (scope: "team" | "field", name: string, fsgtId: string | null, kind: FsgtAliasKind, recordId: string) => {
-    const alias = aliasKey(scope, name);
-    const known = byKey.get(alias);
-    if (known) {
-      if (fsgtId && !known.fsgtId) {
-        await db.update(fsgtAliases).set({ fsgtId }).where(eq(fsgtAliases.alias, alias));
-        known.fsgtId = fsgtId;
-        if (scope === "team") byId.set(fsgtId, known);
-      }
-      return;
-    }
-    const row = { alias, name, fsgtId, kind, recordId };
-    await db.insert(fsgtAliases).values(row).onConflictDoNothing();
-    byKey.set(alias, row);
-    if (fsgtId && scope === "team") byId.set(fsgtId, row);
-  };
-
-  const rowOf = (side: FsgtSide) => (side.id ? byId.get(side.id) : undefined) ?? byKey.get(aliasKey("team", side.name));
-
-  return {
-    teams: allTeams,
-    addTeam(team: { id: string; name: string; seasonId: string; format: "five" | "seven" }) {
-      allTeams.push(team);
-      teamById.set(team.id, team);
-    },
-    team(side: FsgtSide): Hit | null {
-      const row = rowOf(side);
-      return row ? inSeason({ kind: row.kind, recordId: row.recordId }) : null;
-    },
-    field(name: string): string | null {
-      const row = byKey.get(aliasKey("field", name));
-      return row && fieldIds.has(row.recordId) ? row.recordId : null;
-    },
-    // A known id with a new name, or a known name with a new id, joins the same record without a question.
-    async join(side: FsgtSide) {
-      const row = rowOf(side);
-      if (row) await remember("team", side.name, side.id, row.kind, row.recordId);
-    },
-    rememberTeam: (side: FsgtSide, hit: Hit) => remember("team", side.name, side.id, hit.kind, hit.recordId),
-    rememberField: (name: string, fieldId: string) => {
-      fieldIds.add(fieldId);
-      return remember("field", name, null, "field", fieldId);
-    },
-  };
-}
-
-export type FsgtAnswers = {
-  // Keyed by the name key of the FSGT name: "team:<id>", "opp:<id>", "new" or "skip" for a team; a Field id or "new" for a Field.
-  teams: Record<string, string>;
-  fields: Record<string, string>;
-  // The names the Admin ticked as the association's Teams (past Tournaments only); null before that question.
-  ticked: string[] | null;
-};
-
-export const noAnswers: FsgtAnswers = { teams: {}, fields: {}, ticked: null };
-
 export type FsgtOutcome =
   | { status: "done"; games: number }
   | { status: "ticks"; names: { key: string; name: string }[] }
@@ -149,11 +71,7 @@ export type FsgtOutcome =
     }
   | { error: FsgtError };
 
-function sidesOf(lines: FsgtLine[]): FsgtSide[] {
-  const out = new Map<string, FsgtSide>();
-  for (const l of lines) for (const s of l.kind === "rest" ? [l.team] : [l.home, l.away]) out.set(aliasKey("team", s.name), s);
-  return [...out.values()];
-}
+type Tournament = typeof fsgtTournaments.$inferSelect;
 
 // Reads the FSGT page of a Tournament and creates or updates the Fixtures of our Teams. Nothing is written
 // before the page is read, and an unclear name stops the update with a question.
@@ -169,205 +87,49 @@ export async function updateFromFsgt(d1: D1Database, tournamentId: string, fetch
   }
   const page = parseFsgtPage(html);
   if (!page?.ranking) return { error: "fsgtUnreadable" };
-  const r = await makeResolver(d1, t.seasonId);
-  const lines = page.lines;
-  const sides = sidesOf(lines);
-  for (const s of sides) await r.join(s);
-  const nameKey = (s: FsgtSide) => aliasKey("team", s.name);
-  const unresolved = () => sides.filter((s) => !r.team(s));
-
-  if (t.isPast) {
-    const unknown = unresolved();
-    if (unknown.length && !answers.ticked) return { status: "ticks", names: unknown.map((s) => ({ key: nameKey(s), name: s.name })) };
-    for (const s of unknown) {
-      const ours = answers.ticked!.includes(nameKey(s));
-      const same = (rows: { id: string; name: string }[]) => rows.find((x) => x.name.toLowerCase() === s.name.toLowerCase())?.id;
-      if (ours) {
-        let id = same(r.teams.filter((x) => x.seasonId === t.seasonId && x.format === "seven"));
-        if (!id) {
-          id = crypto.randomUUID();
-          await db.insert(teams).values({ id, seasonId: t.seasonId, name: s.name, format: "seven", archived: true });
-          r.addTeam({ id, name: s.name, seasonId: t.seasonId, format: "seven" });
-        }
-        await r.rememberTeam(s, { kind: "team", recordId: id });
-      } else {
-        let id = same(await db.select({ id: opponents.id, name: opponents.name }).from(opponents));
-        if (!id) {
-          id = crypto.randomUUID();
-          await db.insert(opponents).values({ id, name: s.name, archived: true });
-        }
-        await r.rememberTeam(s, { kind: "opponent", recordId: id });
-      }
-    }
-  } else {
-    await applyTeamAnswers(d1, r, sides, answers.teams);
-    const ask = await questions(d1, r, t.seasonId, lines, sides);
-    const addressOf = new Map(lines.flatMap((l) => (l.kind === "game" && l.fieldName ? [[aliasKey("field", l.fieldName), l.fieldAddress ?? l.fieldName] as const] : [])));
-    await applyFieldAnswers(d1, r, ask.fields, answers.fields, addressOf);
-    const open = ask.fields.filter((f) => !r.field(f.name));
-    if (ask.teams.length || open.length) {
-      const [ourTeams, opponentRows, fieldList] = await Promise.all([
-        db.select({ id: teams.id, name: teams.name }).from(teams).where(and(eq(teams.seasonId, t.seasonId), eq(teams.format, "seven"), eq(teams.archived, false))).orderBy(asc(teams.name)),
-        db.select({ id: opponents.id, name: opponents.name }).from(opponents).where(eq(opponents.archived, false)).orderBy(asc(opponents.name)),
-        db.select({ id: fields.id, name: fields.name }).from(fields).orderBy(asc(fields.name)),
-      ]);
-      return {
-        status: "ask",
-        teams: ask.teams.map((s) => ({ key: nameKey(s), name: s.name })),
-        fields: open.map((f) => ({ key: aliasKey("field", f.name), name: f.name })),
-        defaultTeam: ask.hasTeam ? "new" : "skip",
-        ourTeams,
-        opponents: opponentRows,
-        fieldList,
-      };
-    }
-  }
-
-  let games = 0;
-  const rests: { tournamentId: string; journee: number; teamId: string; date: string }[] = [];
-  for (const line of lines) {
-    if (line.kind === "rest") {
-      const hit = r.team(line.team);
-      if (hit?.kind === "team") rests.push({ tournamentId, journee: line.journee, teamId: hit.recordId, date: line.date });
-      continue;
-    }
-    const home = r.team(line.home);
-    const away = r.team(line.away);
-    const homeOurs = home?.kind === "team";
-    if (homeOurs === (away?.kind === "team")) continue;
-    const ours = homeOurs ? home : away;
-    const other = homeOurs ? away : home;
-    if (!ours || other?.kind !== "opponent") continue;
-    const fieldId = line.fieldName ? r.field(line.fieldName) : null;
-    const ourScore = line.score ? (homeOurs ? line.score.home : line.score.away) : null;
-    const theirScore = line.score ? (homeOurs ? line.score.away : line.score.home) : null;
-    const forfeit = line.forfeit ? ((line.forfeit === "home") === homeOurs ? "us" : "them") : null;
-    const [existing] = await db
-      .select({ id: fixtures.id })
-      .from(fixtures)
-      .where(and(eq(fixtures.tournamentId, tournamentId), eq(fixtures.teamId, ours.recordId), eq(fixtures.opponentId, other.recordId), eq(fixtures.isHome, homeOurs)));
-    if (existing) {
-      // A typed score is overwritten, a score is never cleared, and the status and the note stay as the Admin left them.
-      await db
-        .update(fixtures)
-        .set({
-          date: line.date,
-          journee: line.journee,
-          ...(line.time ? { kickoff: line.time } : {}),
-          ...(fieldId ? { fieldId } : {}),
-          ...(line.score ? { ourScore, theirScore, forfeit } : {}),
-        })
-        .where(eq(fixtures.id, existing.id));
-    } else {
-      await db.insert(fixtures).values({
-        id: crypto.randomUUID(),
-        seasonId: t.seasonId,
-        teamId: ours.recordId,
-        opponentId: other.recordId,
-        fieldId,
-        date: line.date,
-        kickoff: line.time,
-        isHome: homeOurs,
-        journee: line.journee,
-        tournamentId,
-        ourScore,
-        theirScore,
-        forfeit,
-      });
-    }
-    games++;
-  }
-  await db.delete(fsgtRests).where(eq(fsgtRests.tournamentId, tournamentId));
-  if (rests.length) await db.insert(fsgtRests).values(rests).onConflictDoNothing();
-  // Other Games and the ranking are replaced with the rest. A name that matches no Opponent stays plain text.
-  const opponentOf = (side: FsgtSide) => {
-    const hit = r.team(side);
-    return hit?.kind === "opponent" ? hit.recordId : null;
-  };
-  const otherGames: OtherGame[] = [];
-  for (const line of lines) {
-    if (line.kind !== "game" || r.team(line.home)?.kind === "team" || r.team(line.away)?.kind === "team") continue;
-    otherGames.push({
-      journee: line.journee,
-      date: line.date,
-      time: line.time,
-      home: { name: line.home.name, opponentId: opponentOf(line.home) },
-      away: { name: line.away.name, opponentId: opponentOf(line.away) },
-      score: line.score,
-      forfeit: line.forfeit,
-    });
-  }
-  const ranking: RankingEntry[] = page.ranking.map((row) => {
-    const hit = r.team({ id: null, name: row.name });
-    return { ...row, ref: hit ? { kind: hit.kind === "team" ? "team" : "opponent", id: hit.recordId } : null };
-  });
-  await db.update(fsgtTournaments).set({ updatedAt: new Date().toISOString(), otherGames, ranking }).where(eq(fsgtTournaments.id, tournamentId));
-  return { status: "done", games };
+  const outcome = await applyFsgtUpdate(d1, t, { lines: page.lines, ranking: page.ranking }, answers);
+  if (outcome.status !== "ask") return outcome;
+  // The records the Admin may choose for an unclear name.
+  const [ourTeams, opponentRows, fieldList] = await Promise.all([
+    db.select({ id: teams.id, name: teams.name }).from(teams).where(and(eq(teams.seasonId, t.seasonId), eq(teams.format, "seven"), eq(teams.archived, false))).orderBy(asc(teams.name)),
+    db.select({ id: opponents.id, name: opponents.name }).from(opponents).where(eq(opponents.archived, false)).orderBy(asc(opponents.name)),
+    db.select({ id: fields.id, name: fields.name }).from(fields).orderBy(asc(fields.name)),
+  ]);
+  return { ...outcome, ourTeams, opponents: opponentRows, fieldList };
 }
 
-type Resolver = Awaited<ReturnType<typeof makeResolver>>;
-
-async function applyTeamAnswers(d1: D1Database, r: Resolver, sides: FsgtSide[], answers: Record<string, string>) {
+// The apply step: reads what the app knows, asks the plan step, and writes the changes. No other code of the update writes.
+async function applyFsgtUpdate(d1: D1Database, t: Tournament, page: FsgtPlanPage, answers: FsgtAnswers) {
   const db = drizzle(d1);
-  for (const s of sides) {
-    if (r.team(s)) continue;
-    const answer = answers[aliasKey("team", s.name)];
-    if (!answer || answer === "skip") continue;
-    if (answer.startsWith("team:")) {
-      const id = answer.slice(5);
-      if (r.teams.some((x) => x.id === id && x.format === "seven")) await r.rememberTeam(s, { kind: "team", recordId: id });
-    } else if (answer.startsWith("opp:")) {
-      const id = answer.slice(4);
-      const [row] = await db.select({ id: opponents.id }).from(opponents).where(eq(opponents.id, id));
-      if (row) await r.rememberTeam(s, { kind: "opponent", recordId: id });
-    } else if (answer === "new") {
-      const [same] = await db.select({ id: opponents.id }).from(opponents).where(sql`lower(${opponents.name}) = ${s.name.toLowerCase()}`);
-      const id = same?.id ?? crypto.randomUUID();
-      if (!same) await db.insert(opponents).values({ id, name: s.name });
-      await r.rememberTeam(s, { kind: "opponent", recordId: id });
-    }
-  }
-}
-
-// The names still unclear on a live page. When no side is one of our Teams yet, every name is asked once;
-// then only the clubs and Fields of the lines that have one of our Teams.
-async function questions(d1: D1Database, r: Resolver, _seasonId: string, lines: FsgtLine[], sides: FsgtSide[]) {
-  void d1;
-  const hasTeam = sides.some((s) => r.team(s)?.kind === "team");
-  const teamsAsked = new Map<string, FsgtSide>();
-  const fieldsAsked = new Map<string, { name: string }>();
-  for (const l of lines) {
-    if (l.kind === "rest") {
-      if (!hasTeam && !r.team(l.team)) teamsAsked.set(aliasKey("team", l.team.name), l.team);
-      continue;
-    }
-    const home = r.team(l.home);
-    const away = r.team(l.away);
-    const ours = home?.kind === "team" || away?.kind === "team";
-    if (hasTeam && !ours) continue;
-    if (!home) teamsAsked.set(aliasKey("team", l.home.name), l.home);
-    if (!away) teamsAsked.set(aliasKey("team", l.away.name), l.away);
-    if (ours && l.fieldName && !r.field(l.fieldName)) fieldsAsked.set(aliasKey("field", l.fieldName), { name: l.fieldName });
-  }
-  return { hasTeam, teams: [...teamsAsked.values()], fields: [...fieldsAsked.values()] };
-}
-
-async function applyFieldAnswers(d1: D1Database, r: Resolver, asked: { name: string }[], answers: Record<string, string>, addressOf: Map<string, string>) {
-  const db = drizzle(d1);
-  for (const f of asked) {
-    const key = aliasKey("field", f.name);
-    const answer = answers[key];
-    if (!answer || r.field(f.name)) continue;
-    if (answer === "new") {
-      const [same] = await db.select({ id: fields.id }).from(fields).where(sql`lower(${fields.name}) = ${f.name.toLowerCase()}`);
-      const id = same?.id ?? crypto.randomUUID();
-      if (!same) await db.insert(fields).values({ id, name: f.name, address: addressOf.get(key) ?? f.name, isUsed: false });
-      await r.rememberField(f.name, id);
-    } else {
-      const [row] = await db.select({ id: fields.id }).from(fields).where(eq(fields.id, answer));
-      if (row) await r.rememberField(f.name, row.id);
-    }
-  }
+  const plan = planFsgtUpdate(
+    page,
+    {
+      seasonId: t.seasonId,
+      isPast: t.isPast,
+      aliases: await db.select().from(fsgtAliases),
+      teams: await db.select({ id: teams.id, name: teams.name, seasonId: teams.seasonId, format: teams.format }).from(teams),
+      opponents: await db.select({ id: opponents.id, name: opponents.name }).from(opponents),
+      fields: await db.select({ id: fields.id, name: fields.name }).from(fields),
+      fixtures: await db
+        .select({ id: fixtures.id, teamId: fixtures.teamId, opponentId: fixtures.opponentId, isHome: fixtures.isHome })
+        .from(fixtures)
+        .where(eq(fixtures.tournamentId, t.id)),
+    },
+    answers,
+  );
+  for (const team of plan.teams) await db.insert(teams).values({ ...team, seasonId: t.seasonId, format: "seven", archived: true });
+  for (const opponent of plan.opponents) await db.insert(opponents).values(opponent);
+  for (const field of plan.fields) await db.insert(fields).values({ ...field, isUsed: false });
+  for (const alias of plan.aliases) await db.insert(fsgtAliases).values(alias).onConflictDoNothing();
+  for (const { alias, fsgtId } of plan.aliasIds) await db.update(fsgtAliases).set({ fsgtId }).where(eq(fsgtAliases.alias, alias));
+  if (!plan.update) return plan.outcome;
+  const { newFixtures, changedFixtures, rests, otherGames, ranking } = plan.update;
+  for (const fixture of newFixtures) await db.insert(fixtures).values({ ...fixture, seasonId: t.seasonId, tournamentId: t.id });
+  for (const { id, set } of changedFixtures) await db.update(fixtures).set(set).where(eq(fixtures.id, id));
+  await db.delete(fsgtRests).where(eq(fsgtRests.tournamentId, t.id));
+  if (rests.length) await db.insert(fsgtRests).values(rests.map((rest) => ({ ...rest, tournamentId: t.id }))).onConflictDoNothing();
+  await db.update(fsgtTournaments).set({ updatedAt: new Date().toISOString(), otherGames, ranking }).where(eq(fsgtTournaments.id, t.id));
+  return plan.outcome;
 }
 
 export type AliasRow = { alias: string; name: string; kind: FsgtAliasKind; recordId: string; recordName: string | null };
