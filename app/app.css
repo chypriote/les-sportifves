@@ -1533,6 +1533,7 @@ input[type="radio"] {
   top: 0;
   bottom: 0;
   border-width: 0 0 0 2px;
+  transform: translateX(-50%);
 }
 
 .state-frame::after {
@@ -1542,8 +1543,10 @@ input[type="radio"] {
   border-radius: 50%;
 }
 
+/* z-index keeps the content above the centre circle (::after comes last in the paint order). */
 .state-frame > * {
   position: relative;
+  z-index: 1;
   margin: 0;
 }
 
@@ -1577,10 +1580,11 @@ input[type="radio"] {
   transform: rotate(-8deg);
 }
 
+/* Equal-width columns: the halfway line passes exactly between two buttons. */
 .state-actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
   gap: var(--space-3);
 }
 
