@@ -176,7 +176,7 @@ export default function AdminFixture() {
       )}
       {fixture && (
         <p className="fixture-summary">
-          <strong>{opponent?.name}</strong> · {fmt.date(fixture.date)} · {fmt.time(fixture.kickoff)} · {field?.name}{" "}
+          <strong>{opponent?.name}</strong> · {fmt.date(fixture.date)} · {fixture.kickoff ? fmt.time(fixture.kickoff) : "–"} · {field?.name}{" "}
           <span className={`pill ${fixture.status === "scheduled" ? "" : fixture.status === "postponed" ? "warn" : "danger"}`}>
             {t(`fixtures.status.${fixture.status}`)}
           </span>
