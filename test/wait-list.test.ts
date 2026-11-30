@@ -186,7 +186,7 @@ describe("who sees it", () => {
       await tournamentLoader({ request: new Request("https://example.test/admin/tournaments/t2"), params: { id: "t2" }, context: {} } as never);
       expect.unreachable();
     } catch (e) {
-      expect((e as Response).headers.get("location")).toBe("/sign-in");
+      expect((e as Response).status).toBe(401);
     }
   });
 });

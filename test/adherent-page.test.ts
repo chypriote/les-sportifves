@@ -46,11 +46,10 @@ describe("/adherent loader", () => {
     await addSection(env.DB, "public", "text");
   });
 
-  it("sends a signed-out person and a Visitor to sign-in", async () => {
-    for (const cookie of ["", await cookieFor("old@example.org")]) {
-      const out = (await call(cookie)) as Response;
-      expect(out.status).toBe(302);
-      expect(out.headers.get("location")).toBe("/sign-in");
+  it("answers 401 to a signed-out person and 403 to a Visitor", async () => {
+    for (const [cookie, status] of [["", 401], [await cookieFor("old@example.org"), 403]] as const) {
+      const out = (await call(cookie).catch((e) => e)) as Response;
+      expect(out.status).toBe(status);
     }
   });
 

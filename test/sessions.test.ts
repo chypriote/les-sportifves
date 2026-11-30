@@ -206,8 +206,7 @@ describe("Monday Session pages", () => {
 
   it("show the registered list to Session Leads and Admins only, and the Sessions to every Adherent", async () => {
     const out = (await call(sessionLoader, "/sessions/x", "", { id: sessionId })) as Response;
-    expect(out.status).toBe(302);
-    expect(out.headers.get("location")).toBe("/sign-in");
+    expect(out.status).toBe(401);
     for (const email of ["nobody@example.org", "gone@example.org"]) {
       const cookie = await cookieFor(email);
       expect(((await call(sessionLoader, "/sessions/x", cookie, { id: sessionId })) as Response).status).toBe(403);

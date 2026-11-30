@@ -66,6 +66,6 @@ describe("Licences for a 7-a-side Captain", () => {
   it("is closed to a 5-a-side Captain, an Adherent and a signed-out visitor", async () => {
     expect(((await load("cap5@example.org")) as Response).status).toBe(403);
     expect(((await load("plain@example.org")) as Response).status).toBe(403);
-    expect(((await load(null)) as Response).status).toBe(302);
+    expect(((await load(null)) as Response).status).toBe(401);
   });
 });

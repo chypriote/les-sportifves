@@ -125,7 +125,7 @@ describe("Admin Notes visibility", () => {
       expect(((await call("loader", cookie)) as Response).status).toBe(403);
       expect(((await call("action", cookie, body({ intent: "addNote", body: "x" }))) as Response).status).toBe(403);
     }
-    expect(((await call("loader", "")) as Response).status).toBe(302);
+    expect(((await call("loader", "")) as Response).status).toBe(401);
     expect(await db.select().from(adminNotes)).toHaveLength(1);
 
     const cookie = await cookieFor("bob@example.org");

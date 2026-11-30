@@ -87,7 +87,7 @@ describe("Sunday Teams", () => {
       await pageLoader({ request: new Request("https://example.test/x"), params: { id: "t1" }, context: {} } as never);
       throw new Error("no redirect");
     } catch (e) {
-      expect((e as Response).headers.get("location")).toBe("/sign-in");
+      expect((e as Response).status).toBe(401);
     }
   });
 });

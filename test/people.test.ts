@@ -216,8 +216,7 @@ describe("Admin pages", () => {
 
   it("turn away a signed-out person (to sign-in), a Visitor and an Adherent", async () => {
     const out = (await call("list", "loader", "/admin/people", "")) as Response;
-    expect(out.status).toBe(302);
-    expect(out.headers.get("location")).toBe("/sign-in");
+    expect(out.status).toBe(401);
     for (const email of ["nobody@example.org", "ada@example.org"]) {
       const cookie = await cookieFor(email);
       for (const [m, k, body] of [

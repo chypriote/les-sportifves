@@ -1,7 +1,5 @@
-import { redirect } from "react-router";
 import { env } from "cloudflare:workers";
 import { createAuth } from "./auth.server";
-import { langFromPath, prefixFor } from "./i18n";
 import { mailerFor } from "./mail.server";
 import { drizzle } from "drizzle-orm/d1";
 import { eq } from "drizzle-orm";
@@ -15,8 +13,13 @@ export function authFor(request: Request) {
   return createAuth(env, new URL(request.url).origin, mailerFor(env));
 }
 
-export function signInRedirect(request: Request) {
-  return redirect(`${prefixFor(langFromPath(new URL(request.url).pathname))}/sign-in`);
+// The root error page turns these into the sign-in-required and 403 states.
+export function signInRequired() {
+  return new Response("Unauthorized", { status: 401 });
+}
+
+export function accessDenied(view: View | null) {
+  return view === null ? signInRequired() : new Response("Forbidden", { status: 403 });
 }
 
 export const today = () => new Date().toISOString().slice(0, 10);
@@ -50,7 +53,7 @@ export async function requireAdherent(request: Request): Promise<{ view: "adhere
   const viewer = await currentViewer(request);
   if (viewer && viewer.view !== "visitor" && viewer.personId) return { view: viewer.view, personId: viewer.personId };
   if (viewer === null) {
-    throw signInRedirect(request);
+    throw signInRequired();
   }
   throw new Response("Forbidden", { status: 403 });
 }
@@ -59,7 +62,7 @@ export async function requireAdmin(request: Request): Promise<void> {
   const view = await currentView(request);
   if (view === "admin") return;
   if (view === null) {
-    throw signInRedirect(request);
+    throw signInRequired();
   }
   throw new Response("Forbidden", { status: 403 });
 }
@@ -81,7 +84,7 @@ export async function requireSevenCaptain(request: Request): Promise<string> {
 export async function requireSessionAccess(request: Request): Promise<{ personId: string; isAdmin: boolean }> {
   const viewer = await currentViewer(request);
   if (viewer === null) {
-    throw signInRedirect(request);
+    throw signInRequired();
   }
   if (viewer.personId) {
     if (viewer.view === "admin") return { personId: viewer.personId, isAdmin: true };
