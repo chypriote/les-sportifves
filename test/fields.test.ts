@@ -72,15 +72,20 @@ describe("what a Field has", () => {
     });
   });
 
-  it("needs at least one Format, a French description and a shoe advice", async () => {
+  it("needs at least one Format and a French description", async () => {
     const res = await saveField(env.DB, "admin", null, {
       ...used,
       fiveASide: false,
       descriptionFr: " ",
-      shoeAdviceId: "",
     });
-    expect(res).toEqual({ errors: { format: true, descriptionFr: true, shoeAdvice: true } });
+    expect(res).toEqual({ errors: { format: true, descriptionFr: true } });
     expect(await db.select().from(fields)).toHaveLength(0);
+  });
+
+  it("links a shoe advice that exists, and accepts none", async () => {
+    expect(await saveField(env.DB, "admin", null, { ...used, shoeAdviceId: "nope" })).toEqual({ errors: { shoeAdvice: true } });
+    const id = await make({ ...used, shoeAdviceId: "" });
+    expect((await getField(env.DB, "admin", id)).field.shoeAdviceId).toBeNull();
   });
 
   it("accepts a Field with no English text", async () => {
@@ -93,7 +98,7 @@ describe("what a Field has", () => {
     expect(res).toEqual({ errors: { mapsUrl: true } });
   });
 
-  it("needs a name and an address, and nothing else, for an away Field", async () => {
+  it("needs a name and an address, and keeps only the shoe advice, for an away Field", async () => {
     expect(await saveField(env.DB, "admin", null, { ...away, name: "", address: "" })).toEqual({
       errors: { name: true, address: true },
     });
@@ -103,7 +108,7 @@ describe("what a Field has", () => {
       isUsed: false,
       fiveASide: false,
       descriptionFr: null,
-      shoeAdviceId: null,
+      shoeAdviceId: "crampons",
       mapsUrl: null,
     });
   });

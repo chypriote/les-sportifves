@@ -21,13 +21,13 @@ export async function getSection(d1: D1Database, id: string): Promise<Section | 
   return row ? toSection(row) : null;
 }
 
-export async function addSection(d1: D1Database, page: Page, kind: Kind): Promise<string> {
+export async function addSection(d1: D1Database, page: Page, kind: Kind, content: Content = emptyContent()): Promise<string> {
   const db = drizzle(d1);
   const [{ last }] = await db.select({ last: max(sections.position) }).from(sections).where(eq(sections.page, page));
   const id = crypto.randomUUID();
   await db
     .insert(sections)
-    .values({ id, page, kind, position: (last ?? -1) + 1, content: JSON.stringify(emptyContent()) });
+    .values({ id, page, kind, position: (last ?? -1) + 1, content: JSON.stringify(content) });
   return id;
 }
 
@@ -56,6 +56,20 @@ export async function moveSection(d1: D1Database, id: string, direction: "up" | 
     db.update(sections).set({ position: -1 }).where(eq(sections.id, id)),
     db.update(sections).set({ position: current.position }).where(eq(sections.id, neighbour.id)),
     db.update(sections).set({ position: neighbour.position }).where(eq(sections.id, id)),
+  ]);
+}
+
+// Gives the Sections of a page the order of ids. Ids of other pages and unknown ids are ignored; Sections not listed go last.
+export async function reorderSections(d1: D1Database, page: Page, ids: string[]): Promise<void> {
+  const current = await listSections(d1, page);
+  const known = new Set(current.map((s) => s.id));
+  const wanted = [...new Set(ids)].filter((id) => known.has(id));
+  const order = [...wanted, ...current.map((s) => s.id).filter((id) => !wanted.includes(id))];
+  if (order.every((id, i) => id === current[i].id)) return;
+  // Positions are unique per page: park every Section out of range, then number them.
+  await d1.batch([
+    d1.prepare("UPDATE sections SET position = -1 - position WHERE page = ?").bind(page),
+    ...order.map((id, i) => d1.prepare("UPDATE sections SET position = ? WHERE id = ?").bind(i, id)),
   ]);
 }
 

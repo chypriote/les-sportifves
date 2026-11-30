@@ -69,6 +69,9 @@ export async function draftPool(d1: D1Database, seasonId: string) {
       firstName: people.firstName,
       surname: people.surname,
       teamPreference: memberships.teamPreference,
+      gender: people.gender,
+      level: memberships.level,
+      regularity: memberships.regularity,
     })
     .from(memberships)
     .innerJoin(people, eq(people.id, memberships.personId))
@@ -76,6 +79,7 @@ export async function draftPool(d1: D1Database, seasonId: string) {
     .orderBy(asc(people.surname), asc(people.firstName));
   const previousId = await previousSeasonId(d1, seasonId);
   const previousTeams = new Map<string, Set<string>>();
+  const previousByFormat = new Map<string, Set<string>>();
   const captains = new Set<string>();
   if (previousId) {
     const list = await db.select().from(teams).where(eq(teams.seasonId, previousId)).orderBy(asc(teams.name));
@@ -87,18 +91,34 @@ export async function draftPool(d1: D1Database, seasonId: string) {
         if (!id) continue;
         captains.add(id);
         previousTeams.set(id, (previousTeams.get(id) ?? new Set()).add(t.name));
+        previousByFormat.set(`${t.format}:${id}`, (previousByFormat.get(`${t.format}:${id}`) ?? new Set()).add(t.name));
       }
     }
     for (const l of links) {
       const t = list.find((x) => x.id === l.teamId)!;
       previousTeams.set(l.personId, (previousTeams.get(l.personId) ?? new Set()).add(t.name));
+      previousByFormat.set(`${t.format}:${l.personId}`, (previousByFormat.get(`${t.format}:${l.personId}`) ?? new Set()).add(t.name));
     }
   }
   return members.map((m) => ({
     ...m,
     previousTeams: [...(previousTeams.get(m.personId) ?? [])].sort(),
+    previousFive: [...(previousByFormat.get(`five:${m.personId}`) ?? [])].sort(),
+    previousSeven: [...(previousByFormat.get(`seven:${m.personId}`) ?? [])].sort(),
     captainLastSeason: captains.has(m.personId),
   }));
+}
+
+// The Teams of a Season with the ids of their players (Captains count as players).
+export async function seasonTeams(d1: D1Database, seasonId: string) {
+  const db = drizzle(d1);
+  const list = await db.select().from(teams).where(eq(teams.seasonId, seasonId)).orderBy(asc(teams.name));
+  const links = list.length ? await db.select().from(teamPlayers).where(inArray(teamPlayers.teamId, list.map((t) => t.id))) : [];
+  return list.map((t) => {
+    const captains = [t.captainId, t.captain2Id].filter((id): id is string => id !== null);
+    const playerIds = [...new Set([...links.filter((l) => l.teamId === t.id).map((l) => l.personId), ...captains])];
+    return { id: t.id, name: t.name, format: t.format, kitHome: t.kitHome, captainIds: captains, playerIds };
+  });
 }
 
 export async function publishDraft(d1: D1Database): Promise<{ id: string } | { error: SeasonError }> {

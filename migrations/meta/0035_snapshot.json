@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "f66a56ff-7294-4b78-b526-bb2fcb0c4710",
+  "id": "ce5ed770-d9f2-4ca8-b408-fdf23c559be5",
   "prevId": "aa964ec9-87d0-40c0-a703-29a16b8d6d5b",
   "tables": {
     "account": {
@@ -1280,20 +1280,6 @@
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
-        },
-        "other_games": {
-          "name": "other_games",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "ranking": {
-          "name": "ranking",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
         }
       },
       "indexes": {},
@@ -1575,6 +1561,20 @@
         },
         "team_preference": {
           "name": "team_preference",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "level": {
+          "name": "level",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "regularity": {
+          "name": "regularity",
           "type": "text",
           "primaryKey": false,
           "notNull": false,
