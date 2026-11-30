@@ -4,7 +4,7 @@ import { drizzle } from "drizzle-orm/d1";
 import { beforeEach, describe, expect, it } from "vitest";
 import { phoneLast4, shortNames } from "../app/adherents";
 import { createAuth } from "../app/auth.server";
-import { memberships, people, seasons, session, user, verification } from "../app/db/schema";
+import { memberships, people, seasons, session, teamPlayers, teams, user, verification } from "../app/db/schema";
 import { loader as listLoader } from "../app/routes/adherents";
 import { loader as recordLoader } from "../app/routes/my-record";
 
@@ -88,7 +88,7 @@ describe("Adherent pages", () => {
 
   beforeEach(async () => {
     await applyD1Migrations(env.DB, env.TEST_MIGRATIONS);
-    for (const table of [memberships, people, seasons, session, verification, user]) await db.delete(table);
+    for (const table of [teamPlayers, teams, memberships, people, seasons, session, verification, user]) await db.delete(table);
     await db.insert(seasons).values([
       { id: "2026-27", name: "2026-27", startDate: "2026-09-01", endDate: "2027-06-30", isCurrent: true },
       { id: "2025-26", name: "2025-26", startDate: "2025-09-01", endDate: "2026-06-30" },
@@ -133,6 +133,39 @@ describe("Adherent pages", () => {
     const json = JSON.stringify(data);
     for (const secret of ["Lovelace", "Lamarr", "06 11", "11 22 33", "ada@example.org", "1990", "mum@", "with Bob", "Timer", "Early", "Bureau"]) {
       expect(json).not.toContain(secret);
+    }
+  });
+
+  it("gives a 5-a-side Captain the full phone of their own players and of the other 5-a-side Captains, and the last 4 digits of the rest", async () => {
+    await db.insert(people).values([
+      { id: "cap1", firstName: "Cap", surname: "One", email: "cap1@example.org", phone: "06 00 00 00 01" },
+      { id: "cap2", firstName: "Cap", surname: "Two", email: "cap2@example.org", phone: "06 00 00 00 02" },
+      { id: "cap7", firstName: "Cap", surname: "Seven", email: "cap7@example.org", phone: "06 00 00 00 07" },
+    ]);
+    await db.insert(memberships).values(
+      ["cap1", "cap2", "cap7"].map((id) => ({ id: `m-${id}`, personId: id, seasonId: "2026-27" })),
+    );
+    await db.insert(teams).values([
+      { id: "t1", seasonId: "2026-27", name: "Alpha", format: "five", captainId: "cap1" },
+      { id: "t2", seasonId: "2026-27", name: "Beta", format: "five", captainId: "cap2" },
+      { id: "t7", seasonId: "2026-27", name: "Seven", format: "seven", captainId: "cap7" },
+    ]);
+    await db.insert(teamPlayers).values({ teamId: "t1", personId: "ada" });
+    type Row = { id: string; phone: string | null };
+    const phones = async (email: string) => {
+      const data = (await call(listLoader, "/adherents", await cookieFor(email))) as { rows: Row[] };
+      return Object.fromEntries(data.rows.map((r) => [r.id, r.phone]));
+    };
+    expect(await phones("cap1@example.org")).toEqual({
+      ada: "06 11 22 33 44",
+      ada2: null,
+      cap1: null,
+      cap2: "06 00 00 00 02",
+      cap7: null,
+    });
+    // A player and a 7-a-side Captain get the last 4 digits only.
+    for (const email of ["ada@example.org", "cap7@example.org"]) {
+      expect(Object.values(await phones(email)).every((v) => v === null)).toBe(true);
     }
   });
 

@@ -578,6 +578,15 @@ export const fr = {
   "adherents.colTeams": "Équipes",
   "adherents.empty": "Personne n'est inscrit pour le moment.",
   "adherents.add": "Ajouter une personne",
+  "adherents.search": "Rechercher",
+  "adherents.team": "Équipe",
+  "adherents.allTeams": "Toutes les équipes",
+  "adherents.view": "Affichage",
+  "adherents.viewList": "Liste",
+  "adherents.viewTeams": "Par équipe",
+  "adherents.colPhone": "Téléphone",
+  "adherents.phoneHidden": "…",
+  "adherents.noMatch": "Personne ne correspond.",
 };
 
 export type MessageKey = keyof typeof fr;
