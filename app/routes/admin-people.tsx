@@ -86,7 +86,7 @@ export default function AdminPeople() {
                   )}
                 </td>
                 <td>{p.teamNames.join(", ")}</td>
-                <td className="person-email">{p.email}</td>
+                <td>{p.email}</td>
               </tr>
             ))}
           </tbody>

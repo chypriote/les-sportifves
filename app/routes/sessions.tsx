@@ -93,7 +93,7 @@ export default function Sessions() {
       )}
       {result?.error && <p role="alert">{t(`error.${result.error}`)}</p>}
       {next && (
-        <section className="session-next">
+        <section>
           <h2>{t("sessions.next")}</h2>
           <Link className="session-card" to={href(next.id)}>
             <span className="session-date">{fmt.date(next.date)}</span>

@@ -107,7 +107,7 @@ export default function AdminCertificates() {
             <tbody>
               {rows.map((p) => (
                 <Fragment key={p.id}>
-                <tr className="certificate-row">
+                <tr>
                   <td>
                     <Link to={`${prefix}/admin/people/${p.id}`}>
                       {p.surname.toUpperCase()} {p.firstName}

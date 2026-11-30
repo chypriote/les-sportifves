@@ -106,7 +106,7 @@ function Participations({ data }: { data: Data }) {
     <>
       <div className="tool-line">
         <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} aria-label={t("tournament.search")} placeholder={t("tournament.search")} />
-        <details className="add-person">
+        <details>
           <summary className="button secondary">{t("tournament.addPerson")}</summary>
           <Form method="post">
             <select name="personId" aria-label={t("payment.person")}>
@@ -265,7 +265,7 @@ function WaitList({ data }: { data: Data }) {
               </li>
             ))}
             {waiting[0] && (
-              <li className="next-man">
+              <li>
                 {waiting[0].firstName} {waiting[0].surname}
                 <Form method="post">
                   <input type="hidden" name="entryId" value={waiting[0].id} />

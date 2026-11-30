@@ -4,7 +4,7 @@ const stroke = { fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLin
 
 function Svg({ children }: { children: React.ReactNode }) {
   return (
-    <svg className="role-icon" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" focusable="false">
+    <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" focusable="false">
       {children}
     </svg>
   );

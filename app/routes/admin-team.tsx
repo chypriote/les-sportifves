@@ -85,7 +85,7 @@ function Players({ editing, members, circle }: { editing: boolean; members: Pers
     : [];
   const mark = (id: string) => (editing ? captains : captainIds).includes(id);
   return (
-    <section className="card at-players">
+    <section className="card">
       <h2>{t("teams.players")}</h2>
       {editing && (
         <>
@@ -172,7 +172,7 @@ export default function AdminTeam() {
         <Link className="back-link" to={`${prefix}/admin/teams`}>‹ {t("teams.title")}</Link>
       </p>
       {error && <p role="alert" className="at-error">{t(`error.${error}`)}</p>}
-      <Form method="post" className="admin-team">
+      <Form method="post">
         <input type="hidden" name="intent" value="save" />
         <header className="card at-head">
           <span className="kit-bar" style={kitBar(team.kitHome)} />

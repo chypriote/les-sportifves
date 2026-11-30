@@ -72,7 +72,7 @@ export default function AdminLicences() {
       {result && "error" in result && result.error && <p role="alert">{t(`error.${result.error}`)}</p>}
 
       {showImport && (
-        <section className="card lic-import">
+        <section className="card">
           <Form method="post" encType="multipart/form-data">
             <input type="hidden" name="intent" value="import" />
             <label>
@@ -105,7 +105,7 @@ export default function AdminLicences() {
           <ul className="lic-handle">
             {page.unlinked.map((l) => (
               <li key={l.number}>
-                <span className="lic-number">{l.number}</span>
+                <span>{l.number}</span>
                 <strong>
                   {l.firstName} {l.surname}
                 </strong>

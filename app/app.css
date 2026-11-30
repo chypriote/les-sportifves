@@ -77,14 +77,6 @@ body:has(.public) {
   background: var(--bg-public);
 }
 
-.page {
-  min-height: 100vh;
-  display: flex;
-  flex-direction: column;
-  background: var(--bg);
-  color: var(--ink);
-}
-
 a {
   color: var(--accent-text);
   font-weight: 600;
@@ -464,6 +456,11 @@ section > .button {
 
 /* Hero: full-width photo under a navy veil, centred text. */
 .page {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  color: var(--ink);
   overflow-x: clip;
 }
 
@@ -536,11 +533,6 @@ section > .button {
   color: #fff;
 }
 
-.public details,
-.public section form {
-  text-align: left;
-}
-
 /* Blocks and quotes sit on the page itself, no boxes: long texts read as a page, not as cards. */
 .public section ul {
   gap: 56px 48px;
@@ -580,6 +572,7 @@ section > .button {
 
 .public details,
 .public section form {
+  text-align: left;
   max-width: 720px;
   margin-inline: auto;
 }
@@ -677,12 +670,6 @@ section li.has-icon {
   display: none;
 }
 
-.form-actions {
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
-}
-
 .form-actions .trash {
   margin-left: auto;
   padding: 8px;
@@ -776,11 +763,6 @@ input[type="radio"] {
 .pill.warn {
   background: var(--warn);
   color: var(--warn-ink);
-}
-
-.pill.neutral {
-  background: var(--pill-neutral);
-  color: var(--pill-neutral-ink);
 }
 
 @media (max-width: 760px) {
@@ -1585,7 +1567,6 @@ input[type="radio"] {
   }
 }
 
-
 /* Pitch banner button slot: 1 or 2 buttons on the right. Phones show the icon only. */
 .pitch-banner {
   display: flex;
@@ -1647,10 +1628,6 @@ input[type="radio"] {
   text-decoration: none;
 }
 
-.icon-button {
-  padding: 8px;
-}
-
 /* Rule rows */
 .rule-group h2 {
   display: flex;
@@ -1693,10 +1670,6 @@ input[type="radio"] {
 }
 
 /* One Team page */
-.pill.neutral {
-  background: var(--pill-neutral);
-  color: var(--pill-neutral-ink);
-}
 
 .team-header {
   position: relative;
@@ -1760,19 +1733,6 @@ input[type="radio"] {
   border-bottom: 1px solid var(--line);
 }
 
-.initials {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  background: var(--ink);
-  color: var(--accent);
-  font: 700 12px var(--body);
-}
-
 .team-person-name {
   font-weight: 600;
 }
@@ -1800,21 +1760,11 @@ input[type="radio"] {
   gap: var(--space-2);
 }
 /* Admin people list */
-.tool-line {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  margin-bottom: var(--space-4);
-}
 
 .tool-line input[type="search"] {
   flex: 1;
   margin-top: 0;
   min-width: 0;
-}
-
-.tool-line select {
-  margin-top: 0;
 }
 
 .tool-line .icon-button[aria-pressed="true"] {
@@ -1878,33 +1828,10 @@ input[type="radio"] {
 }
 
 /* /championnat: one card per Wednesday. */
-.ical-line {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-3);
-}
 
 /* Admin Championnat */
 .season-select {
   margin-bottom: var(--space-4);
-}
-
-.status-bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  margin-bottom: var(--space-4);
-  padding: var(--space-3) var(--space-4);
-  border-radius: 8px;
-  font: 700 13px var(--body);
-}
-
-.status-bar.warn {
-  background: var(--warn);
-  color: var(--warn-ink);
 }
 
 .status-bar.ok {
@@ -1955,11 +1882,6 @@ summary .summary-state {
   color: var(--mute);
 }
 
-.pill.neutral {
-  background: var(--pill-neutral);
-  color: var(--pill-neutral-ink);
-}
-
 .warn-mark {
   display: inline-block;
   position: relative;
@@ -2004,26 +1926,6 @@ summary .summary-state {
 }
 
 /* Draft Season */
-.pill.neutral {
-  background: var(--pill-neutral);
-  color: var(--pill-neutral-ink);
-}
-
-.status-bar {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-  margin: 0 0 var(--space-4);
-  padding: 10px 14px;
-  border-radius: 8px;
-  font: 700 13px var(--body);
-}
-
-.status-bar.warn {
-  background: var(--warn);
-  color: var(--warn-ink);
-}
 
 .status-bar > span {
   flex: 1;
@@ -2064,30 +1966,6 @@ summary .summary-state {
   gap: var(--space-3);
 }
 
-.wednesdays {
-  display: grid;
-  gap: var(--space-4);
-}
-
-.wednesday {
-  padding: var(--space-4);
-}
-
-.wednesday h2 {
-  margin: 0 0 var(--space-3);
-}
-
-.wednesday .cancelled {
-  margin: 0;
-  color: var(--danger-ink);
-  font-weight: 600;
-}
-
-.field-group + .field-group {
-  margin-top: var(--space-3);
-  padding-top: var(--space-3);
-  border-top: 1px solid var(--line);
-}
 .section-title {
   flex: 1;
   min-width: 0;
@@ -2119,19 +1997,6 @@ summary .summary-state {
   margin-top: var(--space-3);
   padding-top: var(--space-3);
   border-top: 1px solid var(--line);
-}
-
-.fixture-row {
-  display: grid;
-  grid-template-columns: 180px minmax(0, 1fr);
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-2) 0;
-}
-
-.fixture-when {
-  color: var(--mute);
-  font-size: 13px;
 }
 
 .team-matches li > span:nth-child(2) {
@@ -2166,23 +2031,6 @@ summary .summary-state {
     grid-template-columns: minmax(0, 1fr);
   }
 }
-.fixture-when a {
-  color: var(--mute);
-  text-decoration: none;
-}
-
-.fixture-when a:hover {
-  text-decoration: underline;
-}
-
-.fixture-teams {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  align-items: center;
-  gap: var(--space-3);
-  font-size: 15px;
-  font-weight: 600;
-}
 
 .day-head h3 {
   margin: 0;
@@ -2192,52 +2040,15 @@ summary .summary-state {
   margin-left: auto;
 }
 
-.fixture-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-2) 0;
-  border-top: 1px solid var(--line);
-}
-
-.fixture-when {
-  display: flex;
-  flex-direction: column;
-  min-width: 90px;
-  font-size: 12px;
-  color: var(--mute);
-}
-
 .fixture-when strong {
   color: var(--ink);
   font-size: 14px;
 }
 
 .fixture-teams {
-  display: flex;
   flex: 1;
-  align-items: center;
-  gap: var(--space-3);
-  font-size: 15px;
-  font-weight: 600;
 }
 
-.fixture-teams .home {
-  text-align: right;
-}
-
-.fixture-teams .vs {
-  color: var(--mute);
-  font-size: 12px;
-  font-weight: 400;
-}
-
-.team-name {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-}
 .editor[data-lang="fr"] [data-lang="en"],
 .editor[data-lang="en"] [data-lang="fr"] {
   display: none;
@@ -2292,32 +2103,6 @@ summary .summary-state {
     align-items: stretch;
   }
 }
-.team-name.own {
-  text-decoration: underline;
-}
-
-.rest-line {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2) var(--space-4);
-  margin: var(--space-3) 0 0;
-  padding-top: var(--space-3);
-  border-top: 1px solid var(--line);
-  color: var(--mute);
-  font-size: 13px;
-}
-
-@media (max-width: 760px) {
-  .fixture-row {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-1);
-  }
-
-  .fixture-when {
-    text-align: center;
-  }
-}
 
 /* /admin/certificates */
 .certificate-tools {
@@ -2337,18 +2122,6 @@ summary .summary-state {
 }
 
 /* Card (DESIGN.md "Containers") */
-.card {
-  margin: 0 0 var(--space-4);
-  padding: var(--space-4);
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 8px;
-}
-
-.card h2 {
-  margin: 0 0 var(--space-3);
-  font-size: 22px;
-}
 
 /* /me */
 .me-head {
@@ -2381,9 +2154,9 @@ summary .summary-state {
 
 .initials {
   display: inline-flex;
+  flex: none;
   align-items: center;
   justify-content: center;
-  flex: none;
   width: 64px;
   height: 64px;
   border-radius: 50%;
@@ -2613,11 +2386,6 @@ summary .summary-state {
   margin: 0 0 var(--space-2);
 }
 
-.field-link {
-  color: var(--mute);
-  text-decoration: none;
-}
-
 a.field-link:hover {
   text-decoration: underline;
 }
@@ -2753,21 +2521,7 @@ summary .count {
   font-weight: 400;
 }
 
-section > .card {
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  padding: var(--space-4);
-}
 /* Field form */
-.back-link {
-  display: inline-block;
-  margin-bottom: var(--space-3);
-  color: var(--accent-text);
-  font-weight: 600;
-  text-decoration: none;
-}
-
 .banner {
   margin: 0 0 var(--space-4);
   padding: var(--space-3) var(--space-4);
@@ -2785,26 +2539,10 @@ section > .card {
 }
 
 /* /adherents: tool line, view toggle, table, by-team cards */
-.tool-line {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  margin-bottom: var(--space-4);
-}
 
 .tool-line input,
 .tool-line select {
   margin: 0;
-}
-
-.tool-line input {
-  flex: 1;
-  min-width: 0;
-}
-
-.tool-line select {
-  flex: 0 1 180px;
-  min-width: 0;
 }
 
 .view-toggle {
@@ -2899,30 +2637,12 @@ section > .card {
   white-space: nowrap;
 }
 
-.pill.danger {
-  background: var(--danger-soft);
-  color: var(--danger-ink);
-}
-
 .confirm {
   margin-top: var(--space-3);
   padding: var(--space-3);
   border-radius: 6px;
   background: var(--danger-soft);
   color: var(--danger-ink);
-}
-
-.status-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  margin-bottom: var(--space-4);
-  padding: var(--space-2) var(--space-3);
-  border-radius: 8px;
-  background: var(--pill);
-  color: var(--pill-ink);
-  font: 700 13px var(--body);
 }
 
 .status-bar a {
@@ -2987,12 +2707,6 @@ section > .card {
   height: 14px;
 }
 
-.mute {
-  color: var(--mute);
-  margin-bottom: var(--space-4);
-}
-
-
 .icon-button.tip {
   position: relative;
   width: 32px;
@@ -3008,28 +2722,6 @@ section > .card {
   border-color: var(--danger);
 }
 
-.tip::after,
-.warn-mark[data-tip]::after {
-  content: attr(data-tip);
-  display: none;
-  position: absolute;
-  bottom: calc(100% + 6px);
-  right: 0;
-  z-index: var(--z-drawer, 200);
-  padding: 4px 8px;
-  border-radius: 6px;
-  background: var(--nav);
-  color: var(--nav-ink);
-  font: 400 11px var(--body);
-  white-space: nowrap;
-}
-
-.tip:hover::after,
-.tip:focus-visible::after,
-.warn-mark[data-tip]:hover::after {
-  display: block;
-}
-
 @media (max-width: 760px) {
   .fixture-teams {
     flex-basis: 100%;
@@ -3040,36 +2732,8 @@ section > .card {
   margin: 0 0 var(--space-3);
 }
 
-.field-error {
-  color: var(--danger);
-  font-size: 12px;
-}
-
 [aria-invalid="true"] {
   border-color: var(--danger);
-}
-
-.chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  border: 0;
-  margin: 0 0 var(--space-3);
-  padding: 0;
-}
-
-.chip {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  padding: 7px 14px;
-  border: 1px solid var(--field-line);
-  border-radius: 999px;
-  color: var(--ink);
-  font: 600 13px var(--body);
-  text-transform: none;
-  letter-spacing: 0;
-  cursor: pointer;
 }
 
 .chip:has(input:checked) {
@@ -3170,17 +2834,6 @@ details.accordion summary::-webkit-details-marker {
   border-radius: 6px;
 }
 
-.form-actions {
-  display: flex;
-  gap: var(--space-2);
-}
-
-button.danger {
-  background: transparent;
-  color: var(--danger);
-  border: 1.5px solid var(--danger);
-}
-
 .tabs button {
   margin-bottom: -1px;
   padding: var(--space-2) 0;
@@ -3196,7 +2849,6 @@ button.danger {
   border-bottom-color: var(--accent);
   color: var(--ink);
 }
-
 
 .event-next > .event-links {
   padding: 0 var(--space-4) var(--space-4);
@@ -3256,11 +2908,6 @@ button.danger {
 
 .detail-column .card {
   margin-bottom: 0;
-}
-
-.card h2 {
-  margin-top: 0;
-  font-size: 26px;
 }
 
 .definition-row {
@@ -3401,21 +3048,6 @@ button.danger {
   border-color: var(--danger);
 }
 
-.confirm-step {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  margin-top: var(--space-2);
-  color: var(--danger-ink);
-  font-weight: 700;
-}
-
-button.danger-fill {
-  background: var(--danger);
-  color: #fff;
-}
-
 @media (max-width: 760px) {
   .detail-columns {
     grid-template-columns: minmax(0, 1fr);
@@ -3465,11 +3097,16 @@ button.danger-fill {
   align-items: center;
   gap: var(--space-3);
   padding: var(--space-2) 0;
+  flex-wrap: wrap;
+  border-top: 1px solid var(--line);
 }
 
 .fixture-when {
   color: var(--mute);
   font-size: 13px;
+  display: flex;
+  flex-direction: column;
+  min-width: 90px;
 }
 
 .fixture-when a {
@@ -3678,10 +3315,6 @@ section .field-cards li.field-card,
   quotes: "“" "”";
 }
 
-.grip {
-  cursor: grab;
-}
-
 .field-address {
   margin: var(--space-1) 0 var(--space-2);
   color: var(--mute);
@@ -3701,20 +3334,6 @@ section .field-cards li.field-card,
   font-size: 14px;
   line-height: 1;
   user-select: none;
-}
-
-.gender-f {
-  color: var(--gender-f);
-}
-
-.gender-m {
-  color: var(--gender-m);
-}
-
-button.captain-mark {
-  padding: 0;
-  border: 0;
-  cursor: pointer;
 }
 
 button.captain-mark.unset {
@@ -3890,10 +3509,6 @@ button.captain-mark.unset {
   color: var(--pill-ink);
 }
 
-.link-icon.missing {
-  color: var(--warn-ink);
-}
-
 .gender-mark {
   font-weight: 700;
 }
@@ -3906,6 +3521,7 @@ button.captain-mark.unset {
   color: var(--gender-m);
 }
 
+/* The one tooltip: any element with data-tip and an accessible name. */
 [data-tip] {
   position: relative;
 }
@@ -3914,16 +3530,17 @@ button.captain-mark.unset {
 [data-tip]:focus-visible::after {
   content: attr(data-tip);
   position: absolute;
-  bottom: 125%;
+  bottom: calc(100% + 6px);
   left: 50%;
   transform: translateX(-50%);
   padding: 4px 8px;
   border-radius: 6px;
   background: var(--nav);
   color: var(--nav-ink);
-  font-size: 11px;
+  font: 500 11px var(--body);
   white-space: nowrap;
-  z-index: 10;
+  pointer-events: none;
+  z-index: 200;
 }
 
 .wait-list {
@@ -3941,16 +3558,16 @@ button.captain-mark.unset {
 }
 
 .confirm-step {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+  color: var(--danger-ink);
+  font-weight: 700;
   padding: var(--space-3);
   border-radius: 8px;
   background: var(--warn);
-}
-
-.segmented {
-  display: inline-flex;
-  border: 1.5px solid var(--ink);
-  border-radius: 6px;
-  overflow: hidden;
 }
 
 .segmented button {
@@ -4005,19 +3622,7 @@ button.captain-mark.unset {
   font-size: 12px;
 }
 
-.back-link {
-  display: inline-block;
-  margin-bottom: var(--space-2);
-  color: var(--accent-text);
-  font-weight: 600;
-  text-decoration: none;
-}
 /* Back link: "‹ Parent" above the banner. */
-.back-link {
-  color: var(--accent-text);
-  font-weight: 600;
-  text-decoration: none;
-}
 
 /* Gender mark, name chips and people count */
 .gender {
@@ -4036,16 +3641,25 @@ button.captain-mark.unset {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
+  border: 0;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
   padding: 3px 10px;
+  border: 1px solid var(--field-line);
   border-radius: 999px;
-  background: var(--pill-neutral);
   color: var(--pill-neutral-ink);
+  font: 600 13px var(--body);
+  text-transform: none;
+  letter-spacing: 0;
+  cursor: pointer;
+  background: var(--pill-neutral);
   font-size: 12px;
   font-weight: 600;
 }
@@ -4109,11 +3723,12 @@ button.captain-mark.unset {
 }
 
 .card h2 {
+  margin: 0 0 var(--space-3);
   font-size: 26px;
+  margin-top: 0;
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  margin: 0 0 var(--space-3);
 }
 
 .card h2 .tally {
@@ -4214,10 +3829,6 @@ span.tick:not(:empty) {
     grid-template-columns: minmax(0, 1fr);
   }
 }
-button.danger {
-  background: var(--danger);
-  color: #fff;
-}
 
 .form-error {
   color: var(--danger-ink);
@@ -4297,11 +3908,6 @@ button.danger {
   gap: var(--space-3);
 }
 
-button.danger {
-  margin-left: auto;
-  background: var(--danger);
-  color: #fff;
-}
 /* Fixture form */
 .back {
   color: var(--accent-text);
@@ -4328,11 +3934,11 @@ button.danger {
 
 .segmented {
   display: inline-flex;
-  margin: 0 0 var(--space-3);
-  padding: 0;
   border: 1.5px solid var(--ink);
   border-radius: 6px;
   overflow: hidden;
+  margin: 0 0 var(--space-3);
+  padding: 0;
 }
 
 .segmented label {
@@ -4391,6 +3997,7 @@ button.danger {
 
 .mute {
   color: var(--mute);
+  margin-bottom: var(--space-4);
 }
 .segmented input:focus-visible + span {
   outline: 2px solid var(--accent);
@@ -4407,11 +4014,6 @@ button.danger {
   width: 3.5em;
   margin: 0;
   text-align: center;
-}
-
-.form-actions {
-  display: flex;
-  gap: var(--space-3);
 }
 
 /* /calendrier-foot-7: Other Games and ranking */
@@ -4581,10 +4183,10 @@ button.danger-fill {
 }
 
 button.captain-mark {
-  min-width: 16px;
   padding: 0;
   border: 0;
   cursor: pointer;
+  min-width: 16px;
 }
 
 button.captain-mark.off {
@@ -4638,27 +4240,8 @@ button.captain-mark:disabled {
 }
 
 /* Admin Teams list: tooltip on the archive icon, table on desktop and cards on phone. */
-[data-tooltip] {
-  position: relative;
-}
-
-[data-tooltip]:hover::after,
-[data-tooltip]:focus-visible::after {
-  content: attr(data-tooltip);
-  position: absolute;
-  top: calc(100% + 6px);
-  left: 50%;
-  z-index: 10;
-  transform: translateX(-50%);
-  padding: 4px 8px;
-  background: var(--nav);
-  color: var(--nav-ink);
-  border-radius: 6px;
-  font: 500 11px var(--body);
-  white-space: nowrap;
-}
-
 .icon-button {
+  padding: 8px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -4699,9 +4282,9 @@ button.captain-mark:disabled {
 }
 
 .field-error {
-  margin: var(--space-1) 0 0;
   color: var(--danger);
   font-size: 12px;
+  margin: var(--space-1) 0 0;
 }
 
 input.invalid {
@@ -4914,8 +4497,8 @@ a[aria-disabled="true"] {
 
 .form-actions {
   display: flex;
-  gap: var(--space-2);
   align-items: center;
+  gap: var(--space-2);
   flex-wrap: wrap;
 }
 
@@ -4923,6 +4506,7 @@ button.danger {
   background: transparent;
   color: var(--danger);
   border: 1.5px solid var(--danger);
+  margin-left: auto;
 }
 
 button.danger.filled {
@@ -5040,7 +4624,6 @@ button.danger.filled {
   }
 }
 
-
 /* Admin Payments */
 .payments-head {
   display: flex;
@@ -5055,10 +4638,18 @@ button.danger.filled {
 }
 
 .status-bar {
-  margin: 0 0 var(--space-3);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
   padding: var(--space-2) var(--space-4);
   border-radius: 8px;
   font: 700 13px var(--body);
+  margin: 0 0 var(--space-3);
+  background: var(--pill);
+  color: var(--pill-ink);
 }
 
 .status-bar.warn {
@@ -5096,17 +4687,21 @@ button.danger.filled {
 
 .tool-line {
   display: flex;
+  align-items: center;
   gap: var(--space-2);
   margin-bottom: var(--space-3);
 }
 
 .tool-line input {
   flex: 1;
+  min-width: 0;
   margin-top: 0;
 }
 
 .tool-line select {
   margin-top: 0;
+  flex: 0 1 180px;
+  min-width: 0;
 }
 
 .type-icon {
@@ -5165,30 +4760,6 @@ button.danger.filled {
   display: contents;
 }
 
-.tip {
-  position: relative;
-}
-
-.tip::after {
-  content: attr(data-tip);
-  position: absolute;
-  bottom: calc(100% + 6px);
-  right: 0;
-  padding: 4px 8px;
-  border-radius: 6px;
-  background: var(--nav);
-  color: var(--nav-ink);
-  font: 500 11px var(--body);
-  white-space: nowrap;
-  pointer-events: none;
-  opacity: 0;
-}
-
-.tip:hover::after,
-.tip:focus-visible::after {
-  opacity: 1;
-}
-
 .change-requests .request-actions {
   display: flex;
   align-items: center;
@@ -5238,4 +4809,21 @@ button.danger.filled {
     flex-direction: row-reverse;
     justify-content: space-between;
   }
+}
+
+/* Hooks that had no style: the reason of a cancelled day, a muted note, the Guest mark. */
+.day-reason {
+  color: var(--mute);
+  font-size: 13px;
+}
+
+.muted {
+  color: var(--mute);
+  font-size: 13px;
+}
+
+.non-adherent {
+  display: inline-flex;
+  vertical-align: middle;
+  color: var(--mute);
 }
