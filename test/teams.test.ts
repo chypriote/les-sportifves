@@ -254,11 +254,11 @@ describe("Captain phone rule", () => {
 
 describe("sidebar links", () => {
   it("gives each person the links they have access to", async () => {
-    expect(await navAccess(env.DB, "boss", true)).toEqual({ licences: false, calendarFive: true });
-    expect(await navAccess(env.DB, "cap5a", false)).toEqual({ licences: false, calendarFive: true });
-    expect(await navAccess(env.DB, "cap7", false)).toEqual({ licences: true, calendarFive: false });
-    expect(await navAccess(env.DB, "p5a", false)).toEqual({ licences: false, calendarFive: true });
-    expect(await navAccess(env.DB, "free", false)).toEqual({ licences: false, calendarFive: false });
+    expect(await navAccess(env.DB, "boss", true)).toEqual({ licences: false, calendarFive: true, calendarSeven: true });
+    expect(await navAccess(env.DB, "cap5a", false)).toEqual({ licences: false, calendarFive: true, calendarSeven: false });
+    expect(await navAccess(env.DB, "cap7", false)).toEqual({ licences: true, calendarFive: false, calendarSeven: true });
+    expect(await navAccess(env.DB, "p5a", false)).toEqual({ licences: false, calendarFive: true, calendarSeven: false });
+    expect(await navAccess(env.DB, "free", false)).toEqual({ licences: false, calendarFive: false, calendarSeven: false });
   });
 });
 

@@ -1627,6 +1627,12 @@ input[type="radio"] {
 
 .team-people,
 .team-matches {
+/* /licences */
+.licence-card h2 {
+  margin-top: 0;
+}
+
+.licence-lines {
   margin: 0;
   padding: 0;
   list-style: none;
@@ -1662,6 +1668,17 @@ input[type="radio"] {
 .team-field,
 .team-score {
   margin-left: auto;
+.licence-lines li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--line);
+}
+
+.licence-name,
+.licence-number {
 /* Admin people list */
 .tool-line {
   display: flex;
@@ -1848,6 +1865,34 @@ input[type="radio"] {
   gap: var(--space-2);
 }
 
+.licence-tools {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.licence-tools input {
+  min-width: 220px;
+}
+
+.licence-team-small {
+  display: none;
+  color: var(--mute);
+}
+
+@media (max-width: 760px) {
+  .licence-team-col {
+    display: none;
+  }
+
+  .licence-team-small {
+    display: block;
+  }
+
+  .licence-tools {
+    flex-direction: column;
+    align-items: stretch;
 .team-name.own {
   text-decoration: underline;
 }
@@ -1888,6 +1933,108 @@ input[type="radio"] {
 
 .certificate-tools input {
   flex: 1 1 240px;
+
+/* Card (DESIGN.md "Containers") */
+.card {
+  margin: 0 0 var(--space-4);
+  padding: var(--space-4);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.card h2 {
+  margin: 0 0 var(--space-3);
+  font-size: 22px;
+}
+
+/* /me */
+.me-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.me-head .me-who {
+  flex: 1;
+  min-width: 0;
+}
+
+.me-head h2 {
+  margin: 0;
+}
+
+.me-teams {
+  margin: var(--space-1) 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  color: var(--mute);
+}
+
+.me-photo {
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.initials {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: var(--nav);
+  color: var(--nav-active);
+  font: 700 24px var(--head);
+}
+
+.me-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.def-rows {
+  margin: 0;
+}
+
+.def-rows > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.def-rows dt {
+  font: 700 11px var(--body);
+  text-transform: uppercase;
+  color: var(--mute);
+}
+
+.def-rows dd {
+  margin: 0;
+  font-weight: 700;
+  text-align: right;
+}
+
+.doc-lines {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.doc-lines > li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-2) 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
 }
 
 .pill.neutral {
@@ -1945,6 +2092,14 @@ input[type="radio"] {
 
   .certificates .certificate-form-row {
     margin-top: calc(-1 * var(--space-3));
+
+@media (max-width: 760px) {
+  .me-columns {
+    grid-template-columns: 1fr;
+  }
+
+  .me-head {
+    flex-wrap: wrap;
   }
 /* /payments: one card per Season. */
 .pay-seasons {
@@ -2265,4 +2420,93 @@ section > .card {
 
 .mute {
   color: var(--mute);
+}
+
+/* /fields cards: the name link covers the card; the Maps link and the grip sit above it. */
+.field-cards {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+section .field-cards li.field-card,
+.field-card {
+  position: relative;
+  padding: 0;
+  overflow: hidden;
+}
+
+.field-card[data-dragging] {
+  border: 1.5px dashed var(--accent);
+}
+
+.field-cover {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  background: var(--pill-neutral);
+}
+
+.field-body {
+  padding: var(--space-3) var(--space-4) var(--space-4);
+}
+
+.field-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.field-title h2 {
+  flex: 1;
+  margin: 0;
+  font-size: 22px;
+}
+
+.field-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.field-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.field-maps,
+.grip {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  color: var(--placeholder);
+}
+
+.field-maps {
+  color: var(--accent-text);
+}
+
+.grip {
+  cursor: grab;
+}
+
+.field-address {
+  margin: var(--space-1) 0 var(--space-2);
+  color: var(--mute);
+}
+
+.field-formats {
+  display: flex;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+@media (max-width: 760px) {
+  .field-cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

@@ -93,7 +93,7 @@ export default function Team() {
               {matches.map((m) => (
                 <li key={m.id}>
                   <span>
-                    {fmt.date(m.date)} {fmt.time(m.time)}
+                    {fmt.date(m.date)} {m.time && fmt.time(m.time)}
                   </span>
                   <span>
                     {m.opponentId ? <Link to={`${prefix}/opponents/${m.opponentId}`}>{m.opponent}</Link> : m.opponent} <span className="team-field">{m.field}</span>

@@ -142,6 +142,15 @@ describe("order of the Fields", () => {
     expect(await names("adherent")).toEqual(["B", "A"]);
   });
 
+  it("gives each Field its first photo as cover", async () => {
+    const a = await make({ ...used, name: "A" });
+    await make({ ...used, name: "B" });
+    await addPhoto(env.DB, env.FILES, "admin", a, photo("guide"));
+    const { id: first } = (await addPhoto(env.DB, env.FILES, "admin", a, photo("field"))) as { id: string };
+    await addPhoto(env.DB, env.FILES, "admin", a, photo("field", "Autre"));
+    expect((await listFields(env.DB, "adherent")).map((f) => f.coverId)).toEqual([first, null]);
+  });
+
   it("keeps the order after an edit", async () => {
     const a = await make({ ...used, name: "A" });
     const b = await make({ ...used, name: "B" });
@@ -262,10 +271,10 @@ describe("access rules", () => {
     expect(await db.select().from(fields)).toHaveLength(1);
   });
 
-  it("gives Adherents no page for an away Field, and lists it for Admins only", async () => {
+  it("gives Adherents no page for an away Field, and lists it for nobody", async () => {
     const id = await make(away);
     expect(await listFields(env.DB, "adherent")).toHaveLength(0);
-    expect(await listFields(env.DB, "admin")).toHaveLength(1);
+    expect(await listFields(env.DB, "admin")).toHaveLength(0);
     await expect(getField(env.DB, "adherent", id)).rejects.toMatchObject({ status: 404 });
     expect((await getField(env.DB, "admin", id)).field.isUsed).toBe(false);
   });

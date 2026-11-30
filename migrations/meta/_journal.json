@@ -239,6 +239,13 @@
       "when": 1796007033219,
       "tag": "0033_fluffy_stranger",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "6",
+      "when": 1796007309713,
+      "tag": "0034_fsgt_calendar",
+      "breakpoints": true
     }
   ]
 }
