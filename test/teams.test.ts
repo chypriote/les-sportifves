@@ -10,7 +10,7 @@ import { action as adminTeamAction } from "../app/routes/admin-team";
 import { action as adminTeamsAction, loader as adminTeamsLoader } from "../app/routes/admin-teams";
 import { loader as teamLoader } from "../app/routes/team";
 import { loader as teamsLoader } from "../app/routes/teams";
-import { createTeam, listTeams, removeTeam, navAccess, renameTeam, roleLabel, setCaptain, setPlayers, setTeamKits } from "../app/teams.server";
+import { createTeam, listTeams, removeTeam, navAccess, renameTeam, roleLabel, setCaptain, setPlayers, setSecondCaptain, setTeamKits } from "../app/teams.server";
 
 const ORIGIN = "https://example.test";
 const db = drizzle(env.DB);
@@ -261,5 +261,38 @@ describe("navbar role label", () => {
       kind: "captain",
       teams: [{ format: "five", name: "Aigles" }, { format: "seven", name: "Condors" }],
     });
+  });
+});
+
+describe("second Captain", () => {
+  it("lets a 7-a-side Team have two Captains and a 5-a-side Team one", async () => {
+    expect(await setSecondCaptain(env.DB, "t7", "p7")).toEqual({});
+    expect((await db.select().from(teams)).find((t) => t.id === "t7")).toMatchObject({ captainId: "cap7", captain2Id: "p7" });
+    expect(await setSecondCaptain(env.DB, "t5a", "p5a")).toEqual({ error: "captainFive" });
+    expect(await setSecondCaptain(env.DB, "t7", "cap7")).toEqual({ error: "captainSame" });
+    expect(await setSecondCaptain(env.DB, "t7", "outsider")).toEqual({ error: "captainNoMembership" });
+    expect(await setCaptain(env.DB, "t7", "p7")).toEqual({ error: "captainSame" });
+    expect(await setSecondCaptain(env.DB, "t7", null)).toEqual({});
+    expect((await db.select().from(teams)).find((t) => t.id === "t7")?.captain2Id).toBeNull();
+  });
+
+  it("gives the second Captain the Captain rights and shows both Captains", async () => {
+    await setSecondCaptain(env.DB, "t7", "p7");
+    expect((await navAccess(env.DB, "p7", false)).licences).toBe(true);
+    expect(await roleLabel(env.DB, "p7", false)).toEqual({ kind: "captain", teams: [{ format: "seven", name: "Condors" }] });
+    const data = (await call(teamsLoader, "/teams", "free@example.org")) as { teams: { name: string; captain: { name: string }; secondCaptain: { name: string } | null }[] };
+    const condors = data.teams.find((x) => x.name === "Condors")!;
+    expect([condors.captain.name, condors.secondCaptain?.name]).toEqual(["cap7 S.", "p7 T."]);
+    expect(data.teams.find((x) => x.name === "Aigles")?.secondCaptain).toBeNull();
+  });
+
+  it("ends the Captain role when an Admin removes the Captain from the players", async () => {
+    await setPlayers(env.DB, "t7", ["cap7", "p7"]);
+    await setSecondCaptain(env.DB, "t7", "p7");
+    await setPlayers(env.DB, "t7", ["cap7"]);
+    expect((await db.select().from(teams)).find((t) => t.id === "t7")).toMatchObject({ captainId: "cap7", captain2Id: null });
+    await setPlayers(env.DB, "t7", ["p7"]);
+    expect((await db.select().from(teams)).find((t) => t.id === "t7")).toMatchObject({ captainId: null, captain2Id: null });
+    expect((await navAccess(env.DB, "cap7", false)).licences).toBe(false);
   });
 });

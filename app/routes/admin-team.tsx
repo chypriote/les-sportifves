@@ -8,7 +8,7 @@ import { FixtureList } from "../components/FixtureList";
 import { listTeamFixtures, teamCalendarToken } from "../fixtures.server";
 import { formText } from "../form";
 import { requireAdmin } from "../session.server";
-import { getAdminTeam, removeTeam, renameTeam, setCaptain, setPlayers, setTeamKits } from "../teams.server";
+import { getAdminTeam, removeTeam, renameTeam, setCaptain, setPlayers, setSecondCaptain, setTeamKits } from "../teams.server";
 import type { Route } from "./+types/admin-team";
 
 export async function loader({ request, params }: Route.LoaderArgs) {
@@ -30,6 +30,7 @@ export async function action({ request, params }: Route.ActionArgs) {
   if (intent === "rename") return renameTeam(env.DB, params.id, formText(form, "name"));
   if (intent === "kits") return setTeamKits(env.DB, params.id, { home: form.getAll("kitHome").map(String), away: form.getAll("kitAway").map(String) });
   if (intent === "captain") return setCaptain(env.DB, params.id, formText(form, "captainId") || null);
+  if (intent === "secondCaptain") return setSecondCaptain(env.DB, params.id, formText(form, "captainId") || null);
   if (intent === "players") return setPlayers(env.DB, params.id, form.getAll("playerId").map(String));
   if (intent === "remove") {
     await removeTeam(env.DB, params.id);
@@ -80,6 +81,24 @@ export default function AdminTeam() {
         </select>{" "}
         <button type="submit">{t("save")}</button>
       </Form>
+
+      {team.format === "seven" && (
+        <>
+          <h2>{t("teams.secondCaptain")}</h2>
+          <Form method="post">
+            <input type="hidden" name="intent" value="secondCaptain" />
+            <select name="captainId" defaultValue={team.captain2Id ?? ""}>
+              <option value="">-</option>
+              {members.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.firstName} {m.surname}
+                </option>
+              ))}
+            </select>{" "}
+            <button type="submit">{t("save")}</button>
+          </Form>
+        </>
+      )}
 
       <h2>{t("teams.players")}</h2>
       <Form method="post">

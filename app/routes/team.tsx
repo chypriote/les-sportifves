@@ -16,7 +16,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   const team = await getTeamPage(env.DB, today(), params.id, personId);
   if (!team) throw new Response("Not found", { status: 404 });
   const seven = team.format === "seven";
-  const token = seven && (view === "admin" || team.captain?.id === personId) ? await teamCalendarToken(env.DB, team.id) : null;
+  const token = seven && (view === "admin" || team.captain?.id === personId || team.secondCaptain?.id === personId) ? await teamCalendarToken(env.DB, team.id) : null;
   return {
     ...team,
     fixtures: seven ? await listTeamFixtures(env.DB, team.id) : [],
@@ -38,9 +38,13 @@ export default function Team() {
       </p>
       <Heading>{team.name}</Heading>
       <p>{t(`format.${team.format}`)}</p>
-      <p>
-        {t("teams.captain")} : {team.captain ? `${team.captain.name}${phone(team.captain)}` : "-"}
-      </p>
+      {[team.captain, team.secondCaptain].map((c, i) => (
+        (c || i === 0) && (
+          <p key={i}>
+            {t("teams.captain")} : {c ? `${c.name}${phone(c)}` : "-"}
+          </p>
+        )
+      ))}
       <ul>
         {team.players.map((p) => (
           <li key={p.id}>
