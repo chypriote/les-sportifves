@@ -2115,6 +2115,25 @@ summary .count {
 }
 
 section > .card {
+/* Field form */
+.back-link {
+  display: inline-block;
+  margin-bottom: var(--space-3);
+  color: var(--accent-text);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.banner {
+  margin: 0 0 var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  background: var(--danger-soft);
+  color: var(--danger-ink);
+  border-left: 4px solid var(--danger);
+  border-radius: 6px;
+}
+
+.form-card {
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 8px;
@@ -2316,6 +2335,168 @@ section > .card {
 
 .mute {
   color: var(--mute);
+  margin-bottom: var(--space-4);
+}
+
+.form-card > p {
+  margin: 0 0 var(--space-3);
+}
+
+.field-error {
+  color: var(--danger);
+  font-size: 12px;
+}
+
+[aria-invalid="true"] {
+  border-color: var(--danger);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  border: 0;
+  margin: 0 0 var(--space-3);
+  padding: 0;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 7px 14px;
+  border: 1px solid var(--field-line);
+  border-radius: 999px;
+  color: var(--ink);
+  font: 600 13px var(--body);
+  text-transform: none;
+  letter-spacing: 0;
+  cursor: pointer;
+}
+
+.chip:has(input:checked) {
+  background: var(--selected);
+  border-color: var(--accent);
+}
+
+.chip:has(input:checked)::before {
+  content: "✓";
+}
+
+.chip input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+  margin: 0;
+}
+
+.chip:has(input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+details.accordion summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+details.accordion summary .state {
+  margin-left: auto;
+  color: var(--mute);
+  font-weight: 500;
+}
+
+details.accordion summary::after {
+  content: "›";
+  transition: transform 0.15s;
+}
+
+details.accordion[open] summary::after {
+  transform: rotate(90deg);
+}
+
+details.accordion summary::marker,
+details.accordion summary::-webkit-details-marker {
+  display: none;
+}
+
+.photo-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-3);
+}
+
+.photo-line img {
+  width: 64px;
+  height: 64px;
+  object-fit: cover;
+  border-radius: 6px;
+}
+
+.photo-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.photo-grid img {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 6px;
+}
+
+.add-photo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: flex-end;
+  padding: var(--space-3);
+  border: 1.5px dashed var(--placeholder);
+  border-radius: 6px;
+}
+
+.shoe-preview {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+  margin: var(--space-3) 0;
+}
+
+.shoe-preview img {
+  width: 96px;
+  border-radius: 6px;
+}
+
+.form-actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+button.danger {
+  background: transparent;
+  color: var(--danger);
+  border: 1.5px solid var(--danger);
+}
+
+.tabs button {
+  margin-bottom: -1px;
+  padding: var(--space-2) 0;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  border-radius: 0;
+  background: none;
+  color: var(--mute);
+  font-weight: 600;
+}
+
+.tabs button[aria-selected="true"] {
+  border-bottom-color: var(--accent);
+  color: var(--ink);
 }
 
 /* /fields cards: the name link covers the card; the Maps link and the grip sit above it. */
