@@ -9,8 +9,9 @@ import { euros } from "../payments";
 import { useDates } from "../dates";
 import { useT } from "../i18n";
 import { formText } from "../form";
-import { requireAdherent, today } from "../session.server";
+import { requireAdherent } from "../session.server";
 import type { Route } from "./+types/my-record";
+import { today } from "../seasons.server";
 
 export async function loader({ request }: Route.LoaderArgs) {
   const { personId } = await requireAdherent(request);

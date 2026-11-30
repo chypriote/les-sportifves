@@ -23,8 +23,9 @@ import {
 import { formText } from "../form";
 import type { RankingEntry as Ranking } from "../fsgt";
 import { useLang, useT } from "../i18n";
-import { requireAdmin, requireAdherent, today } from "../session.server";
+import { requireAdmin, requireAdherent } from "../session.server";
 import type { Route } from "./+types/calendar-seven";
+import { today } from "../seasons.server";
 
 export async function loader({ request }: Route.LoaderArgs) {
   const { view, personId } = await requireAdherent(request);

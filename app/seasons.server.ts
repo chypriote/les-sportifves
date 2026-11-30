@@ -5,8 +5,40 @@ import { formSlugFromLink } from "./tournaments";
 
 export type SeasonError = "seasonDates" | "seasonExists" | "draftExists" | "noCurrentSeason" | "noDraft" | "formLink" | "season";
 
-const DATE = /^\d{4}-\d{2}-\d{2}$/;
-const validDate = (d: string) => DATE.test(d) && !Number.isNaN(Date.parse(d));
+// The one clock: the day in Paris, as YYYY-MM-DD.
+export const today = (now = new Date()) => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(now);
+
+// A real day written YYYY-MM-DD.
+export function isDate(text: string) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(text)) return false;
+  const time = Date.parse(text);
+  return !Number.isNaN(time) && new Date(time).toISOString().startsWith(text);
+}
+
+// The condition of a query on the current Season.
+export const isCurrentSeason = eq(seasons.isCurrent, true);
+
+export async function getCurrentSeason(d1: D1Database) {
+  const [season] = await drizzle(d1).select().from(seasons).where(isCurrentSeason);
+  return season ?? null;
+}
+
+export async function currentSeasonId(d1: D1Database): Promise<string | null> {
+  return (await getCurrentSeason(d1))?.id ?? null;
+}
+
+export async function seasonExists(d1: D1Database, id: string) {
+  const [season] = await drizzle(d1).select({ id: seasons.id }).from(seasons).where(eq(seasons.id, id));
+  return Boolean(season);
+}
+
+// The Season a page shows: the requested one when it exists, else the one that starts last
+// (the Draft Season while there is one).
+export async function resolveSeasonId(d1: D1Database, requested: string | null): Promise<string | null> {
+  if (requested && (await seasonExists(d1, requested))) return requested;
+  const [latest] = await drizzle(d1).select({ id: seasons.id }).from(seasons).orderBy(desc(seasons.startDate)).limit(1);
+  return latest?.id ?? null;
+}
 
 // Named by its years, like 2026-27.
 function seasonName(startDate: string, endDate: string) {
@@ -32,13 +64,12 @@ export async function createDraftSeason(
   input: { startDate: string; endDate: string },
 ): Promise<{ id: string } | { error: SeasonError }> {
   const db = drizzle(d1);
-  if (!validDate(input.startDate) || !validDate(input.endDate) || input.endDate <= input.startDate) return { error: "seasonDates" };
+  if (!isDate(input.startDate) || !isDate(input.endDate) || input.endDate <= input.startDate) return { error: "seasonDates" };
   if (await getDraftSeason(d1)) return { error: "draftExists" };
-  const [current] = await db.select().from(seasons).where(eq(seasons.isCurrent, true));
+  const current = await getCurrentSeason(d1);
   if (!current) return { error: "noCurrentSeason" };
   const name = seasonName(input.startDate, input.endDate);
-  const [same] = await db.select({ id: seasons.id }).from(seasons).where(eq(seasons.id, name));
-  if (same) return { error: "seasonExists" };
+  if (await seasonExists(d1, name)) return { error: "seasonExists" };
   const copied = await db.select().from(teams).where(eq(teams.seasonId, current.id));
   await db.batch([
     db.insert(seasons).values({ id: name, name, startDate: input.startDate, endDate: input.endDate, isDraft: true }),
@@ -48,7 +79,7 @@ export async function createDraftSeason(
 }
 
 // The Season before this one, by start date.
-async function previousSeasonId(d1: D1Database, seasonId: string): Promise<string | null> {
+export async function previousSeasonId(d1: D1Database, seasonId: string): Promise<string | null> {
   const db = drizzle(d1);
   const [season] = await db.select({ startDate: seasons.startDate }).from(seasons).where(eq(seasons.id, seasonId));
   if (!season) return null;
@@ -130,7 +161,7 @@ export async function publishDraft(d1: D1Database): Promise<{ id: string } | { e
   if (!draft) return { error: "noDraft" };
   // One statement order: the unique index allows one current Season at a time.
   await db.batch([
-    db.update(seasons).set({ isCurrent: false }).where(eq(seasons.isCurrent, true)),
+    db.update(seasons).set({ isCurrent: false }).where(isCurrentSeason),
     db.update(seasons).set({ isCurrent: true, isDraft: false }).where(eq(seasons.id, draft.id)),
   ]);
   return { id: draft.id };
@@ -178,12 +209,11 @@ export async function updateSeason(
   id: string,
   input: { startDate: string; endDate: string; formLink: string },
 ): Promise<{ error?: SeasonError }> {
-  if (!validDate(input.startDate) || !validDate(input.endDate) || input.endDate <= input.startDate) return { error: "seasonDates" };
+  if (!isDate(input.startDate) || !isDate(input.endDate) || input.endDate <= input.startDate) return { error: "seasonDates" };
   const slug = input.formLink ? formSlugFromLink(input.formLink) : null;
   if (input.formLink && !slug) return { error: "formLink" };
   const db = drizzle(d1);
-  const [season] = await db.select({ id: seasons.id }).from(seasons).where(eq(seasons.id, id));
-  if (!season) return { error: "season" };
+  if (!(await seasonExists(d1, id))) return { error: "season" };
   await db.update(seasons).set({ startDate: input.startDate, endDate: input.endDate, helloassoFormSlug: slug }).where(eq(seasons.id, id));
   return {};
 }

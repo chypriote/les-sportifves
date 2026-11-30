@@ -1,8 +1,9 @@
 import { and, asc, eq, ne } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import { buildCalendar, isTime, type CalendarEvent } from "./calendar";
-import { fields, openEventLinks, openEvents, seasons, sundayTournaments } from "./db/schema";
+import { fields, openEventLinks, openEvents, sundayTournaments } from "./db/schema";
 import { ensureTournaments } from "./tournaments.server";
+import { getCurrentSeason, isDate } from "./seasons.server";
 
 export type OpenEventError = "openEvent" | "name" | "date" | "time" | "address" | "link";
 export type OpenEventLink = { label: string; url: string };
@@ -24,7 +25,6 @@ export type OpenEventView = {
   links: OpenEventLink[];
 };
 
-const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 // Nearest first, each with its links in the Admin's order.
 export async function listOpenEvents(d1: D1Database): Promise<OpenEventView[]> {
@@ -53,7 +53,7 @@ export async function saveOpenEvent(d1: D1Database, id: string | null, input: Op
   const address = input.address.trim();
   const links = input.links.map((l) => ({ label: l.label.trim(), url: l.url.trim() })).filter((l) => l.label || l.url);
   if (!name) return { error: "name" };
-  if (!DATE.test(input.date) || Number.isNaN(Date.parse(input.date))) return { error: "date" };
+  if (!isDate(input.date)) return { error: "date" };
   if (!isTime(input.startTime)) return { error: "time" };
   if (!address) return { error: "address" };
   if (links.some((l) => !l.label || !/^https?:\/\/\S+$/.test(l.url))) return { error: "link" };
@@ -97,7 +97,7 @@ export async function deleteOpenEvent(d1: D1Database, id: string): Promise<{ err
 // Sunday Tournaments (not cancelled) and Open Events, with nothing about people or Teams.
 export async function calendarEvents(d1: D1Database, helloAssoOrganization?: string): Promise<CalendarEvent[]> {
   const db = drizzle(d1);
-  const [season] = await db.select({ id: seasons.id }).from(seasons).where(eq(seasons.isCurrent, true));
+  const season = await getCurrentSeason(d1);
   if (season) await ensureTournaments(d1, season.id);
   const tournaments = season
     ? await db

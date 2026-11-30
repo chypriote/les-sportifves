@@ -5,13 +5,14 @@ import { listOwnChangeRequests } from "./change-requests.server";
 import { medicalCertificates, payments, seasons, teamPlayers, teams } from "./db/schema";
 import { listOwnLicences } from "./licences.server";
 import { isValidLicence } from "./licences";
+import { isCurrentSeason } from "./seasons.server";
 
 // Everything /me shows, for one person. Each query is keyed on personId: no one else's data comes back.
 export async function getMyRecord(d1: D1Database, personId: string, today: string) {
   const record = await getOwnRecord(d1, personId, today);
   if (!record) return null;
   const db = drizzle(d1);
-  const current = eq(seasons.isCurrent, true);
+  const current = isCurrentSeason;
 
   const own = await db
     .select({ id: teams.id, name: teams.name, format: teams.format, captainId: teams.captainId, kitHome: teams.kitHome, kitAway: teams.kitAway })

@@ -1,7 +1,6 @@
 import { env } from "cloudflare:workers";
 import { Fragment, useState } from "react";
 import { Form, Link, useActionData, useLoaderData } from "react-router";
-import { resolveSeasonId } from "../championnat.server";
 import { Layout } from "../components/Layout";
 import { PitchBanner } from "../components/PitchBanner";
 import { useDates } from "../dates";
@@ -10,8 +9,8 @@ import { useLang, useT } from "../i18n";
 import { euros } from "../payments";
 import { linkPayment, listAllPayments, listSeasonsWithForms, paymentFields, updatePayment } from "../payments.server";
 import { requireAdmin } from "../session.server";
-import { currentSeasonId } from "../tournaments.server";
 import type { Route } from "./+types/admin-payments";
+import { currentSeasonId, resolveSeasonId } from "../seasons.server";
 
 export async function loader({ request }: Route.LoaderArgs) {
   await requireAdmin(request);

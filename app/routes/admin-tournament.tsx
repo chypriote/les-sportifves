@@ -13,16 +13,16 @@ import { mailerFor } from "../mail.server";
 import { euros } from "../payments";
 import { requireAdmin } from "../session.server";
 import { assignToTeam, setTeamCount } from "../sunday-teams.server";
-import { addParticipant, currentSeasonId, getTournamentPage, importParticipations, listTournaments, removeParticipation } from "../tournaments.server";
+import { addParticipant, getTournamentPage, importParticipations, listTournaments, removeParticipation } from "../tournaments.server";
 import { getWaitList, importWaitList, inviteFromWaitList, removeFromWaitList, replaceInvited } from "../wait-list.server";
 import { rankReasons } from "../wait-list";
 import type { Route } from "./+types/admin-tournament";
+import { currentSeasonId, today } from "../seasons.server";
 
 function formUrl(slug: string | null) {
   return env.HELLOASSO_ORGANIZATION && slug ? `https://www.helloasso.com/associations/${env.HELLOASSO_ORGANIZATION}/evenements/${slug}` : null;
 }
 
-const parisToday = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(new Date());
 
 export async function loader({ request, params }: Route.LoaderArgs) {
   await requireAdmin(request);
@@ -34,7 +34,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   const waitList = await getWaitList(env.DB, params.id);
   if (!waitList) throw new Response("Not found", { status: 404 });
   const seasonId = await currentSeasonId(env.DB);
-  const upcoming = seasonId ? (await listTournaments(env.DB, seasonId)).filter((x) => x.status === "scheduled" && x.date >= parisToday()) : [];
+  const upcoming = seasonId ? (await listTournaments(env.DB, seasonId)).filter((x) => x.status === "scheduled" && x.date >= today()) : [];
   const reasons = rankReasons(waitList.waiting);
   return {
     ...page,

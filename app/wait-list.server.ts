@@ -1,10 +1,11 @@
 import { and, asc, desc, eq, inArray, lt, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import type { HelloAssoClient } from "./helloasso.server";
-import { memberships, people, seasons, sundayTournaments, tournamentParticipations, waitListEntries } from "./db/schema";
+import { memberships, people, sundayTournaments, tournamentParticipations, waitListEntries } from "./db/schema";
 import type { Mailer } from "./mail.server";
 import { personForPayer, type TournamentError } from "./tournaments.server";
 import { followsWomenRule, invitationMail, orderWaitList } from "./wait-list";
+import { previousSeasonId } from "./seasons.server";
 
 export type WaitListImportResult = { waiting: number; known: number; women: number; ambiguous: number };
 
@@ -54,14 +55,7 @@ async function countingSeasonId(d1: D1Database, tournament: typeof sundayTournam
     .where(and(eq(sundayTournaments.seasonId, tournament.seasonId), lt(sundayTournaments.date, tournament.date)))
     .limit(1);
   if (earlier) return tournament.seasonId;
-  const [season] = await db.select({ startDate: seasons.startDate }).from(seasons).where(eq(seasons.id, tournament.seasonId));
-  const [previous] = await db
-    .select({ id: seasons.id })
-    .from(seasons)
-    .where(lt(seasons.startDate, season?.startDate ?? ""))
-    .orderBy(desc(seasons.startDate))
-    .limit(1);
-  return previous?.id ?? tournament.seasonId;
+  return (await previousSeasonId(d1, tournament.seasonId)) ?? tournament.seasonId;
 }
 
 export async function getWaitList(d1: D1Database, tournamentId: string) {

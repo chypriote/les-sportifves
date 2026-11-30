@@ -5,6 +5,7 @@ import { licences, people, seasons, teamPlayers, teams } from "./db/schema";
 import { orNull } from "./form";
 import { teamNamesByPerson } from "./teams.server";
 import { differences, isValidLicence, namesDiffer, nameKey, parseLicenceCsv, type LicenceInput, type RowError } from "./licences";
+import { isCurrentSeason, isDate } from "./seasons.server";
 
 export type LicenceError = RowError["error"] | "licenceFile" | "licencePerson" | "licenceExists";
 export type ImportResult = { imported: number; linked: number; waiting: number; errors: RowError[] };
@@ -56,8 +57,6 @@ export async function importLicences(d1: D1Database, text: string): Promise<{ er
 }
 
 const field = (form: FormData, name: string) => String(form.get(name) ?? "").trim();
-const ISO = /^\d{4}-\d{2}-\d{2}$/;
-const isIso = (v: string) => ISO.test(v) && !Number.isNaN(Date.parse(v));
 
 export function parseLicenceForm(form: FormData): { value: LicenceInput & { personId: string }; error?: undefined } | { error: LicenceError; value?: undefined } {
   const number = field(form, "number");
@@ -72,7 +71,7 @@ export function parseLicenceForm(form: FormData): { value: LicenceInput & { pers
   if (!number) return { error: "licenceNumber" };
   if (!firstName || !surname) return { error: "licenceNames" };
   if (!state) return { error: "licenceState" };
-  if (!isIso(validFrom) || !isIso(validUntil) || (birthDate && !isIso(birthDate)) || (issuedOn && !isIso(issuedOn))) {
+  if (!isDate(validFrom) || !isDate(validUntil) || (birthDate && !isDate(birthDate)) || (issuedOn && !isDate(issuedOn))) {
     return { error: "licenceDate" };
   }
   if (!personId) return { error: "licencePerson" };
@@ -206,7 +205,7 @@ export async function getCaptainLicences(d1: D1Database, personId: string, today
     .select({ id: teams.id, name: teams.name, captainId: teams.captainId })
     .from(teams)
     .innerJoin(seasons, eq(seasons.id, teams.seasonId))
-    .where(and(eq(seasons.isCurrent, true), eq(teams.format, "seven"), eq(teams.captainId, personId)))
+    .where(and(isCurrentSeason, eq(teams.format, "seven"), eq(teams.captainId, personId)))
     .orderBy(asc(teams.name))
     .limit(1);
   const all = await db

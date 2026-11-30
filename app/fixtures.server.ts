@@ -3,6 +3,7 @@ import { drizzle } from "drizzle-orm/d1";
 import { buildCalendar, type CalendarEvent } from "./calendar";
 import { parseKit } from "./kits";
 import { FIXTURE_STATUSES, fields, fixtures, fsgtTournaments, opponentGroups, opponents, seasons, teams, type FixtureStatus } from "./db/schema";
+import { isDate, seasonExists } from "./seasons.server";
 
 export type FixtureError =
   | "fixtureTeam"
@@ -36,7 +37,6 @@ export type FixtureInput = {
   theirScore: string;
 };
 
-const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 const blank = (s: string) => (s.trim() === "" ? null : s.trim());
 
@@ -78,7 +78,7 @@ async function resolveField(d1: D1Database, input: FixtureInput): Promise<string
 // Validates everything before it creates the Opponent or the away Field, so a refused Fixture leaves nothing behind.
 async function toValues(d1: D1Database, input: FixtureInput) {
   const fail = (error: FixtureError) => ({ error });
-  if (!DATE.test(input.date) || Number.isNaN(Date.parse(input.date))) return fail("fixtureDate");
+  if (!isDate(input.date)) return fail("fixtureDate");
   if (!TIME.test(input.kickoff)) return fail("fixtureKickoff");
   if (!(FIXTURE_STATUSES as readonly string[]).includes(input.status)) return fail("fixtureStatus");
   const score = parseScore(input.ourScore, input.theirScore);
@@ -208,8 +208,7 @@ export async function setOpponentGroup(d1: D1Database, opponentId: string, seaso
   if (name.length > 3) return { error: "opponentGroup" };
   const [o] = await db.select({ id: opponents.id }).from(opponents).where(eq(opponents.id, opponentId));
   if (!o) return { error: "opponentNotFound" };
-  const [s] = await db.select({ id: seasons.id }).from(seasons).where(eq(seasons.id, seasonId));
-  if (!s) return { error: "opponentSeason" };
+  if (!(await seasonExists(d1, seasonId))) return { error: "opponentSeason" };
   if (!name) await db.delete(opponentGroups).where(and(eq(opponentGroups.opponentId, opponentId), eq(opponentGroups.seasonId, seasonId)));
   else
     await db

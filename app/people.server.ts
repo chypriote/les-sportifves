@@ -7,6 +7,7 @@ import { PLAYER_LEVELS, REGULARITIES, type PlayerLevel, type Regularity } from "
 import { activeMembership } from "./memberships.server";
 import { GENDERS, type Gender } from "./people";
 import { teamNamesByPerson } from "./teams.server";
+import { isCurrentSeason, isDate, seasonExists } from "./seasons.server";
 
 
 export type PersonInput = {
@@ -24,9 +25,7 @@ export type MembershipError = "season" | "membershipExists" | "endDate" | "playe
 type MembershipAnswers = { playerLevel?: PlayerLevel | null; regularity?: Regularity | null };
 
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
-const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
-const isDate = (value: string) => DATE.test(value) && !Number.isNaN(Date.parse(value));
 
 export function parsePersonForm(form: FormData): { value: PersonInput; error?: undefined } | { error: PersonError; value?: undefined } {
   const firstName = formText(form, "firstName");
@@ -99,8 +98,7 @@ export async function addMembership(
   m: { personId: string; seasonId: string; teamPreference: string | null; fiveASide?: boolean; sevenASide?: boolean } & MembershipAnswers,
 ): Promise<{ error?: MembershipError }> {
   const db = drizzle(d1);
-  const [season] = await db.select({ id: seasons.id }).from(seasons).where(eq(seasons.id, m.seasonId));
-  if (!season) return { error: "season" };
+  if (!(await seasonExists(d1, m.seasonId))) return { error: "season" };
   const [existing] = await db
     .select({ id: memberships.id })
     .from(memberships)
@@ -153,7 +151,7 @@ export async function listAdminPeople(
         .select({ personId: memberships.personId })
         .from(memberships)
         .innerJoin(seasons, eq(seasons.id, memberships.seasonId))
-        .where(and(eq(seasons.isCurrent, true), activeMembership(today)))
+        .where(and(isCurrentSeason, activeMembership(today)))
     ).map((m) => m.personId),
   );
   const captains = new Set(
@@ -162,7 +160,7 @@ export async function listAdminPeople(
         .select({ captainId: teams.captainId, captain2Id: teams.captain2Id })
         .from(teams)
         .innerJoin(seasons, eq(seasons.id, teams.seasonId))
-        .where(eq(seasons.isCurrent, true))
+        .where(isCurrentSeason)
     ).flatMap((t) => [t.captainId, t.captain2Id]),
   );
   const missing = new Set((await listMissingCertificates(d1, "admin", today)).map((p) => p.id));
@@ -220,12 +218,12 @@ export async function getPersonStatus(d1: D1Database, person: { id: string; isAd
     .select({ id: teams.id })
     .from(teams)
     .innerJoin(seasons, eq(seasons.id, teams.seasonId))
-    .where(and(eq(seasons.isCurrent, true), or(eq(teams.captainId, person.id), eq(teams.captain2Id, person.id))));
+    .where(and(isCurrentSeason, or(eq(teams.captainId, person.id), eq(teams.captain2Id, person.id))));
   const [member] = await db
     .select({ id: memberships.id })
     .from(memberships)
     .innerJoin(seasons, eq(seasons.id, memberships.seasonId))
-    .where(and(eq(memberships.personId, person.id), eq(seasons.isCurrent, true), activeMembership(today)));
+    .where(and(eq(memberships.personId, person.id), isCurrentSeason, activeMembership(today)));
   return {
     teams: (await teamNamesByPerson(d1, today)).get(person.id) ?? [],
     isCaptain: !!captained,

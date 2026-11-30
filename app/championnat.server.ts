@@ -15,6 +15,7 @@ import {
 import { buildCalendar, isTime, type CalendarEvent } from "./calendar";
 import { buildDays, byeDates, type DayView, generate, imbalances, isWednesday, slotsOn, teamCounts, wednesdaysBetween, type Game, type Imbalance } from "./championnat";
 import type { View } from "./views.server";
+import { getCurrentSeason, resolveSeasonId } from "./seasons.server";
 
 export type ChampionnatError =
   | "championnatDates"
@@ -30,16 +31,8 @@ export type ChampionnatError =
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 const BATCH = 50;
 
-// The Season being prepared: the one that starts last, which is the Draft Season while there is one.
-export async function resolveSeasonId(d1: D1Database, requested: string | null): Promise<string | null> {
-  const db = drizzle(d1);
-  if (requested) {
-    const [s] = await db.select({ id: seasons.id }).from(seasons).where(eq(seasons.id, requested));
-    if (s) return s.id;
-  }
-  const [latest] = await db.select({ id: seasons.id }).from(seasons).orderBy(desc(seasons.startDate)).limit(1);
-  return latest?.id ?? null;
-}
+// The Championnat Interne tests read it here.
+export { resolveSeasonId };
 
 async function isDraft(d1: D1Database, seasonId: string) {
   const [plan] = await drizzle(d1).select({ publishedAt: championnatPlans.publishedAt }).from(championnatPlans).where(eq(championnatPlans.seasonId, seasonId));
@@ -282,7 +275,7 @@ export async function getPublishedChampionnat(d1: D1Database, view: View | null,
     kits: {} as Record<string, string[] | null>,
     ownTeamIds: [] as string[],
   };
-  const [season] = await db.select({ id: seasons.id }).from(seasons).where(eq(seasons.isCurrent, true));
+  const season = await getCurrentSeason(d1);
   if (!season || (view !== "admin" && view !== "adherent") || (await isDraft(d1, season.id))) return empty;
   const fixtures = await loadGames(d1, season.id);
   const cancelled = await cancelledDays(d1, season.id);

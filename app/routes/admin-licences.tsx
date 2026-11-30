@@ -8,8 +8,9 @@ import { useLang, useT } from "../i18n";
 import { formText } from "../form";
 import { nameKey } from "../licences";
 import { getLicencesPage, importLicences, linkLicence, skipLicence } from "../licences.server";
-import { requireAdmin, today } from "../session.server";
+import { requireAdmin } from "../session.server";
 import type { Route } from "./+types/admin-licences";
+import { today } from "../seasons.server";
 
 export async function loader({ request }: Route.LoaderArgs) {
   await requireAdmin(request);

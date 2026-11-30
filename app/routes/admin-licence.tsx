@@ -4,8 +4,9 @@ import { PitchBanner } from "../components/PitchBanner";
 import { Layout } from "../components/Layout";
 import { langFromPath, prefixFor, useLang, useT } from "../i18n";
 import { getLicence, getLicencesPage, licenceDifferences, parseLicenceForm, saveLicence } from "../licences.server";
-import { requireAdmin, today } from "../session.server";
+import { requireAdmin } from "../session.server";
 import type { Route } from "./+types/admin-licence";
+import { today } from "../seasons.server";
 
 // The same page adds (no number in the path) and edits.
 export async function loader({ request, params }: Route.LoaderArgs) {

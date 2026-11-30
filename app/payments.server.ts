@@ -5,19 +5,18 @@ import { memberships, payments, people, seasonPrices, seasons, sundayTournaments
 import { applyPriceFormats, giveMembership } from "./membership-fee.server";
 import { createPerson } from "./people.server";
 import { parseEuros, proRataCents } from "./payments";
+import { isDate, seasonExists } from "./seasons.server";
 
 export type ImportResult = { created: number; pending: number; skipped: number };
 export type PaymentError = "formSlug" | "season" | "payment" | "person" | "amount" | "date" | "alreadyLinked" | "tournament" | "type" | "imported" | "manual";
 
 const SLUG = /^[a-z0-9][a-z0-9-]*$/;
-const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 export async function setFormSlug(d1: D1Database, seasonId: string, slug: string): Promise<{ error?: PaymentError }> {
   const clean = slug.trim().toLowerCase();
   if (clean && !SLUG.test(clean)) return { error: "formSlug" };
   const db = drizzle(d1);
-  const [season] = await db.select({ id: seasons.id }).from(seasons).where(eq(seasons.id, seasonId));
-  if (!season) return { error: "season" };
+  if (!(await seasonExists(d1, seasonId))) return { error: "season" };
   await db.update(seasons).set({ helloassoFormSlug: clean || null }).where(eq(seasons.id, seasonId));
   return {};
 }
@@ -137,8 +136,7 @@ export async function firstLoad(
   seasonId: string,
   csv: string,
 ): Promise<FirstLoadResult | { error: PaymentError }> {
-  const [season] = await drizzle(d1).select({ id: seasons.id }).from(seasons).where(eq(seasons.id, seasonId));
-  if (!season) return { error: "season" };
+  if (!(await seasonExists(d1, seasonId))) return { error: "season" };
   const result: FirstLoadResult = { created: 0, pending: 0, skipped: 0, failed: [] };
   for (const row of paymentsFromExport(csv)) {
     if ("reason" in row) {
@@ -195,7 +193,7 @@ export function paymentFields(form: FormData) {
   const amountCents = parseEuros(String(form.get("amount") ?? ""));
   const paidAt = String(form.get("paidAt") ?? "").trim();
   if (amountCents === null) return { error: "amount" as const };
-  if (!DATE.test(paidAt) || Number.isNaN(Date.parse(paidAt))) return { error: "date" as const };
+  if (!isDate(paidAt)) return { error: "date" as const };
   return { value: { amountCents, paidAt } };
 }
 
@@ -206,14 +204,9 @@ export function manualPaymentFields(form: FormData): { value: ManualPayment; err
   const amountCents = parseEuros(text("amount"), true);
   const paidAt = text("paidAt");
   if (amountCents === null) return { error: "amount" };
-  if (!DATE.test(paidAt) || Number.isNaN(Date.parse(paidAt))) return { error: "date" };
+  if (!isDate(paidAt)) return { error: "date" };
   if (!text("type")) return { error: "type" };
   return { value: { seasonId: text("seasonId"), paidAt, amountCents, type: text("type") } };
-}
-
-async function seasonExists(d1: D1Database, id: string) {
-  const [season] = await drizzle(d1).select({ id: seasons.id }).from(seasons).where(eq(seasons.id, id));
-  return Boolean(season);
 }
 
 // A record only: no Membership, no Formats, no change to the pro rata.

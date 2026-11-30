@@ -6,7 +6,7 @@ import { Layout } from "../components/Layout";
 import { useDates } from "../dates";
 import { prefixFor, useLang, useT } from "../i18n";
 import { formText } from "../form";
-import { requireAdherent, requireSessionAccess, today } from "../session.server";
+import { requireAdherent, requireSessionAccess } from "../session.server";
 import {
   addInvitation,
   cancelSession,
@@ -20,6 +20,7 @@ import {
   unregister,
 } from "../sessions.server";
 import type { Route } from "./+types/session";
+import { today } from "../seasons.server";
 
 export async function loader({ request, params }: Route.LoaderArgs) {
   const { view, personId } = await requireAdherent(request);
