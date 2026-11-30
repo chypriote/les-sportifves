@@ -134,6 +134,18 @@ describe("Adherents with no valid Medical Certificate", () => {
     expect((await listMissingCertificates(env.DB, "admin", "2026-10-01")).map((p) => p.id)).toEqual(["lou"]);
   });
 
+  it("gives the e-mail and the date of an expired certificate; saving one removes the person", async () => {
+    await cert("mia", "s1", "2026-09-30");
+    const list = await listMissingCertificates(env.DB, "admin", "2026-10-01");
+    expect(list.map((p) => [p.id, p.email, p.expiredOn, p.seasonId])).toEqual([
+      ["mia", "mia@example.org", "2026-09-30", "s1"],
+      ["lou", "lou@example.org", null, "s1"],
+    ]);
+    await cert("lou", "s1", "2027-05-31");
+    await cert("mia", "s1", "2027-05-31");
+    expect(await listMissingCertificates(env.DB, "admin", "2026-10-01")).toEqual([]);
+  });
+
   it("leaves out people with no current Membership or an ended one", async () => {
     await db.update(memberships).set({ endDate: "2026-10-01" });
     expect(await listMissingCertificates(env.DB, "admin", "2026-10-01")).toEqual([]);

@@ -4,17 +4,19 @@ import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createAuth } from "../app/auth.server";
-import { memberships, people, seasons, session, user, verification } from "../app/db/schema";
+import { memberships, people, seasons, session, teamPlayers, teams, user, verification } from "../app/db/schema";
 import {
   addMembership,
   createPerson,
+  listAdminPeople,
   parsePersonForm,
   setAdmin,
   updateMembership,
   updatePerson,
   type PersonInput,
 } from "../app/people.server";
-import { loader as listLoader, action as listAction } from "../app/routes/admin-people";
+import { loader as listLoader } from "../app/routes/admin-people";
+import { loader as newLoader, action as newAction } from "../app/routes/admin-person-new";
 import { loader as personLoader, action as personAction } from "../app/routes/admin-person";
 import { viewFor } from "../app/views.server";
 
@@ -23,7 +25,7 @@ const db = drizzle(env.DB);
 
 beforeEach(async () => {
   await applyD1Migrations(env.DB, env.TEST_MIGRATIONS);
-  for (const table of [memberships, people, seasons, session, verification, user]) await db.delete(table);
+  for (const table of [teamPlayers, teams, memberships, people, seasons, session, verification, user]) await db.delete(table);
   await db
     .insert(seasons)
     .values({ id: "2026-27", name: "2026-27", startDate: "2026-09-01", endDate: "2027-06-30", isCurrent: true });
@@ -92,8 +94,9 @@ describe("person form", () => {
 describe("people", () => {
   it("refuses an email that another person has, whatever its case", async () => {
     expect(await createPerson(env.DB, input())).toMatchObject({ id: expect.any(String) });
-    expect(await createPerson(env.DB, input({ firstName: "Bob", email: "ADA@example.org" }))).toEqual({
+    expect(await createPerson(env.DB, input({ firstName: "Bob", email: "ADA@example.org" }))).toMatchObject({
       error: "emailTaken",
+      owner: { name: "Ada Lovelace" },
     });
     const r = await createPerson(env.DB, input({ firstName: "Bob", email: "bob@example.org" }));
     const id = (r as { id: string }).id;
@@ -198,10 +201,10 @@ describe("Admin pages", () => {
       return e as Response;
     }
   };
-  const call = (module: "list" | "person", kind: "loader" | "action", path: string, cookie: string, body?: FormData) => {
+  const call = (module: "list" | "new" | "person", kind: "loader" | "action", path: string, cookie: string, body?: FormData) => {
     const args = { request: req(path, cookie, body), params: { id: "p1" }, context: {} } as never;
-    const fns = { list: { loader: listLoader, action: listAction }, person: { loader: personLoader, action: personAction } };
-    return run(() => (fns[module][kind] as (a: never) => unknown)(args));
+    const fns = { list: { loader: listLoader, action: undefined }, new: { loader: newLoader, action: newAction }, person: { loader: personLoader, action: personAction } };
+    return run(() => (fns[module][kind]! as (a: never) => unknown)(args));
   };
 
   beforeEach(async () => {
@@ -218,7 +221,8 @@ describe("Admin pages", () => {
       const cookie = await cookieFor(email);
       for (const [m, k, body] of [
         ["list", "loader"],
-        ["list", "action", form({ firstName: "X", surname: "Y" })],
+        ["new", "loader"],
+        ["new", "action", form({ firstName: "X", surname: "Y" })],
         ["person", "loader"],
         ["person", "action", form({ intent: "setAdmin", isAdmin: "on" })],
       ] as const) {
@@ -235,10 +239,10 @@ describe("Admin pages", () => {
     const listed = (await call("list", "loader", "/admin/people", cookie)) as { people: unknown[] };
     expect(listed.people).toHaveLength(2);
 
-    const added = (await call("list", "action", "/admin/people", cookie, form({ firstName: "Cy", surname: "D", email: "cy@example.org" }))) as Response;
+    const added = (await call("new", "action", "/admin/people/new", cookie, form({ firstName: "Cy", surname: "D", email: "cy@example.org" }))) as Response;
     expect(added.status).toBe(302);
-    const dup = await call("list", "action", "/admin/people", cookie, form({ firstName: "Cy", surname: "D", email: "CY@example.org" }));
-    expect(dup).toEqual({ error: "emailTaken" });
+    const dup = await call("new", "action", "/admin/people/new", cookie, form({ firstName: "Cy", surname: "D", email: "CY@example.org" }));
+    expect(dup).toMatchObject({ error: "emailTaken", owner: { name: "Cy D" }, values: { firstName: "Cy", email: "CY@example.org" } });
 
     const page = (await call("person", "loader", "/admin/people/p1", cookie)) as { memberships: unknown[]; seasons: unknown[] };
     expect(page.memberships).toHaveLength(1);
@@ -251,5 +255,50 @@ describe("Admin pages", () => {
     expect(await viewFor(env.DB, "ada@example.org", "2026-12-05")).toBe("admin");
     await call("person", "action", "/admin/people/p1", cookie, form({ intent: "setAdmin" }));
     expect(await viewFor(env.DB, "ada@example.org", "2026-12-05")).toBe("visitor");
+  });
+});
+
+describe("Admin people list", () => {
+  const today = "2026-12-05";
+  const rows = (filter: Partial<{ query: string; team: string; former: boolean }> = {}) =>
+    listAdminPeople(env.DB, today, { query: "", team: "", former: false, ...filter });
+
+  beforeEach(async () => {
+    await db.insert(people).values([
+      { id: "p1", firstName: "Ada", surname: "Zed", email: "ada@example.org" },
+      { id: "p2", firstName: "Éloïse", surname: "Bar", email: "eloise@example.org" },
+      { id: "old", firstName: "Old", surname: "Timer", email: "old@example.org" },
+      { id: "boss", firstName: "Boss", surname: "Admin", isAdmin: true },
+    ]);
+    await db.insert(memberships).values([
+      { id: "m1", personId: "p1", seasonId: "2026-27" },
+      { id: "m2", personId: "p2", seasonId: "2026-27" },
+      { id: "m3", personId: "old", seasonId: "2026-27", endDate: "2026-10-01" },
+    ]);
+    await db.insert(teams).values({ id: "t1", seasonId: "2026-27", name: "Reds", format: "five", captainId: "p2" });
+    await db.insert(teams).values({ id: "t2", seasonId: "2026-27", name: "Blues", format: "seven", captainId: "boss", captain2Id: "p1" });
+    await db.insert(teamPlayers).values([{ teamId: "t1", personId: "p1" }]);
+  });
+
+  it("sorts by surname and hides the Anciens by default", async () => {
+    expect((await rows()).map((p) => p.id)).toEqual(["boss", "p2", "p1"]);
+    expect((await rows({ former: true })).map((p) => p.id)).toEqual(["boss", "p2", "old", "p1"]);
+  });
+
+  it("marks roles, Team and the missing Medical Certificate", async () => {
+    const all = await rows({ former: true });
+    const by = Object.fromEntries(all.map((p) => [p.id, p]));
+    expect(by.boss).toMatchObject({ isAdmin: true, isCaptain: true, isFormer: false, teamNames: ["Blues"] });
+    expect(by.p2).toMatchObject({ isCaptain: true, teamNames: ["Reds"], missingCertificate: true });
+    expect(by.p1).toMatchObject({ isCaptain: true, teamNames: ["Blues", "Reds"] });
+    expect(by.old.isFormer).toBe(true);
+  });
+
+  it("filters by name or e-mail (accents ignored) and by Team", async () => {
+    expect((await rows({ query: "eloise" })).map((p) => p.id)).toEqual(["p2"]);
+    expect((await rows({ query: "ADA@EX" })).map((p) => p.id)).toEqual(["p1"]);
+    expect((await rows({ team: "Reds" })).map((p) => p.id)).toEqual(["p2", "p1"]);
+    expect((await rows({ team: "Blues" })).map((p) => p.id)).toEqual(["boss", "p1"]);
+    expect(await rows({ team: "Greens" })).toEqual([]);
   });
 });
