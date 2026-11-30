@@ -528,6 +528,21 @@ export const opponents = sqliteTable("opponents", {
   archived: integer("archived", { mode: "boolean" }).notNull().default(false),
 });
 
+// The FSGT group an Opponent plays in during a Season, as a letter ("B").
+export const opponentGroups = sqliteTable(
+  "opponent_groups",
+  {
+    opponentId: text("opponent_id")
+      .notNull()
+      .references(() => opponents.id, { onDelete: "cascade" }),
+    seasonId: text("season_id")
+      .notNull()
+      .references(() => seasons.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.opponentId, t.seasonId] })],
+);
+
 export const FIXTURE_STATUSES = ["scheduled", "postponed", "cancelled"] as const;
 export type FixtureStatus = (typeof FIXTURE_STATUSES)[number];
 
