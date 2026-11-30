@@ -127,7 +127,7 @@ function NoteItem({ note }: { note: Data["notes"][number] }) {
   const fmt = useDates();
   const [mode, setMode] = useState<"view" | "edit" | "confirm">("view");
   return (
-    <li className="note">
+    <li className="admin-note">
       <p className="note-meta">
         <strong>{note.authorName}</strong> · {fmt.date(note.createdAt)}
         {note.canEdit && mode === "view" && (
