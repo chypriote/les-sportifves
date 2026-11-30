@@ -1,4 +1,3 @@
-import { applyD1Migrations } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { drizzle } from "drizzle-orm/d1";
 import { eq } from "drizzle-orm";
@@ -8,9 +7,10 @@ import { SectionView } from "../app/components/SectionView";
 import { seasons } from "../app/db/schema";
 import { emptyContent, parseContent } from "../app/sections";
 import { listLinkedSections, listSections } from "../app/sections.server";
+import { migrate } from "./harness";
 
 beforeEach(async () => {
-  await applyD1Migrations(env.DB, env.TEST_MIGRATIONS);
+  await migrate();
 });
 
 const buttonForm = (join: boolean, url = "") => {

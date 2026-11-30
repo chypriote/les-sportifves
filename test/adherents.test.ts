@@ -1,15 +1,9 @@
-import { applyD1Migrations } from "cloudflare:test";
-import { env } from "cloudflare:workers";
-import { drizzle } from "drizzle-orm/d1";
 import { beforeEach, describe, expect, it } from "vitest";
 import { phoneLast4, shortNames } from "../app/adherents";
-import { createAuth } from "../app/auth.server";
-import { memberships, people, seasons, session, teamPlayers, teams, user, verification } from "../app/db/schema";
+import { memberships, teamPlayers, teams } from "../app/db/schema";
 import { loader as listLoader } from "../app/routes/adherents";
 import { loader as recordLoader } from "../app/routes/my-record";
-
-const ORIGIN = "https://example.test";
-const db = drizzle(env.DB);
+import { db, resetDb, addSeason, addCurrentSeason, addPerson, addMembership, cookieFor, callLoader } from "./harness";
 
 describe("short form", () => {
   const names = (list: [string, string, string][]) =>
@@ -61,51 +55,21 @@ describe("short form", () => {
 });
 
 describe("Adherent pages", () => {
-  const mailbox: string[] = [];
-  async function cookieFor(email: string | null) {
-    if (!email) return "";
-    const auth = createAuth(env, ORIGIN, {
-      async send(m) {
-        mailbox.push(m.text);
-      },
-    });
-    await auth.api.signInMagicLink({
-      headers: new Headers({ origin: ORIGIN }),
-      body: { email, callbackURL: "/", errorCallbackURL: "/sign-in" },
-    });
-    const url = mailbox.at(-1)!.match(/https?:\/\/\S+/)![0];
-    const res = await auth.handler(new Request(url, { headers: { origin: ORIGIN } }));
-    return res.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ");
-  }
-  const call = async (loader: unknown, path: string, cookie: string) => {
-    const request = new Request(ORIGIN + path, { headers: cookie ? { cookie } : {} });
-    try {
-      return await (loader as (a: never) => unknown)({ request, params: {}, context: {} } as never);
-    } catch (e) {
-      return e as Response;
-    }
-  };
+  const call = (loader: unknown, path: string, cookie: string) => callLoader(loader, { path, cookie });
 
   beforeEach(async () => {
-    await applyD1Migrations(env.DB, env.TEST_MIGRATIONS);
-    for (const table of [teamPlayers, teams, memberships, people, seasons, session, verification, user]) await db.delete(table);
-    await db.insert(seasons).values([
-      { id: "2026-27", name: "2026-27", startDate: "2026-09-01", endDate: "2027-06-30", isCurrent: true },
-      { id: "2025-26", name: "2025-26", startDate: "2025-09-01", endDate: "2026-06-30" },
-    ]);
-    await db.insert(people).values([
-      { id: "ada", firstName: "Ada", surname: "Lovelace", email: "ada@example.org", phone: "06 11 22 33 44", gender: "woman", birthDate: "1990-12-10", payerEmails: ["mum@example.org"] },
-      { id: "ada2", firstName: "Ada", surname: "Lamarr", email: "ada2@example.org", phone: "07 99 88 77 66" },
-      { id: "old", firstName: "Old", surname: "Timer", email: "old@example.org", phone: "0600000000" },
-      { id: "gone", firstName: "Gone", surname: "Early", email: "gone@example.org", phone: "0611111111" },
-      { id: "boss", firstName: "Boss", surname: "Bureau", email: "boss@example.org", isAdmin: true },
-    ]);
-    await db.insert(memberships).values([
-      { id: "m1", personId: "ada", seasonId: "2026-27", teamPreference: "with Bob" },
-      { id: "m2", personId: "ada2", seasonId: "2026-27" },
-      { id: "m3", personId: "old", seasonId: "2025-26" },
-      { id: "m4", personId: "gone", seasonId: "2026-27", endDate: "2020-01-01" },
-    ]);
+    await resetDb();
+    await addCurrentSeason();
+    await addSeason({ id: "2025-26", startDate: "2025-09-01", endDate: "2026-06-30" });
+    await addPerson({ id: "ada", firstName: "Ada", surname: "Lovelace", phone: "06 11 22 33 44", gender: "woman", birthDate: "1990-12-10", payerEmails: ["mum@example.org"] });
+    await addPerson({ id: "ada2", firstName: "Ada", surname: "Lamarr", phone: "07 99 88 77 66" });
+    await addPerson({ id: "old", firstName: "Old", surname: "Timer", phone: "0600000000" });
+    await addPerson({ id: "gone", firstName: "Gone", surname: "Early", phone: "0611111111" });
+    await addPerson({ id: "boss", firstName: "Boss", surname: "Bureau", isAdmin: true });
+    await addMembership("ada", "2026-27", { teamPreference: "with Bob" });
+    await addMembership("ada2", "2026-27");
+    await addMembership("old", "2025-26");
+    await addMembership("gone", "2026-27", { endDate: "2020-01-01" });
   });
 
   it("turn away a signed-out person (to sign-in) and a Visitor, on both pages", async () => {
@@ -136,11 +100,9 @@ describe("Adherent pages", () => {
   });
 
   it("gives a 5-a-side Captain the full phone of their own players and of the other 5-a-side Captains, and the last 4 digits of the rest", async () => {
-    await db.insert(people).values([
-      { id: "cap1", firstName: "Cap", surname: "One", email: "cap1@example.org", phone: "06 00 00 00 01" },
-      { id: "cap2", firstName: "Cap", surname: "Two", email: "cap2@example.org", phone: "06 00 00 00 02" },
-      { id: "cap7", firstName: "Cap", surname: "Seven", email: "cap7@example.org", phone: "06 00 00 00 07" },
-    ]);
+    await addPerson({ id: "cap1", firstName: "Cap", surname: "One", phone: "06 00 00 00 01" });
+    await addPerson({ id: "cap2", firstName: "Cap", surname: "Two", phone: "06 00 00 00 02" });
+    await addPerson({ id: "cap7", firstName: "Cap", surname: "Seven", phone: "06 00 00 00 07" });
     await db.insert(memberships).values(
       ["cap1", "cap2", "cap7"].map((id) => ({ id: `m-${id}`, personId: id, seasonId: "2026-27" })),
     );

@@ -1,9 +1,6 @@
-import { applyD1Migrations } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { eq, inArray } from "drizzle-orm";
-import { drizzle } from "drizzle-orm/d1";
 import { beforeEach, describe, expect, it } from "vitest";
-import { createAuth } from "../app/auth.server";
 import { byeDates, generate, imbalances, isWednesday, slotsOn, teamCounts, wednesdaysBetween, type DefaultSlot, type Day, type Game, type SlotChange } from "../app/championnat";
 import {
   addChange,
@@ -25,25 +22,17 @@ import {
   visibleFixtures,
 } from "../app/championnat.server";
 import {
-  championnatCalendar,
-  championnatCancelledDays,
   championnatFixtures,
   championnatPlans,
-  championnatSlotChanges,
   championnatSlots,
   fields,
-  memberships,
-  people,
-  seasons,
-  session,
   teamPlayers,
   teams,
-  user,
-  verification,
 } from "../app/db/schema";
 import { action as adminAction, loader as adminLoader } from "../app/routes/admin-championnat";
 import { loader as feedLoader } from "../app/routes/championnat-feed";
 import { loader as pageLoader } from "../app/routes/championnat";
+import { db, resetDb, addSeason, addCurrentSeason, addPerson, addMembership, callRoute } from "./harness";
 
 const TEAMS = "ABCDEFGH".split("");
 const defaults: DefaultSlot[] = [
@@ -160,52 +149,18 @@ describe("generating the Championnat Interne Fixtures", () => {
   });
 });
 
-const ORIGIN = "https://example.test";
-const db = drizzle(env.DB);
-const mailbox: string[] = [];
-
-async function cookieFor(email: string) {
-  const auth = createAuth(env, ORIGIN, {
-    async send(m) {
-      mailbox.push(m.text);
-    },
-  });
-  await auth.api.signInMagicLink({ headers: new Headers({ origin: ORIGIN }), body: { email, callbackURL: "/", errorCallbackURL: "/sign-in" } });
-  const url = mailbox.at(-1)!.match(/https?:\/\/\S+/)![0];
-  const res = await auth.handler(new Request(url, { headers: { origin: ORIGIN } }));
-  return res.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ");
-}
-
-async function call(fn: unknown, path: string, email: string | null, form?: Record<string, string>) {
-  const headers: Record<string, string> = email ? { cookie: await cookieFor(email) } : {};
-  let body: FormData | undefined;
-  if (form) {
-    body = new FormData();
-    for (const [k, v] of Object.entries(form)) body.append(k, v);
-  }
-  const request = new Request(ORIGIN + path, { method: body ? "POST" : "GET", headers, body });
-  try {
-    return await (fn as (a: never) => unknown)({ request, params: {}, context: {} } as never);
-  } catch (e) {
-    return e as Response;
-  }
+function call(fn: unknown, path: string, email: string | null, form?: Record<string, string>) {
+  return callRoute(fn, { path, email }, form);
 }
 
 describe("Championnat Interne Fixtures in the app", () => {
   beforeEach(async () => {
-    await applyD1Migrations(env.DB, env.TEST_MIGRATIONS);
-    for (const table of [championnatFixtures, championnatSlotChanges, championnatSlots, championnatPlans, teamPlayers, teams, fields, memberships, people, seasons, session, verification, user]) {
-      await db.delete(table);
-    }
-    await db.insert(seasons).values([
-      { id: "2026-27", name: "2026-27", startDate: "2026-09-01", endDate: "2027-06-30", isCurrent: true },
-      { id: "2027-28", name: "2027-28", startDate: "2027-09-01", endDate: "2028-06-30" },
-    ]);
-    await db.insert(people).values([
-      { id: "boss", firstName: "Boss", surname: "Bureau", email: "boss@example.org", isAdmin: true },
-      { id: "ada", firstName: "Ada", surname: "Adherent", email: "ada@example.org" },
-    ]);
-    await db.insert(memberships).values({ id: "m-ada", personId: "ada", seasonId: "2026-27" });
+    await resetDb();
+    await addCurrentSeason();
+    await addSeason({ id: "2027-28", startDate: "2027-09-01", endDate: "2028-06-30" });
+    await addPerson({ id: "boss", firstName: "Boss", surname: "Bureau", isAdmin: true });
+    await addPerson({ id: "ada", firstName: "Ada", surname: "Adherent" });
+    await addMembership("ada", "2026-27", { id: "m-ada" });
     await db.insert(fields).values([
       { id: "F1", name: "Terrain 1", address: "a", isUsed: true, fiveASide: true },
       { id: "F2", name: "Terrain 2", address: "b", isUsed: true, fiveASide: true },
@@ -312,16 +267,11 @@ describe("Championnat Interne Fixtures in the app", () => {
 
 describe("publishing and editing the Championnat Interne", () => {
   beforeEach(async () => {
-    await applyD1Migrations(env.DB, env.TEST_MIGRATIONS);
-    for (const table of [championnatCancelledDays, championnatCalendar, championnatFixtures, championnatSlotChanges, championnatSlots, championnatPlans, teamPlayers, teams, fields, memberships, people, seasons, session, verification, user]) {
-      await db.delete(table);
-    }
-    await db.insert(seasons).values({ id: "2026-27", name: "2026-27", startDate: "2026-09-01", endDate: "2027-06-30", isCurrent: true });
-    await db.insert(people).values([
-      { id: "boss", firstName: "Boss", surname: "Bureau", email: "boss@example.org", isAdmin: true },
-      { id: "ada", firstName: "Ada", surname: "Adherent", email: "ada@example.org" },
-    ]);
-    await db.insert(memberships).values({ id: "m-ada", personId: "ada", seasonId: "2026-27" });
+    await resetDb();
+    await addCurrentSeason();
+    await addPerson({ id: "boss", firstName: "Boss", surname: "Bureau", isAdmin: true });
+    await addPerson({ id: "ada", firstName: "Ada", surname: "Adherent" });
+    await addMembership("ada", "2026-27", { id: "m-ada" });
     await db.insert(fields).values([
       { id: "F1", name: "Terrain 1", address: "1 rue A", isUsed: true, fiveASide: true },
       { id: "F2", name: "Terrain 2", address: "2 rue B", isUsed: true, fiveASide: true },

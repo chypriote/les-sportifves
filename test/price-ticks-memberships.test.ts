@@ -1,12 +1,10 @@
 import { env } from "cloudflare:workers";
-import { applyD1Migrations } from "cloudflare:test";
 import { and, eq } from "drizzle-orm";
-import { drizzle } from "drizzle-orm/d1";
 import { beforeEach, expect, it } from "vitest";
-import { memberships, payments, people, seasonPrices, seasons } from "../app/db/schema";
+import { memberships, payments } from "../app/db/schema";
 import { setPriceFormats } from "../app/payments.server";
+import { db, resetDb, addSeason, addCurrentSeason, addPerson, addMembership } from "./harness";
 
-const db = drizzle(env.DB);
 const FIVE = "Early Bird foot à 5";
 
 const formatsOf = async (personId: string, seasonId = "2026-27") => {
@@ -28,21 +26,14 @@ const paid = (id: string, personId: string, seasonId: string, priceName: string 
 });
 
 beforeEach(async () => {
-  await applyD1Migrations(env.DB, env.TEST_MIGRATIONS);
-  for (const table of [payments, memberships, seasonPrices, people, seasons]) await db.delete(table);
-  await db.insert(seasons).values([
-    { id: "2026-27", name: "2026-27", startDate: "2026-09-01", endDate: "2027-06-30", isCurrent: true },
-    { id: "2025-26", name: "2025-26", startDate: "2025-09-01", endDate: "2026-06-30", isCurrent: false },
-  ]);
-  await db.insert(people).values([
-    { id: "ada", firstName: "Ada", surname: "Lovelace" },
-    { id: "grace", firstName: "Grace", surname: "Hopper" },
-  ]);
-  await db.insert(memberships).values([
-    { id: "m1", personId: "ada", seasonId: "2026-27" },
-    { id: "m2", personId: "ada", seasonId: "2025-26" },
-    { id: "m3", personId: "grace", seasonId: "2026-27", sevenASide: true },
-  ]);
+  await resetDb();
+  await addCurrentSeason();
+  await addSeason({ id: "2025-26", startDate: "2025-09-01", endDate: "2026-06-30" });
+  await addPerson({ id: "ada", firstName: "Ada", surname: "Lovelace", email: null });
+  await addPerson({ id: "grace", firstName: "Grace", surname: "Hopper", email: null });
+  await addMembership("ada", "2026-27", { id: "m1" });
+  await addMembership("ada", "2025-26");
+  await addMembership("grace", "2026-27", { sevenASide: true });
   await db.insert(payments).values([
     paid("p1", "ada", "2026-27", FIVE),
     paid("p2", "ada", "2025-26", FIVE),

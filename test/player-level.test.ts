@@ -1,20 +1,16 @@
-import { applyD1Migrations } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { eq } from "drizzle-orm";
-import { drizzle } from "drizzle-orm/d1";
 import { beforeEach, describe, expect, it } from "vitest";
-import { createAuth } from "../app/auth.server";
-import { changeRequests, memberships, payments, people, seasons, session, sundayTournaments, user, verification } from "../app/db/schema";
+import { changeRequests, memberships, payments } from "../app/db/schema";
 import { createHelloAssoClient } from "../app/helloasso.server";
 import { playerLevelFromAnswer, regularityFromAnswer } from "../app/memberships";
 import { firstLoad, importPayments, linkPayment } from "../app/payments.server";
 import { action as personAction, loader as personLoader } from "../app/routes/admin-person";
 import { action as meAction, loader as meLoader } from "../app/routes/my-record";
 import orders from "./fixtures/helloasso-orders.json";
+import { ORIGIN, db, resetDb, addCurrentSeason, addPerson, addMembership, cookieFor, formData } from "./harness";
 
-const ORIGIN = "https://example.test";
 const S = "2026-27";
-const db = drizzle(env.DB);
 
 const client = () =>
   createHelloAssoClient({ clientId: "id", clientSecret: "secret", organizationSlug: "asso" }, (async (input: RequestInfo | URL) => {
@@ -26,33 +22,14 @@ const client = () =>
 const membershipOf = async (personId: string) => (await db.select().from(memberships).where(eq(memberships.personId, personId)))[0];
 
 beforeEach(async () => {
-  await applyD1Migrations(env.DB, env.TEST_MIGRATIONS);
-  for (const table of [changeRequests, payments, sundayTournaments, memberships, people, seasons, session, verification, user]) await db.delete(table);
-  await db.insert(seasons).values({ id: S, name: S, startDate: "2000-01-01", endDate: "2999-12-31", isCurrent: true, helloassoFormSlug: "adhesion-2026-27" });
-  await db.insert(people).values([
-    { id: "boss", firstName: "Boss", surname: "B", email: "boss@example.org", isAdmin: true },
-    { id: "ada", firstName: "Ada", surname: "Lovelace", email: "ada@example.org" },
-    { id: "linus", firstName: "Linus", surname: "Nobody" },
-  ]);
+  await resetDb();
+  await addCurrentSeason({ id: S, startDate: "2000-01-01", endDate: "2999-12-31", helloassoFormSlug: "adhesion-2026-27" });
+  await addPerson({ id: "boss", firstName: "Boss", surname: "B", isAdmin: true });
+  await addPerson({ id: "ada", firstName: "Ada", surname: "Lovelace" });
+  await addPerson({ id: "linus", firstName: "Linus", surname: "Nobody", email: null });
 });
 
-async function cookieFor(email: string) {
-  const mailbox: string[] = [];
-  const auth = createAuth(env, ORIGIN, {
-    async send(m) {
-      mailbox.push(m.text);
-    },
-  });
-  await auth.api.signInMagicLink({ headers: new Headers({ origin: ORIGIN }), body: { email, callbackURL: "/", errorCallbackURL: "/sign-in" } });
-  const res = await auth.handler(new Request(mailbox[0].match(/https?:\/\/\S+/)![0], { headers: { origin: ORIGIN } }));
-  return res.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ");
-}
-
-function form(fields: Record<string, string>) {
-  const f = new FormData();
-  for (const [k, v] of Object.entries(fields)) f.set(k, v);
-  return f;
-}
+const form = formData;
 
 const args = (path: string, cookie: string, params: Record<string, string>, body?: FormData) =>
   ({ request: new Request(`${ORIGIN}${path}`, { method: body ? "POST" : "GET", headers: { cookie }, body }), params, context: {} }) as never;
@@ -94,7 +71,7 @@ describe("import", () => {
   });
 
   it("gives a Membership none when the form has no answer", async () => {
-    await db.insert(people).values({ id: "grace", firstName: "Grace", surname: "Hopper", payerEmails: ["parent@example.org"] });
+    await addPerson({ id: "grace", firstName: "Grace", surname: "Hopper", payerEmails: ["parent@example.org"], email: null });
     await importPayments(env.DB, client(), S);
     expect(await membershipOf("grace")).toMatchObject({ playerLevel: null, regularity: null });
   });
@@ -118,7 +95,7 @@ describe("import", () => {
 
 describe("person record", () => {
   beforeEach(async () => {
-    await db.insert(memberships).values({ id: "m1", personId: "ada", seasonId: S, playerLevel: 2, regularity: "always" });
+    await addMembership("ada", S, { id: "m1", playerLevel: 2, regularity: "always" });
   });
 
   it("lets an Admin see and change the Player Level and the Régularité of a Membership", async () => {

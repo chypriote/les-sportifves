@@ -1,8 +1,6 @@
 import { env } from "cloudflare:workers";
-import { applyD1Migrations } from "cloudflare:test";
-import { drizzle } from "drizzle-orm/d1";
 import { beforeEach, describe, expect, it } from "vitest";
-import { memberships, payments, people, seasons, sundayTournaments } from "../app/db/schema";
+import { memberships, payments, sundayTournaments } from "../app/db/schema";
 import { groupBySeason } from "../app/payments";
 import {
   addManualPayment,
@@ -13,21 +11,15 @@ import {
   proRataFor,
   updateManualPayment,
 } from "../app/payments.server";
-
-const db = drizzle(env.DB);
+import { db, resetDb, addSeason, addCurrentSeason, addPerson, addMembership } from "./harness";
 
 beforeEach(async () => {
-  await applyD1Migrations(env.DB, env.TEST_MIGRATIONS);
-  for (const table of [payments, sundayTournaments, memberships, people, seasons]) await db.delete(table);
-  await db.insert(seasons).values([
-    { id: "2025-26", name: "2025-26", startDate: "2025-09-01", endDate: "2026-06-30" },
-    { id: "2024-25", name: "2024-25", startDate: "2024-09-01", endDate: "2025-06-30" },
-    { id: "2026-27", name: "2026-27", startDate: "2026-09-01", endDate: "2027-06-30", isCurrent: true },
-  ]);
-  await db.insert(people).values([
-    { id: "ada", firstName: "Ada", surname: "Lovelace", email: "ada@example.org" },
-    { id: "bob", firstName: "Bob", surname: "Other", email: "bob@example.org" },
-  ]);
+  await resetDb();
+  await addSeason({ id: "2025-26", startDate: "2025-09-01", endDate: "2026-06-30" });
+  await addSeason({ id: "2024-25", startDate: "2024-09-01", endDate: "2025-06-30" });
+  await addCurrentSeason();
+  await addPerson({ id: "ada", firstName: "Ada", surname: "Lovelace" });
+  await addPerson({ id: "bob", firstName: "Bob", surname: "Other" });
   await db.insert(sundayTournaments).values({ id: "t1", seasonId: "2026-27", month: "2026-10", date: "2026-10-04" });
   const base = { payerEmail: "x", payerFirstName: "x", payerSurname: "x" };
   await db.insert(payments).values([
@@ -117,7 +109,7 @@ describe("manual Payments", () => {
   });
 
   it("leaves the pro rata as it was", async () => {
-    await db.insert(memberships).values({ id: "m1", personId: "ada", seasonId: "2026-27", endDate: "2027-01-01" });
+    await addMembership("ada", "2026-27", { endDate: "2027-01-01" });
     // 5000 x 181 days left / 303 days in the Season.
     expect(await proRataFor(env.DB, "ada")).toEqual({ "2026-27": 2987 });
     await addManualPayment(env.DB, refund);

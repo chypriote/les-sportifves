@@ -1,4 +1,3 @@
-import { applyD1Migrations } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { renderToString } from "react-dom/server";
 import { createRoutesStub } from "react-router";
@@ -6,9 +5,10 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { Layout } from "../app/components/Layout";
 import { canSee } from "../app/sections";
 import { listLinkedSections, listSections, saveSection } from "../app/sections.server";
+import { migrate } from "./harness";
 
 beforeEach(async () => {
-  await applyD1Migrations(env.DB, env.TEST_MIGRATIONS);
+  await migrate();
 });
 
 function render(headerLinks: unknown[]) {

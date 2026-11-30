@@ -1,58 +1,23 @@
-import { applyD1Migrations } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { eq } from "drizzle-orm";
-import { drizzle } from "drizzle-orm/d1";
 import { beforeEach, describe, expect, it } from "vitest";
-import { createAuth } from "../app/auth.server";
-import { memberships, people, seasons, session, teamPlayers, teams, user, verification } from "../app/db/schema";
+import { memberships, people, teamPlayers, teams } from "../app/db/schema";
 import { loader as adherentsLoader } from "../app/routes/adherents";
 import { action as adminTeamAction } from "../app/routes/admin-team";
 import { action as adminTeamsAction, loader as adminTeamsLoader } from "../app/routes/admin-teams";
 import { loader as teamLoader } from "../app/routes/team";
 import { loader as teamsLoader } from "../app/routes/teams";
 import { createTeam, getAdminTeam, listTeams, saveTeam, removeTeam, navAccess, renameTeam, roleLabel, setCaptain, setPlayers, setSecondCaptain, setTeamKits } from "../app/teams.server";
+import { db, resetDb, addSeason, addCurrentSeason, addMembership, callRoute } from "./harness";
 
-const ORIGIN = "https://example.test";
-const db = drizzle(env.DB);
-const mailbox: string[] = [];
-
-async function cookieFor(email: string) {
-  const auth = createAuth(env, ORIGIN, {
-    async send(m) {
-      mailbox.push(m.text);
-    },
-  });
-  await auth.api.signInMagicLink({
-    headers: new Headers({ origin: ORIGIN }),
-    body: { email, callbackURL: "/", errorCallbackURL: "/sign-in" },
-  });
-  const url = mailbox.at(-1)!.match(/https?:\/\/\S+/)![0];
-  const res = await auth.handler(new Request(url, { headers: { origin: ORIGIN } }));
-  return res.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ");
-}
-
-async function call(fn: unknown, path: string, email: string | null, params: Record<string, string> = {}, form?: Record<string, string | string[]>) {
-  const headers: Record<string, string> = email ? { cookie: await cookieFor(email) } : {};
-  let body: FormData | undefined;
-  if (form) {
-    body = new FormData();
-    for (const [k, v] of Object.entries(form)) for (const x of [v].flat()) body.append(k, x);
-  }
-  const request = new Request(ORIGIN + path, { method: body ? "POST" : "GET", headers, body });
-  try {
-    return await (fn as (a: never) => unknown)({ request, params, context: {} } as never);
-  } catch (e) {
-    return e as Response;
-  }
+function call(fn: unknown, path: string, email: string | null, params: Record<string, string> = {}, form?: Record<string, string | string[]>) {
+  return callRoute(fn, { path, email, params }, form);
 }
 
 beforeEach(async () => {
-  await applyD1Migrations(env.DB, env.TEST_MIGRATIONS);
-  for (const table of [teamPlayers, teams, memberships, people, seasons, session, verification, user]) await db.delete(table);
-  await db.insert(seasons).values([
-    { id: "2026-27", name: "2026-27", startDate: "2026-09-01", endDate: "2027-06-30", isCurrent: true },
-    { id: "2025-26", name: "2025-26", startDate: "2025-09-01", endDate: "2026-06-30" },
-  ]);
+  await resetDb();
+  await addCurrentSeason();
+  await addSeason({ id: "2025-26", startDate: "2025-09-01", endDate: "2026-06-30" });
   const person = (id: string, last: string) => ({ id, firstName: id, surname: last, email: `${id}@example.org`, phone: `06 00 00 ${id.length}${id.length} 99` });
   await db.insert(people).values([
     { ...person("cap5a", "Alpha"), phone: "0611111111" },
@@ -68,7 +33,7 @@ beforeEach(async () => {
   await db.insert(memberships).values(
     ["cap5a", "cap5b", "cap7", "p5a", "p5b", "p7", "free"].map((id) => ({ id: `m-${id}`, personId: id, seasonId: "2026-27" })),
   );
-  await db.insert(memberships).values({ id: "m-old", personId: "outsider", seasonId: "2025-26" });
+  await addMembership("outsider", "2025-26");
   await db.insert(teams).values([
     { id: "t5a", seasonId: "2026-27", name: "Aigles", format: "five", captainId: "cap5a" },
     { id: "t5b", seasonId: "2026-27", name: "Bisons", format: "five", captainId: "cap5b" },

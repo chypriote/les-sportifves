@@ -1,23 +1,16 @@
-import { applyD1Migrations } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { eq } from "drizzle-orm";
-import { drizzle } from "drizzle-orm/d1";
 import { beforeEach, describe, expect, it } from "vitest";
-import { createAuth } from "../app/auth.server";
 import {
   fields,
   memberships,
   mondayInvitations,
   mondayRegistrations,
   mondaySessions,
-  people,
   seasons,
-  session,
   sessionLeads,
   teamPlayers,
   teams,
-  user,
-  verification,
 } from "../app/db/schema";
 import { loader as adminSeasonsLoader, action as adminSeasonsAction } from "../app/routes/admin-seasons";
 import { loader as draftLoader } from "../app/routes/admin-season-draft";
@@ -26,62 +19,26 @@ import { createDraftSeason, draftPool, listPastSeasons, publishDraft } from "../
 import { createTeam, listAdminTeams, setCaptain, setPlayers } from "../app/teams.server";
 import { ensureSessions, orderedRegistered } from "../app/sessions.server";
 import { viewFor } from "../app/views.server";
+import { db, resetDb, addSeason, addCurrentSeason, addPerson, addMembership, callRoute } from "./harness";
 
-const ORIGIN = "https://example.test";
-const db = drizzle(env.DB);
-const mailbox: string[] = [];
 const TODAY = "2026-11-29";
 
-async function cookieFor(email: string) {
-  const auth = createAuth(env, ORIGIN, {
-    async send(m) {
-      mailbox.push(m.text);
-    },
-  });
-  await auth.api.signInMagicLink({
-    headers: new Headers({ origin: ORIGIN }),
-    body: { email, callbackURL: "/", errorCallbackURL: "/sign-in" },
-  });
-  const url = mailbox.at(-1)!.match(/https?:\/\/\S+/)![0];
-  const res = await auth.handler(new Request(url, { headers: { origin: ORIGIN } }));
-  return res.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ");
-}
-
-async function call(fn: unknown, path: string, email: string | null, form?: Record<string, string>) {
-  const headers: Record<string, string> = email ? { cookie: await cookieFor(email) } : {};
-  let body: FormData | undefined;
-  if (form) {
-    body = new FormData();
-    for (const [k, v] of Object.entries(form)) body.append(k, v);
-  }
-  const request = new Request(ORIGIN + path, { method: body ? "POST" : "GET", headers, body });
-  try {
-    return await (fn as (a: never) => unknown)({ request, params: {}, context: {} } as never);
-  } catch (e) {
-    return e as Response;
-  }
+function call(fn: unknown, path: string, email: string | null, form?: Record<string, string>) {
+  return callRoute(fn, { path, email }, form);
 }
 
 beforeEach(async () => {
-  await applyD1Migrations(env.DB, env.TEST_MIGRATIONS);
-  for (const table of [mondayInvitations, mondayRegistrations, mondaySessions, sessionLeads, teamPlayers, teams, fields, memberships, people, seasons, session, verification, user])
-    await db.delete(table);
-  await db.insert(seasons).values([
-    { id: "2025-26", name: "2025-26", startDate: "2025-09-01", endDate: "2026-06-30" },
-    { id: "2026-27", name: "2026-27", startDate: "2026-09-01", endDate: "2027-06-30", isCurrent: true },
-  ]);
-  await db.insert(people).values([
-    { id: "boss", firstName: "Boss", surname: "B", email: "boss@example.org", isAdmin: true },
-    { id: "ada", firstName: "Ada", surname: "L", email: "ada@example.org" },
-    { id: "bob", firstName: "Bob", surname: "K", email: "bob@example.org" },
-    { id: "cyd", firstName: "Cyd", surname: "M", email: "cyd@example.org" },
-    { id: "eve", firstName: "Eve", surname: "N", email: "eve@example.org" },
-  ]);
-  await db.insert(memberships).values([
-    { id: "m-ada", personId: "ada", seasonId: "2026-27" },
-    { id: "m-bob", personId: "bob", seasonId: "2026-27" },
-    { id: "m-cyd", personId: "cyd", seasonId: "2026-27" },
-  ]);
+  await resetDb();
+  await addSeason({ id: "2025-26", startDate: "2025-09-01", endDate: "2026-06-30" });
+  await addCurrentSeason();
+  await addPerson({ id: "boss", firstName: "Boss", surname: "B", isAdmin: true });
+  await addPerson({ id: "ada", firstName: "Ada", surname: "L" });
+  await addPerson({ id: "bob", firstName: "Bob", surname: "K" });
+  await addPerson({ id: "cyd", firstName: "Cyd", surname: "M" });
+  await addPerson({ id: "eve", firstName: "Eve", surname: "N" });
+  await addMembership("ada", "2026-27");
+  await addMembership("bob", "2026-27");
+  await addMembership("cyd", "2026-27");
   await db.insert(teams).values([
     { id: "t-lions", seasonId: "2026-27", name: "Lions", format: "five", captainId: "ada" },
     { id: "t-tigers", seasonId: "2026-27", name: "Tigers", format: "seven" },
@@ -141,11 +98,9 @@ describe("creating a Draft Season", () => {
 describe("the pool", () => {
   beforeEach(async () => {
     await createDraftSeason(env.DB, { startDate: "2027-09-01", endDate: "2028-06-30" });
-    await db.insert(memberships).values([
-      { id: "d-ada", personId: "ada", seasonId: "2027-28", teamPreference: "with Bob" },
-      { id: "d-bob", personId: "bob", seasonId: "2027-28" },
-      { id: "d-eve", personId: "eve", seasonId: "2027-28", teamPreference: "Lions" },
-    ]);
+    await addMembership("ada", "2027-28", { id: "d-ada", teamPreference: "with Bob" });
+    await addMembership("bob", "2027-28", { id: "d-bob" });
+    await addMembership("eve", "2027-28", { id: "d-eve", teamPreference: "Lions" });
   });
 
   it("lists every person with a Membership in the Draft Season, with previous Teams, Captain last Season and Team Preference", async () => {
@@ -169,10 +124,8 @@ describe("the pool", () => {
 describe("preparing the Draft Season", () => {
   beforeEach(async () => {
     await createDraftSeason(env.DB, { startDate: "2027-09-01", endDate: "2028-06-30" });
-    await db.insert(memberships).values([
-      { id: "d-ada", personId: "ada", seasonId: "2027-28" },
-      { id: "d-bob", personId: "bob", seasonId: "2027-28" },
-    ]);
+    await addMembership("ada", "2027-28", { id: "d-ada" });
+    await addMembership("bob", "2027-28", { id: "d-bob" });
   });
 
   it("lets Admins create Teams and assign players and Captains there, and keeps the current Teams apart", async () => {
@@ -195,10 +148,8 @@ describe("preparing the Draft Season", () => {
 describe("views before and after publish", () => {
   beforeEach(async () => {
     await createDraftSeason(env.DB, { startDate: "2027-09-01", endDate: "2028-06-30" });
-    await db.insert(memberships).values([
-      { id: "d-ada", personId: "ada", seasonId: "2027-28" },
-      { id: "d-eve", personId: "eve", seasonId: "2027-28" },
-    ]);
+    await addMembership("ada", "2027-28", { id: "d-ada" });
+    await addMembership("eve", "2027-28", { id: "d-eve" });
   });
 
   it("before publish: a person with a Membership in the Draft Season only has the Visitor view", async () => {

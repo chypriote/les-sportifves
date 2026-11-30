@@ -1,26 +1,19 @@
-import { applyD1Migrations } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { eq } from "drizzle-orm";
-import { drizzle } from "drizzle-orm/d1";
 import { beforeEach, describe, expect, it } from "vitest";
-import { createAuth } from "../app/auth.server";
-import { people, session, user, vaultLogins, vaultReveals, vaultVersions, verification } from "../app/db/schema";
+import { vaultLogins, vaultReveals, vaultVersions } from "../app/db/schema";
 import { loader, action } from "../app/routes/admin-vault";
 import { addLogin, deleteLogin, editLogin, listVault, restoreDeleted, restoreVersion, revealPassword } from "../app/vault.server";
+import { db, resetDb, addPerson, cookieFor, callLoader, callAction } from "./harness";
 
-const ORIGIN = "https://example.test";
-const db = drizzle(env.DB);
 const KEY = env.VAULT_KEY;
 const fields = { service: "OVH Cloud", link: "https://ovh.example", username: "bureau", password: "s3cret", note: "domain" };
 
 beforeEach(async () => {
-  await applyD1Migrations(env.DB, env.TEST_MIGRATIONS);
-  for (const table of [vaultReveals, vaultVersions, vaultLogins, people, session, verification, user]) await db.delete(table);
-  await db.insert(people).values([
-    { id: "ada", firstName: "Ada", surname: "L", email: "ada@example.org", isAdmin: true },
-    { id: "bob", firstName: "Bob", surname: "B", email: "bob@example.org", isAdmin: true },
-    { id: "member", firstName: "Mia", surname: "M", email: "mia@example.org" },
-  ]);
+  await resetDb();
+  await addPerson({ id: "ada", firstName: "Ada", surname: "L", isAdmin: true });
+  await addPerson({ id: "bob", firstName: "Bob", surname: "B", isAdmin: true });
+  await addPerson({ id: "member", firstName: "Mia", surname: "M", email: "mia@example.org" });
 });
 
 const ago = (ms: number) => new Date(Date.now() - ms).toISOString();
@@ -125,30 +118,8 @@ describe("Vault", () => {
 });
 
 describe("Vault routes", () => {
-  async function cookieFor(email: string) {
-    const mailbox: string[] = [];
-    const auth = createAuth(env, ORIGIN, {
-      async send(m) {
-        mailbox.push(m.text);
-      },
-    });
-    await auth.api.signInMagicLink({ headers: new Headers({ origin: ORIGIN }), body: { email, callbackURL: "/", errorCallbackURL: "/sign-in" } });
-    const res = await auth.handler(new Request(mailbox[0].match(/https?:\/\/\S+/)![0], { headers: { origin: ORIGIN } }));
-    return res.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ");
-  }
-  const call = async (kind: "loader" | "action", cookie: string, intent?: string) => {
-    const form = new FormData();
-    if (intent) form.set("intent", intent);
-    try {
-      return await ({ loader, action })[kind]({
-        request: new Request(`${ORIGIN}/admin/vault`, { method: kind === "action" ? "POST" : "GET", headers: cookie ? { cookie } : {}, body: kind === "action" ? form : undefined }),
-        params: {},
-        context: {},
-      } as never);
-    } catch (e) {
-      return e as Response;
-    }
-  };
+  const call = (kind: "loader" | "action", cookie: string, intent?: string) =>
+    kind === "action" ? callAction(action, intent ? { intent } : {}, { path: "/admin/vault", cookie }) : callLoader(loader, { path: "/admin/vault", cookie });
 
   it("are open to Admins only", async () => {
     await oneId();

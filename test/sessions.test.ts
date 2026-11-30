@@ -1,54 +1,31 @@
-import { applyD1Migrations } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { eq } from "drizzle-orm";
-import { drizzle } from "drizzle-orm/d1";
 import { beforeEach, describe, expect, it } from "vitest";
-import { createAuth } from "../app/auth.server";
-import {
-  memberships,
-  mondayInvitations,
-  mondayRegistrations,
-  mondaySessions,
-  people,
-  seasons,
-  session,
-  sessionLeads,
-  user,
-  verification,
-} from "../app/db/schema";
+import { mondayInvitations, mondayRegistrations, mondaySessions, sessionLeads } from "../app/db/schema";
 import { loader as personLoader, action as personAction } from "../app/routes/admin-person";
 import { loader as sessionLoader, action as sessionAction } from "../app/routes/session";
 import { loader as sessionsLoader } from "../app/routes/sessions";
 import { mondaysBetween, sessionState } from "../app/sessions";
 import { ensureSessions, getSessionPage, listRegistered, listSessions, registerAdherent, setSessionLead, unregister } from "../app/sessions.server";
+import { db, resetDb, addSeason, addCurrentSeason, addPerson, addMembership, cookieFor, formData, callRoute } from "./harness";
 
-const ORIGIN = "https://example.test";
-const db = drizzle(env.DB);
 const TODAY = "2026-11-29";
 
 beforeEach(async () => {
-  await applyD1Migrations(env.DB, env.TEST_MIGRATIONS);
-  for (const table of [mondayRegistrations, mondaySessions, sessionLeads, memberships, people, seasons, session, verification, user])
-    await db.delete(table);
-  await db.insert(seasons).values([
-    { id: "s1", name: "2026-27", startDate: "2026-09-01", endDate: "2026-10-31", isCurrent: true },
-    { id: "s2", name: "2027-28", startDate: "2027-09-01", endDate: "2027-09-30", isCurrent: false },
-  ]);
-  await db.insert(people).values([
-    { id: "boss", firstName: "Boss", surname: "B", email: "boss@example.org", isAdmin: true },
-    { id: "lead", firstName: "Lea", surname: "D", email: "lead@example.org" },
-    { id: "ada", firstName: "Ada", surname: "L", email: "ada@example.org" },
-    { id: "bob", firstName: "Bob", surname: "K", email: "bob@example.org" },
-    { id: "old", firstName: "Old", surname: "O", email: "old@example.org" },
-    { id: "gone", firstName: "Gone", surname: "G", email: "gone@example.org" },
-  ]);
-  await db.insert(memberships).values([
-    { id: "m-lead", personId: "lead", seasonId: "s1" },
-    { id: "m-ada", personId: "ada", seasonId: "s1" },
-    { id: "m-bob", personId: "bob", seasonId: "s1" },
-    { id: "m-gone", personId: "gone", seasonId: "s1", endDate: "2026-10-01" },
-    { id: "m-next", personId: "bob", seasonId: "s2" },
-  ]);
+  await resetDb();
+  await addCurrentSeason({ id: "s1", name: "2026-27", endDate: "2026-10-31" });
+  await addSeason({ id: "s2", name: "2027-28", startDate: "2027-09-01", endDate: "2027-09-30" });
+  await addPerson({ id: "boss", firstName: "Boss", surname: "B", isAdmin: true });
+  await addPerson({ id: "lead", firstName: "Lea", surname: "D" });
+  await addPerson({ id: "ada", firstName: "Ada", surname: "L" });
+  await addPerson({ id: "bob", firstName: "Bob", surname: "K" });
+  await addPerson({ id: "old", firstName: "Old", surname: "O" });
+  await addPerson({ id: "gone", firstName: "Gone", surname: "G" });
+  await addMembership("lead", "s1");
+  await addMembership("ada", "s1");
+  await addMembership("bob", "s1");
+  await addMembership("gone", "s1", { endDate: "2026-10-01" });
+  await addMembership("bob", "s2");
 });
 
 describe("Monday Sessions", () => {
@@ -85,7 +62,7 @@ describe("Monday Sessions", () => {
 
 describe("past Seasons' Sessions", () => {
   it("are listed to Admins only, and open read only", async () => {
-    await db.insert(seasons).values({ id: "s0", name: "2025-26", startDate: "2025-09-01", endDate: "2025-09-30", isCurrent: false });
+    await addSeason({ id: "s0", name: "2025-26", startDate: "2025-09-01", endDate: "2025-09-30" });
     await db.insert(mondaySessions).values({ id: "old-session", seasonId: "s0", date: "2025-09-01" });
     await ensureSessions(env.DB);
     expect((await listSessions(env.DB)).map((s) => s.id)).not.toContain("old-session");
@@ -160,42 +137,8 @@ describe("Monday Registrations", () => {
 });
 
 describe("Monday Session pages", () => {
-  const mailbox: string[] = [];
-  async function cookieFor(email: string | null) {
-    if (!email) return "";
-    const auth = createAuth(env, ORIGIN, {
-      async send(m) {
-        mailbox.push(m.text);
-      },
-    });
-    await auth.api.signInMagicLink({
-      headers: new Headers({ origin: ORIGIN }),
-      body: { email, callbackURL: "/", errorCallbackURL: "/sign-in" },
-    });
-    const url = mailbox.at(-1)!.match(/https?:\/\/\S+/)![0];
-    const res = await auth.handler(new Request(url, { headers: { origin: ORIGIN } }));
-    return res.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ");
-  }
-  function form(fields: Record<string, string>) {
-    const f = new FormData();
-    for (const [k, v] of Object.entries(fields)) f.set(k, v);
-    return f;
-  }
-  const run = async (fn: () => unknown) => {
-    try {
-      return await fn();
-    } catch (e) {
-      return e as Response;
-    }
-  };
-  const call = (fn: unknown, path: string, cookie: string, params: Record<string, string>, body?: FormData) =>
-    run(() =>
-      (fn as (a: never) => unknown)({
-        request: new Request(ORIGIN + path, { method: body ? "POST" : "GET", headers: cookie ? { cookie } : {}, body }),
-        params,
-        context: {},
-      } as never),
-    );
+  const form = formData;
+  const call = (fn: unknown, path: string, cookie: string, params: Record<string, string>, body?: FormData) => callRoute(fn, { path, cookie, params }, body);
   let sessionId: string;
   beforeEach(async () => {
     await ensureSessions(env.DB);

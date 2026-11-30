@@ -1,13 +1,13 @@
-import { applyD1Migrations } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { renderToString } from "react-dom/server";
 import { beforeEach, describe, expect, it } from "vitest";
 import { SectionView } from "../app/components/SectionView";
 import { addSection, listSections, saveSection } from "../app/sections.server";
 import { emptyContent, parseContent, safeUrl } from "../app/sections";
+import { migrate } from "./harness";
 
 beforeEach(async () => {
-  await applyD1Migrations(env.DB, env.TEST_MIGRATIONS);
+  await migrate();
 });
 
 describe("Strikingly content on a new database", () => {
