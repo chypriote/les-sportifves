@@ -23,7 +23,7 @@ beforeEach(async () => {
     { id: "out", firstName: "Out", surname: "N" },
   ]);
   await db.insert(memberships).values([
-    { id: "m1", personId: "ada", seasonId: S, playerLevel: 4, regularity: "often" },
+    { id: "m1", personId: "ada", seasonId: S, playerLevel: 4, regularity: "often", fiveASide: true },
     { id: "m2", personId: "bob", seasonId: S },
     { id: "m3", personId: "cyd", seasonId: S },
   ]);
@@ -39,6 +39,12 @@ describe("Draft Season board", () => {
     const by = Object.fromEntries((await draftPool(env.DB, S)).map((p) => [p.personId, p]));
     expect(by.ada).toMatchObject({ gender: "woman", playerLevel: 4, regularity: "often" });
     expect(by.bob).toMatchObject({ gender: "man", playerLevel: null, regularity: null });
+  });
+
+  it("gives the pool each person's Membership Formats", async () => {
+    const by = Object.fromEntries((await draftPool(env.DB, S)).map((p) => [p.personId, p]));
+    expect(by.ada).toMatchObject({ fiveASide: true, sevenASide: false });
+    expect(by.bob).toMatchObject({ fiveASide: false, sevenASide: false });
   });
 
   it("moves a person from the pool into a Team, between Teams, and back to the pool", async () => {

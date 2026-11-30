@@ -353,8 +353,9 @@ Admins also see every Adherent page. `/sessions` shows them the default Invitati
   - People move by drag and drop, between Teams and from the pool (as #154).
   - New mockup, 2026-11-30 (Nico, #304): https://claude.ai/artifact/GfQRnvw6W6z8YoU9XFGKqE. It replaces the one above: steps 1 and 2, the pool under the Teams and the "Publier" confirm line.
   - Régularité (foot à 5 only): a pill with the answer from the HelloAsso form: green "Tjs" (Tout le temps), yellow "Svt" (Régulièrement), grey "Parf" (De temps en temps), "–" when not answered (spec part 3). Written in full ("Toujours", "Souvent", "Parfois") where the space is wide; the tooltip gives the HelloAsso answer (Nico, 2026-11-30).
-  - Changes from #324 (Nico, 2026-11-30), not built yet:
-    - Each step shows live counts for its Format: women, men, total and people with no Team. A step shows only people whose Membership has that Format.
+  - Changes from #324 (Nico, 2026-11-30), built in #393:
+    - Each step shows live counts for its Format in its summary, in place of "13 sur 15 affectées": women, men, total and people with no Team. A step shows only people whose Membership has that Format.
+    - The pool shows a grey pill with the Format and the Team name when the person plays in a Team of the other Format (for example "Foot à 7 : Tigers").
     - The level on a person row and in the pool is the Player Level, a number from 1 to 5. The Team card shows the average Player Level with one decimal (for example "moy. 3,2") in place of the Conf, Int and Déb counts.
     - Régularité has 5 pills: green "Tjs" (Tout le temps), green "Svt" (Régulièrement), yellow "1/2" (Une fois sur deux), yellow "Parf" (De temps en temps), grey "Rare" (Rarement), "–" when not answered. The full HelloAsso text shows in the tooltip and where the space is wide.
 

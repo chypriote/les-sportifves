@@ -71,6 +71,8 @@ function Gender({ gender }: { gender: Person["gender"] }) {
   return side === "women" ? <span className="gender-f">♀</span> : <span className="gender-m">♂</span>;
 }
 
+const hasFormat = (p: Person, format: Format) => (format === "five" ? p.fiveASide : p.sevenASide);
+
 const fullName = (p: Person) => `${p.firstName} ${p.surname}`;
 
 function Grip({ person, name }: { person: Person; name: string }) {
@@ -83,7 +85,7 @@ function Grip({ person, name }: { person: Person; name: string }) {
   );
 }
 
-function Step({ n, title, summary, open, children }: { n: number; title: string; summary?: string; open?: boolean; children: React.ReactNode }) {
+function Step({ n, title, summary, open, children }: { n: number; title: string; summary?: React.ReactNode; open?: boolean; children: React.ReactNode }) {
   const [isOpen, setOpen] = useState(open ?? false);
   return (
     <details className="draft-step" open={isOpen} onToggle={(e) => setOpen(e.currentTarget.open)}>
@@ -96,12 +98,16 @@ function Step({ n, title, summary, open, children }: { n: number; title: string;
   );
 }
 
+// A step shows the people whose Membership has its Format. A person with a simple membership is in no step.
 function FormatStep({ n, format, people, teams, open }: { n: number; format: Format; people: Person[]; teams: DraftTeam[]; open: boolean }) {
   const t = useT();
+  const lang = useLang();
   const fetcher = useFetcher<{ error?: string }>();
   const mine = teams.filter((x) => x.format === format);
   const placed = new Set(mine.flatMap((x) => x.playerIds));
-  const pool = people.filter((p) => !placed.has(p.personId));
+  const members = people.filter((p) => hasFormat(p, format));
+  const pool = members.filter((p) => !placed.has(p.personId));
+  const otherTeam = new Map(teams.filter((x) => x.format !== format).flatMap((x) => x.playerIds.map((id) => [id, x.name] as const)));
   const byId = new Map(people.map((p) => [p.personId, p]));
   const move = (personId: string, teamId: string | null) => fetcher.submit({ intent: "move", format, personId, teamId: teamId ?? "" }, { method: "post" });
   const dropOn = (teamId: string | null) => ({
@@ -124,13 +130,24 @@ function FormatStep({ n, format, people, teams, open }: { n: number; format: For
     </select>
   );
   const tally = (list: Person[]) => (
-    <span className="team-count">
-      <span className="gender-f">♀ {list.filter((p) => sideOf(p.gender) === "women").length}</span>
-      <span className="gender-m">♂ {list.filter((p) => sideOf(p.gender) === "men").length}</span>
-    </span>
+    <>
+      <span className="gender-f">♀ {list.filter((p) => sideOf(p.gender) === "women").length}</span> <span className="gender-m">♂ {list.filter((p) => sideOf(p.gender) === "men").length}</span>
+    </>
+  );
+  // A player with no Player Level does not count.
+  const average = (list: Person[]) => {
+    const levels = list.flatMap((p) => (p.playerLevel ? [p.playerLevel] : []));
+    if (!levels.length) return null;
+    const value = (levels.reduce((a, b) => a + b, 0) / levels.length).toFixed(1);
+    return t("draft.average").replace("{value}", lang === "fr" ? value.replace(".", ",") : value);
+  };
+  const summary = (
+    <>
+      {tally(members)} {t("draft.total").replace("{n}", String(members.length))} · {t("draft.noTeam").replace("{n}", String(pool.length))}
+    </>
   );
   return (
-    <Step n={n} title={t(five ? "draft.step.five" : "draft.step.seven")} summary={t("draft.assigned").replace("{done}", String(people.length - pool.length)).replace("{total}", String(people.length))} open={open}>
+    <Step n={n} title={t(five ? "draft.step.five" : "draft.step.seven")} summary={summary} open={open}>
       {fetcher.data?.error && <p role="alert">{t(`error.${fetcher.data.error}` as "error.captainFull")}</p>}
       <div className="draft-teams">
         {mine.map((team) => {
@@ -140,7 +157,10 @@ function FormatStep({ n, format, people, teams, open }: { n: number; format: For
               <div className="kit-bar" style={kitBar(team.kitHome)} />
               <div className="draft-team-head">
                 <strong>{team.name}</strong> <span className="mute">{list.length}</span>
-                {tally(list)}
+                <span className="team-count">
+                  {tally(list)}
+                  {average(list)}
+                </span>
               </div>
               {list.length === 0 && <p className="drop-zone">{t("draft.emptyTeam")}</p>}
               {list.map((p) => (
@@ -195,6 +215,12 @@ function FormatStep({ n, format, people, teams, open }: { n: number; format: For
                   </td>
                   <td>
                     <Gender gender={p.gender} /> {fullName(p)}
+                    {otherTeam.has(p.personId) && (
+                      <>
+                        {" "}
+                        <span className="pill neutral">{t("draft.otherTeam").replace("{format}", t(five ? "teams.seven" : "teams.five")).replace("{team}", otherTeam.get(p.personId)!)}</span>
+                      </>
+                    )}
                     <div className="phone-only">{moveSelect(p, "")}</div>
                   </td>
                   <td>
@@ -235,7 +261,7 @@ export default function AdminSeasonDraft() {
   }
   const unplaced = (format: Format) => {
     const placed = new Set(teams.filter((x) => x.format === format).flatMap((x) => x.playerIds));
-    return pool.some((p) => !placed.has(p.personId));
+    return pool.some((p) => hasFormat(p, format) && !placed.has(p.personId));
   };
   const openFive = unplaced("five") || !unplaced("seven");
   return (
