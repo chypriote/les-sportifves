@@ -318,7 +318,7 @@ export const en: Partial<Record<MessageKey, string>> = {
   "payment.type.all": "All types",
   "payment.type.membership": "Membership Fee",
   "payment.type.tournament": "Tournament",
-  "payment.tournament": "Tournament",
+  "payment.tournamentPick": "Tournament",
   "payment.payer": "Payer",
   "payment.suggestion": "Suggestion",
   "payment.associate": "Link",

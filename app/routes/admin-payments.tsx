@@ -237,7 +237,7 @@ function EditForm({
       </label>
       {type === "tournament" && (
         <label>
-          {t("payment.tournament")}
+          {t("payment.tournamentPick")}
           <select name="tournamentId" defaultValue={payment.tournamentId ?? ""}>
             <option value="" disabled />
             {tournaments.map((x) => (
