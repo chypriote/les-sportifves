@@ -162,8 +162,8 @@ describe("Team management", () => {
 
   it("refuses a save that breaks a rule, and writes nothing", async () => {
     const ok = { name: "Aigles", kitHome: [], kitAway: [], playerIds: ["p5a", "free"], captainIds: ["free"] };
-    expect(await saveTeam(env.DB, "t5a", { ...ok, captainIds: ["p5a", "free"] })).toEqual({ error: "captainTooMany" });
-    expect(await saveTeam(env.DB, "t7", { ...ok, captainIds: ["p7", "free", "cap7"] })).toEqual({ error: "captainTooMany" });
+    expect(await saveTeam(env.DB, "t5a", { ...ok, captainIds: ["p5a", "free"] })).toEqual({ error: "captainFull" });
+    expect(await saveTeam(env.DB, "t7", { ...ok, captainIds: ["p7", "free", "cap7"] })).toEqual({ error: "captainFull" });
     expect(await saveTeam(env.DB, "t5a", { ...ok, name: " " })).toEqual({ error: "teamName" });
     expect(await saveTeam(env.DB, "t5a", { ...ok, kitHome: ["red"] })).toEqual({ error: "teamColours" });
     expect(await saveTeam(env.DB, "t5a", { ...ok, playerIds: ["p5a", "outsider"] })).toEqual({ error: "playerNoMembership" });

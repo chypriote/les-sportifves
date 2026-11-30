@@ -595,7 +595,6 @@ export const fr = {
   "error.captainNoMembership": "Le capitaine doit avoir une adhésion pour cette saison.",
   "error.captainSame": "Le second capitaine doit être une autre personne que le premier.",
   "error.captainFive": "Une équipe de foot à 5 a un seul capitaine.",
-  "error.captainTooMany": "Trop de capitaines pour ce format.",
   "admin.team.edit": "Modifier",
   "admin.team.cancel": "Annuler",
   "admin.team.matches": "Matchs",

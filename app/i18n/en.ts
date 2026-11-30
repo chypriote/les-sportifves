@@ -454,7 +454,6 @@ export const en: Partial<Record<MessageKey, string>> = {
   "error.captainNoMembership": "The Captain needs a Membership for this Season.",
   "error.captainSame": "The second Captain must be another person than the first.",
   "error.captainFive": "A 5-a-side Team has one Captain.",
-  "error.captainTooMany": "Too many Captains for this format.",
   "admin.team.edit": "Edit",
   "admin.team.cancel": "Cancel",
   "admin.team.matches": "Fixtures",

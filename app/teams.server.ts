@@ -6,7 +6,7 @@ import { parseKit } from "./kits";
 import { activeMembership } from "./memberships.server";
 import type { NavAccess } from "./panel";
 
-export type TeamError = "teamName" | "teamFormat" | "teamNotFound" | "teamColours" | "captainNoMembership" | "captainSame" | "captainFive" | "captainFull" | "captainTooMany" | "playerNoMembership" | "notInTeam";
+export type TeamError = "teamName" | "teamFormat" | "teamNotFound" | "teamColours" | "captainNoMembership" | "captainSame" | "captainFive" | "captainFull" | "playerNoMembership" | "notInTeam";
 
 
 async function currentSeasonId(d1: D1Database) {
@@ -182,7 +182,7 @@ export async function saveTeam(
   const kitAway = parseKit(input.kitAway, five ? 0 : 3);
   if (kitHome === "invalid" || kitAway === "invalid") return { error: "teamColours" };
   const captains = [...new Set(input.captainIds)];
-  if (captains.length > (five ? 1 : 2)) return { error: "captainTooMany" };
+  if (captains.length > (five ? 1 : 2)) return { error: "captainFull" };
   const played = await setPlayers(d1, id, input.playerIds);
   if (played.error) return played;
   const kept = captains.filter((c) => input.playerIds.includes(c));
