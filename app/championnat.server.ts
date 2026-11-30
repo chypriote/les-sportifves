@@ -9,10 +9,11 @@ import {
   championnatSlots,
   fields,
   seasons,
+  teamPlayers,
   teams,
 } from "./db/schema";
 import { buildCalendar, isTime, type CalendarEvent } from "./calendar";
-import { byeDates, generate, imbalances, isWednesday, slotsOn, teamCounts, wednesdaysBetween, type Game, type Imbalance } from "./championnat";
+import { buildDays, byeDates, type DayView, generate, imbalances, isWednesday, slotsOn, teamCounts, wednesdaysBetween, type Game, type Imbalance } from "./championnat";
 import type { View } from "./views.server";
 
 export type ChampionnatError =
@@ -264,19 +265,34 @@ export async function cancelledDays(d1: D1Database, seasonId: string): Promise<s
   return rows.map((r) => r.date);
 }
 
-// What Adherents see: the published Fixtures of the current Season with names, and the cancelled Wednesdays.
-export async function getPublishedChampionnat(d1: D1Database, view: View | null) {
+// What Adherents see: the published Fixtures of the current Season, grouped by Wednesday. A draft is never shown, not even to Admins.
+export async function getPublishedChampionnat(d1: D1Database, view: View | null, personId: string | null = null) {
   const db = drizzle(d1);
+  const empty = {
+    fixtures: [] as Fixture[],
+    cancelled: [] as string[],
+    days: [] as DayView[],
+    teamNames: {} as Record<string, string>,
+    fieldNames: {} as Record<string, string>,
+    kits: {} as Record<string, string[] | null>,
+    ownTeamIds: [] as string[],
+  };
   const [season] = await db.select({ id: seasons.id }).from(seasons).where(eq(seasons.isCurrent, true));
-  if (!season) return { fixtures: [], cancelled: [], teamNames: {}, fieldNames: {} };
-  const fixtures = await visibleFixtures(d1, view, season.id);
-  const teamRows = await db.select({ id: teams.id, name: teams.name }).from(teams).where(eq(teams.seasonId, season.id));
+  if (!season || (view !== "admin" && view !== "adherent") || (await isDraft(d1, season.id))) return empty;
+  const fixtures = await loadGames(d1, season.id);
+  const cancelled = await cancelledDays(d1, season.id);
+  const teamRows = await db.select({ id: teams.id, name: teams.name, format: teams.format, kitHome: teams.kitHome, captainId: teams.captainId }).from(teams).where(eq(teams.seasonId, season.id));
   const fieldRows = await db.select({ id: fields.id, name: fields.name }).from(fields);
+  const five = teamRows.filter((t) => t.format === "five").sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
+  const played = personId ? new Set((await db.select({ teamId: teamPlayers.teamId }).from(teamPlayers).where(eq(teamPlayers.personId, personId))).map((r) => r.teamId)) : new Set<string>();
   return {
     fixtures,
-    cancelled: (view === "admin" || view === "adherent") && !(await isDraft(d1, season.id)) ? await cancelledDays(d1, season.id) : [],
+    cancelled,
+    days: buildDays(fixtures, cancelled, five.map((t) => t.id)),
     teamNames: Object.fromEntries(teamRows.map((t) => [t.id, t.name])),
     fieldNames: Object.fromEntries(fieldRows.map((f) => [f.id, f.name])),
+    kits: Object.fromEntries(five.map((t) => [t.id, t.kitHome])),
+    ownTeamIds: five.filter((t) => played.has(t.id) || (personId !== null && t.captainId === personId)).map((t) => t.id),
   };
 }
 
