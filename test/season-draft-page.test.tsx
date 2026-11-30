@@ -103,6 +103,16 @@ describe("/admin/seasons/draft", () => {
     expect(five).toContain('<span class="reg" title="Pas de réponse">–</span>');
   });
 
+  it("writes the Régularité in full with the text of the HelloAsso form", () => {
+    const { five } = render(
+      ["always", "often", "half", "sometimes", "rarely"].map((regularity) => person(regularity, { regularity })),
+      [team("f1", "five")],
+    );
+    for (const text of ["Tout le temps", "Régulièrement", "Une fois sur deux", "De temps en temps", "Rarement"]) {
+      expect(five).toContain(`<span class="full">${text}</span>`);
+    }
+  });
+
   it("marks in the pool a person who plays in a Team of the other Format", () => {
     const { five, seven } = render(
       [person("Ada", { sevenASide: true }), person("Bob", { sevenASide: true })],

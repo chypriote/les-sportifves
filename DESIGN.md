@@ -222,8 +222,9 @@ Extracted from the 40 chosen mockups in the last pass before the page build (#26
 | Role icons | Left of the name, 15px, no text, in this order: shield (Admin), "C" (Capitaine), archive (Ancien.ne). Tooltip = role name only. No icon for Référent.e séance. | `/admin/people`, `/admin/people/:id` |
 | Archive icon | Tool line toggle that shows old records, hidden by default. On a record, the same icon left of the name, tooltip "Ancien.ne", "Saison passée", "Archivé". | Admin lists, `/opponents/:id` |
 | Gender mark | Coloured sign, no background: ♀ `gender-f`, ♂ `gender-m` (non-binary women ♀, non-binary men ♂). | `/sessions/:id`, Admin Tournament, Draft Season |
-| Level pill | "Déb." neutral, "Inter." warning, "Conf." positive; tooltip gives the full word. | Admin Tournament, Draft Season |
-| Régularité pill | Foot à 5 only. The HelloAsso answer, short: "Tjs" (Tout le temps) positive, "Svt" (Régulièrement) warning, "Parf" (De temps en temps) neutral, "–" when not answered. In full ("Toujours", "Souvent", "Parfois") where the space is wide: a Team card from 400px, the pool table on desktop. The tooltip gives the HelloAsso answer. | Draft Season |
+| Level pill | "Déb." neutral, "Inter." warning, "Conf." positive; tooltip gives the full word. | Admin Tournament |
+| Player Level pill | The Player Level, a number from 1 to 5, neutral; nothing when not answered. The tooltip gives the number, with its meaning for 1 and 5. A Team card shows the average with one decimal ("moy. 3,2"). | Draft Season |
+| Régularité pill | Foot à 5 only. The HelloAsso answer, short, 5 pills: "Tjs" (Tout le temps) positive, "Svt" (Régulièrement) positive, "1/2" (Une fois sur deux) warning, "Parf" (De temps en temps) warning, "Rare" (Rarement) neutral, "–" when not answered. The full HelloAsso text where the space is wide (a Team card from 400px, the pool table on desktop) and in the tooltip. | Draft Season |
 | Link icon | 15px, `pill-ink` when set, `warn-ink` when missing, `mute` when optional and empty; tooltip says which. | Admin Tournaments, Open Events, Seasons |
 | Initials circle | Round, initials. In the Team colour on a Team page, with a text colour that stays readable; navy with mint text elsewhere. | Navbar, `/me`, Team pages |
 | Tooltip | `nav` box, `nav-ink` text, 11px, 6px corners. One component; no native `title`. | Every icon |

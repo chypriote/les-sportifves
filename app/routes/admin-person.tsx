@@ -86,13 +86,21 @@ export async function action({ request, params }: Route.ActionArgs) {
     if (answers.error) return { error: answers.error };
     return updateMembership(env.DB, formText(form, "membershipId"), { ...membershipFields(form), ...answers.value });
   }
-  if (intent === "addPayment" || intent === "editPayment") {
+  if (intent === "addPayment") {
     const parsed = manualPaymentFields(form);
     if (parsed.error) return { error: parsed.error };
-    if (intent === "addPayment") return addManualPayment(env.DB, { ...parsed.value, personId: params.id });
-    return updateManualPayment(env.DB, formText(form, "paymentId"), parsed.value);
+    return addManualPayment(env.DB, { ...parsed.value, personId: params.id });
   }
-  if (intent === "deletePayment") return deletePayment(env.DB, formText(form, "paymentId"));
+  if (intent === "editPayment") {
+    const paymentId = formText(form, "paymentId");
+    const parsed = manualPaymentFields(form);
+    const result = parsed.error ? { error: parsed.error } : await updateManualPayment(env.DB, paymentId, parsed.value, params.id);
+    if (!result.error) return {};
+    // The typed values go back to the form.
+    const values = { seasonId: formText(form, "seasonId"), paidAt: formText(form, "paidAt"), amount: formText(form, "amount"), type: formText(form, "type") };
+    return { error: result.error, paymentId, values };
+  }
+  if (intent === "deletePayment") return deletePayment(env.DB, formText(form, "paymentId"), params.id);
   if (intent === "setSessionLead") {
     return setSessionLead(env.DB, params.id, formText(form, "seasonId"), form.get("isLead") === "on", today());
   }
@@ -184,13 +192,20 @@ function NoteItem({ note }: { note: Data["notes"][number] }) {
   );
 }
 
-function ManualPaymentFields({ seasons, payment }: { seasons: Data["seasons"]; payment?: Data["payments"][number] }) {
+type RefusedEdit = { error: string; values: { seasonId: string; paidAt: string; amount: string; type: string } };
+
+// The field that each error is about.
+const ERROR_FIELD: Record<string, string> = { season: "seasonId", date: "paidAt", amount: "amount", type: "type" };
+
+function ManualPaymentFields({ seasons, payment, refused }: { seasons: Data["seasons"]; payment?: Data["payments"][number]; refused?: RefusedEdit }) {
   const t = useT();
+  const typed = refused?.values;
+  const bad = (name: string) => (refused && ERROR_FIELD[refused.error] === name ? { "aria-invalid": true as const } : {});
   return (
     <>
       <label>
         {t("membership.season")}{" "}
-        <select name="seasonId" defaultValue={payment?.seasonId ?? seasons.find((s) => s.isCurrent)?.id}>
+        <select name="seasonId" defaultValue={typed?.seasonId ?? payment?.seasonId ?? seasons.find((s) => s.isCurrent)?.id} {...bad("seasonId")}>
           {seasons.map((s) => (
             <option key={s.id} value={s.id}>
               {s.name}
@@ -199,22 +214,29 @@ function ManualPaymentFields({ seasons, payment }: { seasons: Data["seasons"]; p
         </select>
       </label>
       <label>
-        {t("payment.date")} <input type="date" name="paidAt" defaultValue={payment?.paidAt} required />
+        {t("payment.date")} <input type="date" name="paidAt" defaultValue={typed?.paidAt ?? payment?.paidAt} required {...bad("paidAt")} />
       </label>
       <label>
-        {t("payment.amount")} <input name="amount" inputMode="decimal" defaultValue={payment ? euros(payment.amountCents) : ""} required />
+        {t("payment.amount")} <input name="amount" inputMode="decimal" defaultValue={typed?.amount ?? (payment ? euros(payment.amountCents) : "")} required {...bad("amount")} />
       </label>
       <label>
-        {t("payment.manualType")} <input name="type" defaultValue={payment?.manualType ?? ""} required />
+        {t("payment.manualType")} <input name="type" defaultValue={typed?.type ?? payment?.manualType ?? ""} required {...bad("type")} />
       </label>
     </>
   );
 }
 
-function PaymentItem({ payment, seasons }: { payment: Data["payments"][number]; seasons: Data["seasons"] }) {
+// refused: the edit of this Payment that the server just refused. Its form stays open until the Admin sends it again or cancels.
+function PaymentItem({ payment, seasons, refused }: { payment: Data["payments"][number]; seasons: Data["seasons"]; refused?: RefusedEdit }) {
   const t = useT();
   const fmt = useDates();
   const [mode, setMode] = useState<"view" | "edit" | "confirm">("view");
+  const [closed, setClosed] = useState<RefusedEdit>();
+  const reopened = refused !== undefined && refused !== closed;
+  const closeEdit = () => {
+    setMode("view");
+    setClosed(refused);
+  };
   const manual = payment.manualType !== null;
   return (
     <li>
@@ -228,7 +250,7 @@ function PaymentItem({ payment, seasons }: { payment: Data["payments"][number]; 
           {payment.priceName && <small className="payments-sub">{payment.priceName}</small>}
           {euros(payment.amountCents)} €
         </strong>
-        {manual && mode === "view" && (
+        {manual && mode === "view" && !reopened && (
           <span className="note-actions">
             <button type="button" className="secondary icon-button" aria-label={t("payment.edit")} onClick={() => setMode("edit")}>
               ✎
@@ -239,14 +261,14 @@ function PaymentItem({ payment, seasons }: { payment: Data["payments"][number]; 
           </span>
         )}
       </div>
-      {mode === "edit" && (
-        <Form method="post" onSubmit={() => setMode("view")}>
+      {(mode === "edit" || reopened) && (
+        <Form method="post" onSubmit={closeEdit}>
           <input type="hidden" name="intent" value="editPayment" />
           <input type="hidden" name="paymentId" value={payment.id} />
-          <ManualPaymentFields seasons={seasons} payment={payment} />
+          <ManualPaymentFields seasons={seasons} payment={payment} refused={reopened ? refused : undefined} />
           <div className="form-actions buttons">
             <button type="submit">{t("save")}</button>
-            <button type="button" className="secondary" onClick={() => setMode("view")}>
+            <button type="button" className="secondary" onClick={closeEdit}>
               {t("person.cancel")}
             </button>
           </div>
@@ -318,6 +340,7 @@ export default function AdminPerson() {
   const result = useActionData<typeof action>();
   const photo = useFetcher<typeof action>();
   const [editing, setEditing] = useState(false);
+  const refusedEdit = result && "paymentId" in result ? result : undefined;
   const seasonSelect = (
     <select name="seasonId" defaultValue={seasons.find((s) => s.isCurrent)?.id}>
       {seasons.map((s) => (
@@ -464,7 +487,7 @@ export default function AdminPerson() {
                 String(group.rows.length),
                 <ul className="payment-rows">
                   {group.rows.map((p) => (
-                    <PaymentItem key={p.id} payment={p} seasons={seasons} />
+                    <PaymentItem key={p.id} payment={p} seasons={seasons} refused={refusedEdit?.paymentId === p.id ? refusedEdit : undefined} />
                   ))}
                 </ul>,
               ),

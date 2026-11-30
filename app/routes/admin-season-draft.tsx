@@ -55,7 +55,7 @@ function Regularity({ value }: { value: Person["regularity"] }) {
   );
 }
 
-function Level({ value }: { value: Person["playerLevel"] }) {
+function PlayerLevelPill({ value }: { value: Person["playerLevel"] }) {
   const t = useT();
   if (!value) return null;
   return (
@@ -171,7 +171,7 @@ function FormatStep({ n, format, people, teams, open }: { n: number; format: For
                     {fullName(p)}
                     {p.teamPreference && <q className="request">{p.teamPreference}</q>}
                   </span>
-                  <Level value={p.playerLevel} />
+                  <PlayerLevelPill value={p.playerLevel} />
                   {five && <Regularity value={p.regularity} />}
                   <button
                     type="button"
@@ -224,7 +224,7 @@ function FormatStep({ n, format, people, teams, open }: { n: number; format: For
                     <div className="phone-only">{moveSelect(p, "")}</div>
                   </td>
                   <td>
-                    <Level value={p.playerLevel} />
+                    <PlayerLevelPill value={p.playerLevel} />
                   </td>
                   {five && (
                     <td>
