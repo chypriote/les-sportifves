@@ -18,12 +18,13 @@ const loaderData = {
   licences: [],
   payments: [payment, { ...payment, id: "m2", manualType: "Don" }],
   status: { isCaptain: false, isFormer: false, teams: [] },
+  isSelf: false,
 };
 
-const render = (actionData?: object) => {
+const render = (actionData?: object, data: object = loaderData) => {
   const Stub = createRoutesStub([{ id: "root", path: "*", Component: AdminPerson as never }]);
   return renderToString(
-    <Stub initialEntries={["/admin/people/ada"]} hydrationData={{ loaderData: { root: loaderData }, ...(actionData ? { actionData: { root: actionData } } : {}) }} />,
+    <Stub initialEntries={["/admin/people/ada"]} hydrationData={{ loaderData: { root: data }, ...(actionData ? { actionData: { root: actionData } } : {}) }} />,
   ).replaceAll("<!-- -->", "");
 };
 
@@ -44,5 +45,17 @@ describe("/admin/people/:id, manual Payments", () => {
     expect(input("paidAt")).toContain('value="2026-12-24"');
     expect(input("type")).toContain('value="Avoir"');
     expect(input("type")).not.toContain("aria-invalid");
+  });
+});
+
+describe("/admin/people/:id, Admin role", () => {
+  const adminSwitch = (html: string) => html.split("<input").find((tag) => tag.includes('name="isAdmin"'))!.split(">")[0];
+
+  it("lets an Admin change the role of another person", () => {
+    expect(adminSwitch(render())).not.toContain("disabled");
+  });
+
+  it("locks the switch on the Admin's own page", () => {
+    expect(adminSwitch(render(undefined, { ...loaderData, person: { ...loaderData.person, isAdmin: true }, isSelf: true }))).toContain("disabled");
   });
 });

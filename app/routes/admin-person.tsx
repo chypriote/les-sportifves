@@ -48,6 +48,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
     licences: await listOwnLicences(env.DB, params.id),
     payments: await paymentsOfPerson(env.DB, params.id),
     status: await getPersonStatus(env.DB, page.person, today()),
+    isSelf: actor.personId === params.id,
   };
 }
 
@@ -68,6 +69,8 @@ export async function action({ request, params }: Route.ActionArgs) {
       return updatePerson(env.DB, params.id, parsed.value);
     },
     setAdmin: async () => {
+      // An Admin cannot remove their own Admin role.
+      if (actor.personId === params.id) throw new Response(null, { status: 403 });
       await setAdmin(env.DB, params.id, form.get("isAdmin") === "on");
       return {} as NoError;
     },
@@ -106,7 +109,7 @@ function bySeason<T extends { seasonId: string }>(rows: T[], seasons: Data["seas
     .filter((group) => group.rows.length > 0);
 }
 
-function Switch({ intent, name, checked, label, fields }: { intent: string; name: string; checked: boolean; label: string; fields?: Record<string, string> }) {
+function Switch({ intent, name, checked, label, fields, disabled }: { intent: string; name: string; checked: boolean; label: string; fields?: Record<string, string>; disabled?: boolean }) {
   return (
     <Form method="post" className="switch-line">
       <input type="hidden" name="intent" value={intent} />
@@ -114,7 +117,7 @@ function Switch({ intent, name, checked, label, fields }: { intent: string; name
         <input key={key} type="hidden" name={key} value={value} />
       ))}
       <label>
-        <input type="checkbox" role="switch" className="switch" name={name} defaultChecked={checked} onChange={(e) => e.currentTarget.form?.requestSubmit()} />
+        <input type="checkbox" role="switch" className="switch" name={name} defaultChecked={checked} disabled={disabled} onChange={(e) => e.currentTarget.form?.requestSubmit()} />
         {label}
       </label>
     </Form>
@@ -327,7 +330,7 @@ export default function AdminPerson() {
   const errorText = useErrorText();
   const fmt = useDates();
   const prefix = useLang() === "en" ? "/en" : "";
-  const { person, memberships, seasons, notes, proRata, certificates, licences, payments, status } = useLoaderData<typeof loader>();
+  const { person, memberships, seasons, notes, proRata, certificates, licences, payments, status, isSelf } = useLoaderData<typeof loader>();
   const result = useActionData<typeof action>();
   const photo = useFetcher<typeof action>();
   const [editing, setEditing] = useState(false);
@@ -384,7 +387,7 @@ export default function AdminPerson() {
           <InfoCard person={person} editing={editing} setEditing={setEditing} />
           <section className="card">
             <h2>{t("admin.role")}</h2>
-            <Switch intent="setAdmin" name="isAdmin" checked={person.isAdmin} label={t("admin.role")} />
+            <Switch intent="setAdmin" name="isAdmin" checked={person.isAdmin} label={t("admin.role")} disabled={isSelf} />
           </section>
         </div>
 

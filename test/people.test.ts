@@ -218,6 +218,17 @@ describe("Admin pages", () => {
     await call("person", "action", "/admin/people/p1", cookie, form({ intent: "setAdmin" }));
     expect(await viewFor(env.DB, "ada@example.org", "2026-12-05")).toBe("visitor");
   });
+
+  it("refuse an Admin who removes their own Admin role", async () => {
+    const cookie = await cookieFor("boss@example.org");
+    const page = (await callRoute(personLoader, { path: "/admin/people/boss", cookie, params: { id: "boss" } })) as { isSelf: boolean };
+    expect(page.isSelf).toBe(true);
+    expect(((await call("person", "loader", "/admin/people/p1", cookie)) as { isSelf: boolean }).isSelf).toBe(false);
+
+    const res = (await callRoute(personAction, { path: "/admin/people/boss", cookie, params: { id: "boss" } }, form({ intent: "setAdmin" }))) as Response;
+    expect(res.status).toBe(403);
+    expect(await viewFor(env.DB, "boss@example.org", "2026-12-05")).toBe("admin");
+  });
 });
 
 describe("Admin people list", () => {

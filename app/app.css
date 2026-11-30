@@ -3030,6 +3030,11 @@ details.accordion summary::-webkit-details-marker {
   left: 14px;
 }
 
+.switch:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 .switch-line {
   margin-top: var(--space-2);
 }
