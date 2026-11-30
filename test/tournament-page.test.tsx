@@ -26,7 +26,7 @@ beforeEach(async () => {
   ]);
   await db.insert(memberships).values({ id: "m", personId: "ada", seasonId: "s" });
   await db.insert(tournamentParticipations).values([
-    { id: "p-ada", tournamentId: "t1", personId: "ada", level: "confirmed", playWith: "Guy" },
+    { id: "p-ada", tournamentId: "t1", personId: "ada", level: "advanced", playWith: "Guy" },
     { id: "p-guest", tournamentId: "t1", personId: "guest" },
   ]);
 });
@@ -36,7 +36,7 @@ describe("participations on the page", () => {
     const rows = (await getTournamentPage(env.DB, "t1"))!.participants;
     const ada = rows.find((p) => p.id === "p-ada")!;
     const guest = rows.find((p) => p.id === "p-guest")!;
-    expect([ada.isAdherent, ada.level, ada.playWith, ada.gender]).toEqual([true, "confirmed", "Guy", "woman"]);
+    expect([ada.isAdherent, ada.level, ada.playWith, ada.gender]).toEqual([true, "advanced", "Guy", "woman"]);
     expect([guest.isAdherent, guest.level]).toEqual([false, null]);
   });
 });
