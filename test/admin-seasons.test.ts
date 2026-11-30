@@ -4,6 +4,7 @@ import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import { beforeEach, describe, expect, it } from "vitest";
 import { memberships, payments, people, seasons, teams } from "../app/db/schema";
+import { addManualPayment } from "../app/payments.server";
 import { createDraftSeason, listSeasonOverviews, updateSeason } from "../app/seasons.server";
 
 const db = drizzle(env.DB);
@@ -38,6 +39,12 @@ describe("Season overviews", () => {
     expect(all.map((s) => s.id)).toEqual(["2026-27", "2025-26"]);
     expect(all[0]).toMatchObject({ adherents: 2, payments: 2, toLink: 1, lastPaymentDate: "2026-09-05T10:00:00Z" });
     expect(all[1]).toMatchObject({ adherents: 1, payments: 0, toLink: 0, lastPaymentDate: null });
+  });
+
+  it("keeps manual Payments out of the count", async () => {
+    await addManualPayment(env.DB, { personId: "ada", seasonId: "2026-27", paidAt: "2026-12-01", amountCents: -1000, type: "Remboursement" });
+    const all = await listSeasonOverviews(env.DB);
+    expect(all[0]).toMatchObject({ payments: 2, lastPaymentDate: "2026-09-05T10:00:00Z" });
   });
 
   it("shows the Draft Season next to the others", async () => {

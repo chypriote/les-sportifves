@@ -22,7 +22,7 @@ import {
 } from "../people.server";
 import { listOwnLicences } from "../licences.server";
 import { euros } from "../payments";
-import { paymentsOfPerson, proRataFor } from "../payments.server";
+import { addManualPayment, deletePayment, manualPaymentFields, paymentsOfPerson, proRataFor, updateManualPayment } from "../payments.server";
 import { setSessionLead } from "../sessions.server";
 import { requireAdminPerson, today } from "../session.server";
 import type { Route } from "./+types/admin-person";
@@ -82,6 +82,13 @@ export async function action({ request, params }: Route.ActionArgs) {
   if (intent === "updateMembership") {
     return updateMembership(env.DB, formText(form, "membershipId"), membershipFields(form));
   }
+  if (intent === "addPayment" || intent === "editPayment") {
+    const parsed = manualPaymentFields(form);
+    if (parsed.error) return { error: parsed.error };
+    if (intent === "addPayment") return addManualPayment(env.DB, { ...parsed.value, personId: params.id });
+    return updateManualPayment(env.DB, formText(form, "paymentId"), parsed.value);
+  }
+  if (intent === "deletePayment") return deletePayment(env.DB, formText(form, "paymentId"));
   if (intent === "setSessionLead") {
     return setSessionLead(env.DB, params.id, formText(form, "seasonId"), form.get("isLead") === "on", today());
   }
@@ -161,6 +168,88 @@ function NoteItem({ note }: { note: Data["notes"][number] }) {
           <input type="hidden" name="intent" value="deleteNote" />
           <input type="hidden" name="noteId" value={note.id} />
           <span>{t("notes.confirmDelete")}</span>
+          <button type="submit" className="danger-fill">
+            {t("notes.confirmYes")}
+          </button>
+          <button type="button" className="secondary" onClick={() => setMode("view")}>
+            {t("person.cancel")}
+          </button>
+        </Form>
+      )}
+    </li>
+  );
+}
+
+function ManualPaymentFields({ seasons, payment }: { seasons: Data["seasons"]; payment?: Data["payments"][number] }) {
+  const t = useT();
+  return (
+    <>
+      <label>
+        {t("membership.season")}{" "}
+        <select name="seasonId" defaultValue={payment?.seasonId ?? seasons.find((s) => s.isCurrent)?.id}>
+          {seasons.map((s) => (
+            <option key={s.id} value={s.id}>
+              {s.name}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label>
+        {t("payment.date")} <input type="date" name="paidAt" defaultValue={payment?.paidAt} required />
+      </label>
+      <label>
+        {t("payment.amount")} <input name="amount" inputMode="decimal" defaultValue={payment ? euros(payment.amountCents) : ""} required />
+      </label>
+      <label>
+        {t("payment.manualType")} <input name="type" defaultValue={payment?.manualType ?? ""} required />
+      </label>
+    </>
+  );
+}
+
+function PaymentItem({ payment, seasons }: { payment: Data["payments"][number]; seasons: Data["seasons"] }) {
+  const t = useT();
+  const fmt = useDates();
+  const [mode, setMode] = useState<"view" | "edit" | "confirm">("view");
+  const manual = payment.manualType !== null;
+  return (
+    <li>
+      <div className="payment-line">
+        <span>
+          {manual ? payment.manualType : payment.tournamentDate ? `${t("payment.tournament")} ${fmt.date(payment.tournamentDate)}` : t("payment.membership")}
+          {manual && <span className="pill neutral">{t("payment.manual")}</span>}
+        </span>
+        <span className="mute">{fmt.date(payment.paidAt)}</span>
+        <strong>{euros(payment.amountCents)} €</strong>
+        {manual && mode === "view" && (
+          <span className="note-actions">
+            <button type="button" className="secondary icon-button" aria-label={t("payment.edit")} onClick={() => setMode("edit")}>
+              ✎
+            </button>
+            <button type="button" className="secondary icon-button danger" aria-label={t("payment.delete")} onClick={() => setMode("confirm")}>
+              ×
+            </button>
+          </span>
+        )}
+      </div>
+      {mode === "edit" && (
+        <Form method="post" onSubmit={() => setMode("view")}>
+          <input type="hidden" name="intent" value="editPayment" />
+          <input type="hidden" name="paymentId" value={payment.id} />
+          <ManualPaymentFields seasons={seasons} payment={payment} />
+          <div className="form-actions buttons">
+            <button type="submit">{t("save")}</button>
+            <button type="button" className="secondary" onClick={() => setMode("view")}>
+              {t("person.cancel")}
+            </button>
+          </div>
+        </Form>
+      )}
+      {mode === "confirm" && (
+        <Form method="post" className="confirm-step" onSubmit={() => setMode("view")}>
+          <input type="hidden" name="intent" value="deletePayment" />
+          <input type="hidden" name="paymentId" value={payment.id} />
+          <span>{t("payment.confirmDelete")}</span>
           <button type="submit" className="danger-fill">
             {t("notes.confirmYes")}
           </button>
@@ -337,15 +426,21 @@ export default function AdminPerson() {
                 String(group.rows.length),
                 <ul className="payment-rows">
                   {group.rows.map((p) => (
-                    <li key={p.id}>
-                      <span>{p.tournamentDate ? `${t("payment.tournament")} ${fmt.date(p.tournamentDate)}` : t("payment.membership")}</span>
-                      <span className="mute">{fmt.date(p.paidAt)}</span>
-                      <strong>{euros(p.amountCents)} €</strong>
-                    </li>
+                    <PaymentItem key={p.id} payment={p} seasons={seasons} />
                   ))}
                 </ul>,
               ),
             )}
+            <details>
+              <summary>{t("payment.manualAdd")}</summary>
+              <Form method="post">
+                <input type="hidden" name="intent" value="addPayment" />
+                <ManualPaymentFields seasons={seasons} />
+                <div className="form-actions buttons">
+                  <button type="submit">{t("payment.manualAdd")}</button>
+                </div>
+              </Form>
+            </details>
           </section>
         </div>
       </div>
