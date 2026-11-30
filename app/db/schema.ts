@@ -351,6 +351,9 @@ export const teams = sqliteTable(
     captainId: text("captain_id").references(() => people.id),
     // The random part of a 7-a-side Team's iCal link. Made on first use; never changed.
     icalToken: text("ical_token"),
+    // Jersey colours. A 5-a-side Team has one home colour and no away kit; see app/kits.ts.
+    kitHome: text("kit_home", { mode: "json" }).$type<string[]>(),
+    kitAway: text("kit_away", { mode: "json" }).$type<string[]>(),
   },
   (t) => [index("teams_season").on(t.seasonId), uniqueIndex("teams_ical_token").on(t.icalToken)],
 );
@@ -518,6 +521,8 @@ export const settings = sqliteTable("settings", {
 export const opponents = sqliteTable("opponents", {
   id: text("id").primaryKey(),
   name: text("name").notNull(),
+  kitHome: text("kit_home", { mode: "json" }).$type<string[]>(),
+  kitAway: text("kit_away", { mode: "json" }).$type<string[]>(),
 });
 
 export const FIXTURE_STATUSES = ["scheduled", "postponed", "cancelled"] as const;

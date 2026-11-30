@@ -309,6 +309,7 @@ export const en: Partial<Record<MessageKey, string>> = {
   "admin.teams.remove": "Remove the team",
   "error.teamName": "The team name is required.",
   "error.teamFormat": "This format is not valid.",
+  "error.teamColours": "These colours are not valid.",
   "error.teamNotFound": "This team does not exist.",
   "error.captainNoMembership": "The Captain needs a Membership for this Season.",
   "error.playerNoMembership": "Every player needs a Membership for this Season.",
@@ -403,6 +404,7 @@ export const en: Partial<Record<MessageKey, string>> = {
   "error.fixtureScore": "The score needs both numbers, or none.",
   "error.fixtureNotFound": "This Fixture does not exist.",
   "error.opponentName": "The Opponent needs a name.",
+  "error.opponentColours": "These colours are not valid.",
   "error.opponentNotFound": "This Opponent does not exist.",
   "error.opponentHasFixtures": "This Opponent has Fixtures and cannot be deleted.",
 

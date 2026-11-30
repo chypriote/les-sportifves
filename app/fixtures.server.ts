@@ -1,6 +1,7 @@
 import { and, asc, count, eq, inArray, isNull } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import { buildCalendar, type CalendarEvent } from "./calendar";
+import { parseKit } from "./kits";
 import { FIXTURE_STATUSES, fields, fixtures, opponents, seasons, teams, type FixtureStatus } from "./db/schema";
 
 export type FixtureError =
@@ -13,6 +14,7 @@ export type FixtureError =
   | "fixtureScore"
   | "fixtureNotFound"
   | "opponentName"
+  | "opponentColours"
   | "opponentNotFound"
   | "opponentMergeSame"
   | "opponentHasFixtures";
@@ -164,6 +166,14 @@ export async function renameOpponent(d1: D1Database, id: string, name: string): 
   const clean = name.trim();
   if (!clean) return { error: "opponentName" };
   const [row] = await drizzle(d1).update(opponents).set({ name: clean }).where(eq(opponents.id, id)).returning({ id: opponents.id });
+  return row ? {} : { error: "opponentNotFound" };
+}
+
+export async function setOpponentKits(d1: D1Database, id: string, input: { home: string[]; away: string[] }): Promise<{ error?: FixtureError }> {
+  const kitHome = parseKit(input.home);
+  const kitAway = parseKit(input.away);
+  if (kitHome === "invalid" || kitAway === "invalid") return { error: "opponentColours" };
+  const [row] = await drizzle(d1).update(opponents).set({ kitHome, kitAway }).where(eq(opponents.id, id)).returning({ id: opponents.id });
   return row ? {} : { error: "opponentNotFound" };
 }
 
