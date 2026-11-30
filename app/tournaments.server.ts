@@ -1,17 +1,17 @@
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, gte } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import type { HelloAssoClient, HelloAssoPayment } from "./helloasso.server";
-import { fields, payments, people, seasons, sundayTeams, sundayTournaments, tournamentParticipations } from "./db/schema";
+import { fields, payments, people, seasons, settings, sundayTeams, sundayTournaments, tournamentParticipations } from "./db/schema";
 import { peopleWithEmail } from "./payments.server";
 import { createPerson } from "./people.server";
 import { shortNames } from "./adherents";
 import { isTime } from "./calendar";
-import { firstSundays } from "./tournaments";
+import { firstSundays, formSlugFromLink } from "./tournaments";
 
-export type TournamentError = "tournament" | "season" | "date" | "field" | "status" | "formSlug" | "time" | "person" | "participation";
+export type TournamentError = "tournament" | "season" | "date" | "field" | "status" | "formSlug" | "formLink" | "time" | "person" | "participation";
 export type TournamentImportResult = { created: number; guests: number; skipped: number; ambiguous: number };
 
-const SLUG = /^[a-z0-9][a-z0-9-]*$/;
+const FIELD_KEY = "tournamentFieldId";
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 // Makes the Sunday Tournaments the Season lacks; one an Admin moved or cancelled is not made again.
@@ -20,12 +20,15 @@ export async function ensureTournaments(d1: D1Database, seasonId: string): Promi
   const [season] = await db.select().from(seasons).where(eq(seasons.id, seasonId));
   if (!season) return;
   const known = new Set((await db.select({ month: sundayTournaments.month }).from(sundayTournaments).where(eq(sundayTournaments.seasonId, seasonId))).map((r) => r.month));
-  const [field] = await db
-    .select({ id: fields.id })
-    .from(fields)
-    .where(and(eq(fields.isUsed, true), eq(fields.fiveASide, true)))
-    .orderBy(asc(fields.name))
-    .limit(1);
+  const [field] = [
+    ...(await db.select({ id: fields.id }).from(fields).innerJoin(settings, eq(settings.value, fields.id)).where(eq(settings.key, FIELD_KEY))),
+    ...(await db
+      .select({ id: fields.id })
+      .from(fields)
+      .where(and(eq(fields.isUsed, true), eq(fields.fiveASide, true)))
+      .orderBy(asc(fields.name))
+      .limit(1)),
+  ];
   for (const { month, date } of firstSundays(season.startDate, season.endDate)) {
     if (known.has(month)) continue;
     await db
@@ -40,31 +43,47 @@ async function getTournament(d1: D1Database, id: string) {
   return row;
 }
 
+export async function getTournamentFieldId(d1: D1Database): Promise<string | null> {
+  const [row] = await drizzle(d1).select({ value: settings.value }).from(settings).where(eq(settings.key, FIELD_KEY));
+  return row?.value ?? null;
+}
+
+const parisToday = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(new Date());
+
+// Upcoming Sunday Tournaments follow the setting; past ones keep the Field they had.
+export async function setTournamentField(d1: D1Database, fieldId: string, today = parisToday()): Promise<{ error?: TournamentError }> {
+  const db = drizzle(d1);
+  const [field] = await db.select({ id: fields.id }).from(fields).where(and(eq(fields.id, fieldId), eq(fields.isUsed, true)));
+  if (!field) return { error: "field" };
+  await db
+    .insert(settings)
+    .values({ key: FIELD_KEY, value: fieldId })
+    .onConflictDoUpdate({ target: settings.key, set: { value: fieldId } });
+  await db.update(sundayTournaments).set({ fieldId }).where(gte(sundayTournaments.date, today));
+  return {};
+}
+
 export async function updateTournament(
   d1: D1Database,
   id: string,
-  v: { date: string; fieldId: string | null; status: string; startTime?: string; registrationFormSlug: string; paymentFormSlug: string },
+  v: { date: string; status: string; startTime?: string; registrationFormLink: string; paymentFormLink: string },
 ): Promise<{ error?: TournamentError }> {
   if (!(await getTournament(d1, id))) return { error: "tournament" };
   if (!DATE.test(v.date) || Number.isNaN(Date.parse(v.date))) return { error: "date" };
   if (v.status !== "scheduled" && v.status !== "cancelled") return { error: "status" };
-  if (v.fieldId) {
-    const [field] = await drizzle(d1).select({ id: fields.id }).from(fields).where(eq(fields.id, v.fieldId));
-    if (!field) return { error: "field" };
-  }
   const startTime = v.startTime?.trim();
   if (startTime && !isTime(startTime)) return { error: "time" };
-  const slugs = [v.registrationFormSlug, v.paymentFormSlug].map((s) => s.trim().toLowerCase());
-  if (slugs.some((s) => s && !SLUG.test(s))) return { error: "formSlug" };
+  const links = [v.registrationFormLink, v.paymentFormLink].map((l) => l.trim());
+  const slugs = links.map((l) => (l ? formSlugFromLink(l) : null));
+  if (links.some((l, i) => l && !slugs[i])) return { error: "formLink" };
   await drizzle(d1)
     .update(sundayTournaments)
     .set({
       date: v.date,
-      fieldId: v.fieldId || null,
       status: v.status,
       ...(startTime === undefined ? {} : { startTime: startTime || null }),
-      registrationFormSlug: slugs[0] || null,
-      paymentFormSlug: slugs[1] || null,
+      registrationFormSlug: slugs[0],
+      paymentFormSlug: slugs[1],
     })
     .where(eq(sundayTournaments.id, id));
   return {};
@@ -214,6 +233,10 @@ export async function listParticipantNames(d1: D1Database, seasonId: string) {
   return tournaments
     .filter((t) => t.status === "scheduled")
     .map((t) => ({ ...t, participants: rows.filter((r) => r.tournamentId === t.id).map((r) => names.get(r.personId) ?? "") }));
+}
+
+export async function listUsedFieldNames(d1: D1Database) {
+  return drizzle(d1).select({ id: fields.id, name: fields.name }).from(fields).where(eq(fields.isUsed, true)).orderBy(asc(fields.name));
 }
 
 export async function listFieldNames(d1: D1Database) {

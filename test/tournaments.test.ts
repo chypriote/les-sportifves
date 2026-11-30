@@ -9,6 +9,7 @@ import {
   payments,
   people,
   seasons,
+  settings,
   sundayTournaments,
   tournamentParticipations,
 } from "../app/db/schema";
@@ -16,15 +17,18 @@ import { createHelloAssoClient } from "../app/helloasso.server";
 import { paymentsOfPerson, proRataFor } from "../app/payments.server";
 import { loader as adminLoader } from "../app/routes/admin-tournaments";
 import { loader as tournamentsLoader } from "../app/routes/tournaments";
-import { firstSundays } from "../app/tournaments";
+import { deleteField } from "../app/fields.server";
+import { firstSundays, formSlugFromLink } from "../app/tournaments";
 import {
   addParticipant,
   ensureTournaments,
+  getTournamentFieldId,
   getTournamentPage,
   importParticipations,
   listParticipantNames,
   listTournaments,
   removeParticipation,
+  setTournamentField,
   updateTournament,
 } from "../app/tournaments.server";
 import orders from "./fixtures/helloasso-event-orders.json";
@@ -48,7 +52,7 @@ const client = () => createHelloAssoClient({ clientId: "id", clientSecret: "secr
 
 beforeEach(async () => {
   await applyD1Migrations(env.DB, env.TEST_MIGRATIONS);
-  for (const table of [tournamentParticipations, payments, sundayTournaments, memberships, people, fields, seasons]) {
+  for (const table of [settings, tournamentParticipations, payments, sundayTournaments, memberships, people, fields, seasons]) {
     await db.delete(table);
   }
   await db.insert(seasons).values({ id: "2026-27", name: "2026-27", startDate: "2026-09-01", endDate: "2027-06-30", isCurrent: true });
@@ -92,31 +96,77 @@ describe("Sunday Tournaments of a Season", () => {
 
   it("are not made again once an Admin moved or cancelled one", async () => {
     const [first, second] = await listTournaments(env.DB, "2026-27");
-    expect(await updateTournament(env.DB, first.id, { date: "2026-09-13", fieldId: null, status: "scheduled", registrationFormSlug: "", paymentFormSlug: "" })).toEqual({});
-    expect(await updateTournament(env.DB, second.id, { date: second.date, fieldId: "gym", status: "cancelled", registrationFormSlug: "", paymentFormSlug: "" })).toEqual({});
+    expect(await updateTournament(env.DB, first.id, { date: "2026-09-13", status: "scheduled", registrationFormLink: "", paymentFormLink: "" })).toEqual({});
+    expect(await updateTournament(env.DB, second.id, { date: second.date, status: "cancelled", registrationFormLink: "", paymentFormLink: "" })).toEqual({});
     const all = await listTournaments(env.DB, "2026-27");
     expect(all).toHaveLength(10);
-    expect(all[0]).toMatchObject({ date: "2026-09-13", fieldId: null });
+    expect(all[0]).toMatchObject({ date: "2026-09-13", fieldId: "gym" });
     expect(all[1].status).toBe("cancelled");
   });
 
-  it("link two forms, and refuse bad values", async () => {
+  it("link two forms by their HelloAsso links, and refuse bad values", async () => {
     const [t] = await listTournaments(env.DB, "2026-27");
-    const base = { date: t.date, fieldId: "gym", status: "scheduled", registrationFormSlug: "", paymentFormSlug: "" };
-    expect(await updateTournament(env.DB, t.id, { ...base, registrationFormSlug: " Form-1 ", paymentFormSlug: "form-2" })).toEqual({});
+    const base = { date: t.date, status: "scheduled", registrationFormLink: "", paymentFormLink: "" };
+    const link = (slug: string) => `https://www.helloasso.com/associations/asso/evenements/${slug}`;
+    expect(await updateTournament(env.DB, t.id, { ...base, registrationFormLink: ` ${link("Form-1")}/?utm=x `, paymentFormLink: link("form-2") })).toEqual({});
     expect((await listTournaments(env.DB, "2026-27"))[0]).toMatchObject({ registrationFormSlug: "form-1", paymentFormSlug: "form-2" });
-    expect(await updateTournament(env.DB, t.id, { ...base, registrationFormSlug: "bad slug" })).toEqual({ error: "formSlug" });
+    for (const bad of ["form-1", "bad slug", "https://example.org/associations/asso/evenements/form-1", "http://www.helloasso.com/associations/asso/evenements/form-1", "https://www.helloasso.com/associations/asso/adhesions/form-1"]) {
+      expect(await updateTournament(env.DB, t.id, { ...base, registrationFormLink: bad })).toEqual({ error: "formLink" });
+    }
+    expect((await listTournaments(env.DB, "2026-27"))[0]).toMatchObject({ registrationFormSlug: "form-1" });
+    expect(await updateTournament(env.DB, t.id, base)).toEqual({});
+    expect((await listTournaments(env.DB, "2026-27"))[0]).toMatchObject({ registrationFormSlug: null, paymentFormSlug: null });
     expect(await updateTournament(env.DB, t.id, { ...base, date: "soon" })).toEqual({ error: "date" });
     expect(await updateTournament(env.DB, t.id, { ...base, status: "x" })).toEqual({ error: "status" });
-    expect(await updateTournament(env.DB, t.id, { ...base, fieldId: "nope" })).toEqual({ error: "field" });
     expect(await updateTournament(env.DB, "nope", base)).toEqual({ error: "tournament" });
+  });
+});
+
+describe("the Tournament Field setting", () => {
+  it("moves upcoming Sunday Tournaments and leaves past ones", async () => {
+    await db.insert(fields).values({ id: "park", name: "Parc", address: "z", isUsed: true, fiveASide: true });
+    await ensureTournaments(env.DB, "2026-27");
+    expect(await setTournamentField(env.DB, "park", "2026-11-15")).toEqual({});
+    const all = await listTournaments(env.DB, "2026-27");
+    expect(all.filter((t) => t.date < "2026-11-15").map((t) => t.fieldId)).toEqual(["gym", "gym", "gym"]);
+    expect(all.filter((t) => t.date >= "2026-11-15").every((t) => t.fieldId === "park")).toBe(true);
+    expect(await getTournamentFieldId(env.DB)).toBe("park");
+  });
+
+  it("is used for Sunday Tournaments made later", async () => {
+    await db.insert(fields).values({ id: "park", name: "Parc", address: "z", isUsed: true, fiveASide: true });
+    await setTournamentField(env.DB, "park");
+    await ensureTournaments(env.DB, "2026-27");
+    expect((await listTournaments(env.DB, "2026-27")).every((t) => t.fieldId === "park")).toBe(true);
+  });
+
+  it("takes only a Field the association uses", async () => {
+    expect(await setTournamentField(env.DB, "away")).toEqual({ error: "field" });
+    expect(await setTournamentField(env.DB, "nope")).toEqual({ error: "field" });
+    expect(await getTournamentFieldId(env.DB)).toBeNull();
+  });
+
+  it("blocks the delete of a Field that a Sunday Tournament uses", async () => {
+    await ensureTournaments(env.DB, "2026-27");
+    expect(await deleteField(env.DB, "admin", "gym")).toEqual({ error: "fieldInUse" });
+    expect(await deleteField(env.DB, "admin", "away")).toEqual({});
+    expect(await db.select().from(fields).where(eq(fields.id, "gym"))).toHaveLength(1);
+  });
+});
+
+describe("HelloAsso form links", () => {
+  it("reads the slug of an event form link", () => {
+    expect(formSlugFromLink("https://helloasso.com/associations/asso/evenements/tournoi-oct")).toBe("tournoi-oct");
+    expect(formSlugFromLink("https://www.helloasso.com/associations/asso/evenements/tournoi-oct/")).toBe("tournoi-oct");
+    expect(formSlugFromLink("https://www.helloasso.com/associations/asso")).toBeNull();
+    expect(formSlugFromLink("tournoi-oct")).toBeNull();
   });
 });
 
 describe("import", () => {
   async function linked(form2 = "") {
     const [t] = await listTournaments(env.DB, "2026-27");
-    await updateTournament(env.DB, t.id, { date: t.date, fieldId: "gym", status: "scheduled", registrationFormSlug: "tournoi-oct-inscription", paymentFormSlug: form2 });
+    await updateTournament(env.DB, t.id, { date: t.date, status: "scheduled", registrationFormLink: "https://www.helloasso.com/associations/asso/evenements/tournoi-oct-inscription", paymentFormLink: form2 && `https://www.helloasso.com/associations/asso/evenements/${form2}` });
     return t.id;
   }
 
@@ -199,7 +249,7 @@ describe("what people see", () => {
   it("gives Adherents the names only, for scheduled Sunday Tournaments", async () => {
     const [t, c] = await listTournaments(env.DB, "2026-27");
     await addParticipant(env.DB, t.id, "ada");
-    await updateTournament(env.DB, c.id, { date: c.date, fieldId: null, status: "cancelled", registrationFormSlug: "", paymentFormSlug: "" });
+    await updateTournament(env.DB, c.id, { date: c.date, status: "cancelled", registrationFormLink: "", paymentFormLink: "" });
     const seen = await listParticipantNames(env.DB, "2026-27");
     expect(seen).toHaveLength(9);
     expect(seen[0].participants).toEqual(["Ada L."]);
@@ -215,7 +265,7 @@ describe("what people see", () => {
 
   it("gives an Adherent their own Sunday Tournament Payments", async () => {
     const [t] = await listTournaments(env.DB, "2026-27");
-    await updateTournament(env.DB, t.id, { date: t.date, fieldId: null, status: "scheduled", registrationFormSlug: "tournoi-oct-inscription", paymentFormSlug: "" });
+    await updateTournament(env.DB, t.id, { date: t.date, status: "scheduled", registrationFormLink: "https://www.helloasso.com/associations/asso/evenements/tournoi-oct-inscription", paymentFormLink: "" });
     await importParticipations(env.DB, client(), t.id);
     expect(await paymentsOfPerson(env.DB, "ada")).toMatchObject([{ amountCents: 800, tournamentDate: t.date }]);
   });

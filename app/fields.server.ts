@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, gt, lt, max } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
-import { fieldPhotos, fields, shoeAdvice } from "./db/schema";
+import { fieldPhotos, fields, settings, shoeAdvice, sundayTournaments } from "./db/schema";
 import { requireAdherentView, requireAdminView, type View } from "./views.server";
 
 export type PhotoKind = "guide" | "field";
@@ -95,6 +95,18 @@ export async function saveField(
     if (!row) throw notFound();
   }
   return { id };
+}
+
+// A Field that a Sunday Tournament uses, or that is the Tournament Field, stays.
+export async function deleteField(d1: D1Database, view: View | null, id: string): Promise<{ error?: "fieldInUse" }> {
+  requireAdminView(view);
+  const db = drizzle(d1);
+  const [tournament] = await db.select({ id: sundayTournaments.id }).from(sundayTournaments).where(eq(sundayTournaments.fieldId, id)).limit(1);
+  const [setting] = await db.select({ key: settings.key }).from(settings).where(and(eq(settings.key, "tournamentFieldId"), eq(settings.value, id)));
+  if (tournament || setting) return { error: "fieldInUse" };
+  const [row] = await db.delete(fields).where(eq(fields.id, id)).returning({ id: fields.id });
+  if (!row) throw notFound();
+  return {};
 }
 
 export async function reorderFields(d1: D1Database, view: View | null, ids: string[]) {
