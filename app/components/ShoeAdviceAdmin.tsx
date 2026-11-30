@@ -149,7 +149,9 @@ function AdviceForm({ advice }: { advice?: AdviceRow }) {
           <button type="submit" name="intent" value="save">
             {t("shoeAdvice.save")}
           </button>
-          <Link to={list}>{t("shoeAdvice.cancel")}</Link>
+          <Link className="button secondary" to={list}>
+            {t("shoeAdvice.cancel")}
+          </Link>
           {advice && (
             <button
               type="submit"

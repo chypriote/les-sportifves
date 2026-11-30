@@ -134,7 +134,7 @@ export default function AdminOpponents() {
                 <CalendarIcon />
                 {selected.fixtureCount} {t("admin.opponents.matches")}
               </p>
-              <div className="opponent-admin-actions">
+              <div className="form-actions opponent-admin-actions">
                 <button name="intent" value="save">
                   {t("save")}
                 </button>

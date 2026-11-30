@@ -116,7 +116,7 @@ function SeasonCard({ season, organization, children }: { season: Overview; orga
           <label>
             {t("seasons.formLink")} <input name="formLink" defaultValue={link} placeholder="https://www.helloasso.com/associations/…/evenements/…" />
           </label>
-          <div className="season-actions">
+          <div className="form-actions season-actions">
             <button type="submit">{t("save")}</button>
             <button type="button" className="secondary" onClick={() => setEditing(false)}>
               {t("cancel")}

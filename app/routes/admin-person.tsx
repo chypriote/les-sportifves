@@ -146,7 +146,7 @@ function NoteItem({ note }: { note: Data["notes"][number] }) {
           <input type="hidden" name="intent" value="editNote" />
           <input type="hidden" name="noteId" value={note.id} />
           <textarea name="body" defaultValue={note.body} required />
-          <div className="buttons">
+          <div className="form-actions buttons">
             <button type="submit">{t("save")}</button>
             <button type="button" className="secondary" onClick={() => setMode("view")}>
               {t("person.cancel")}
@@ -192,7 +192,7 @@ function InfoCard({ person, editing, setEditing }: { person: Data["person"]; edi
           )}
           <input type="hidden" name="intent" value="save" />
           <PersonFields values={person} />
-          <div className="buttons">
+          <div className="form-actions buttons">
             <button type="submit">{t("save")}</button>
             <button type="button" className="secondary" onClick={() => setEditing(false)}>
               {t("person.cancel")}
@@ -297,7 +297,7 @@ export default function AdminPerson() {
                       <label>
                         {t("membership.endDate")} <input type="date" name="endDate" defaultValue={m.endDate ?? ""} />
                       </label>
-                      <div className="buttons">
+                      <div className="form-actions buttons">
                         <button type="submit">{t("save")}</button>
                       </div>
                     </Form>
@@ -321,7 +321,7 @@ export default function AdminPerson() {
                 <label>
                   {t("membership.teamPreference")} <input name="teamPreference" />
                 </label>
-                <div className="buttons">
+                <div className="form-actions buttons">
                   <button type="submit">{t("membership.add")}</button>
                 </div>
               </Form>
@@ -392,7 +392,7 @@ export default function AdminPerson() {
             <label>
               {t("docs.certificateFile")} <input type="file" name="file" accept="image/*,application/pdf" required />
             </label>
-            <div className="buttons">
+            <div className="form-actions buttons">
               <button type="submit">{t("docs.upload")}</button>
             </div>
           </Form>
@@ -411,7 +411,7 @@ export default function AdminPerson() {
           <label>
             {t("notes.add")} <textarea name="body" required />
           </label>
-          <div className="buttons">
+          <div className="form-actions buttons">
             <button type="submit">{t("notes.add")}</button>
           </div>
         </Form>

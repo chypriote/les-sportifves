@@ -144,11 +144,13 @@ export default function AdminTournaments() {
                         {t("tournament.form2")}
                         <input name="paymentFormLink" defaultValue={formLinkFromSlug(organization, x.paymentFormSlug)} />
                       </label>
-                      <div className="button-row">
+                      <div className="form-actions button-row">
                         <button type="submit" name="status" value="scheduled">
                           {t("save")}
                         </button>
-                        <Link to={`${page}${seasonQuery ? `?${seasonQuery}` : ""}`}>{t("cancel")}</Link>
+                        <Link className="button secondary" to={`${page}${seasonQuery ? `?${seasonQuery}` : ""}`}>
+                          {t("cancel")}
+                        </Link>
                         <button type="submit" name="status" value="cancelled" className="danger">
                           {t("tournament.cancel")}
                         </button>

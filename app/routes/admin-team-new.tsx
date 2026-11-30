@@ -65,7 +65,7 @@ export default function AdminTeamNew() {
             </select>
           </label>
           <KitFields format={format} home={values?.kitHome ?? null} away={values?.kitAway ?? null} />
-          <p>
+          <p className="form-actions">
             <button type="submit">{t("admin.teams.add")}</button>
           </p>
         </Form>

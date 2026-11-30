@@ -55,7 +55,9 @@ export default function AdminPersonNew() {
       )}
       <Form method="post" className="card">
         <PersonFields values={result?.values} />
-        <button type="submit">{t("admin.people.create")}</button>
+        <div className="form-actions">
+          <button type="submit">{t("admin.people.create")}</button>
+        </div>
       </Form>
     </Layout>
   );
