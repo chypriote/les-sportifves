@@ -1505,3 +1505,120 @@ input[type="radio"] {
 .rule-number {
   font: 900 26px/1 var(--head);
 }
+
+.pill.neutral {
+  background: var(--pill-neutral);
+  color: var(--pill-neutral-ink);
+}
+
+/* Tool line: search grows, toggle icons on the right, one line also on phone. */
+.tool-line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: var(--space-4) 0 var(--space-2);
+}
+
+.tool-line form {
+  flex: 1;
+}
+
+.tool-line input[type="search"] {
+  width: 100%;
+  margin: 0;
+}
+
+.icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--field-line);
+  border-radius: 6px;
+}
+
+.icon-button[aria-pressed="true"] {
+  background: var(--selected);
+  border-color: var(--accent);
+}
+
+/* Tooltip on icons */
+.tip {
+  position: relative;
+}
+
+.tip::after {
+  content: attr(data-tip);
+  position: absolute;
+  bottom: calc(100% + 6px);
+  right: 0;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: var(--nav);
+  color: var(--nav-ink);
+  font: 500 11px var(--body);
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+}
+
+.tip:hover::after,
+.tip:focus-visible::after {
+  opacity: 1;
+}
+
+/* Change requests */
+.change-requests .request-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-3);
+}
+
+.change-requests .request-actions form {
+  margin: 0;
+}
+
+.change-requests .request-body {
+  white-space: pre-wrap;
+}
+
+.change-requests tr.done td {
+  color: var(--mute);
+  background: var(--bg);
+}
+
+@media (max-width: 760px) {
+  .change-requests thead {
+    display: none;
+  }
+
+  .change-requests,
+  .change-requests tbody {
+    display: block;
+  }
+
+  .change-requests tr {
+    display: grid;
+    gap: var(--space-2);
+    margin-bottom: var(--space-3);
+    padding: var(--space-4);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+  }
+
+  .change-requests td {
+    padding: 0;
+    border: 0;
+  }
+
+  .change-requests .request-actions {
+    flex-direction: row-reverse;
+    justify-content: space-between;
+  }
+}
