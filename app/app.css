@@ -2313,12 +2313,12 @@ section .field-cards li.field-card,
   font-size: 22px;
 }
 
-.field-link {
+.field-card-link {
   color: inherit;
   text-decoration: none;
 }
 
-.field-link::after {
+.field-card-link::after {
   content: "";
   position: absolute;
   inset: 0;
