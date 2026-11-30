@@ -248,6 +248,10 @@ p {
 .navbar .sign-out[data-tip]::after {
   top: calc(100% + 6px);
   bottom: auto;
+  /* The button is the last item on the right: the tooltip stays inside the page. */
+  left: auto;
+  right: 0;
+  transform: none;
   border: 1px solid var(--nav-line);
 }
 
@@ -261,6 +265,12 @@ p {
 .navbar .who span {
   opacity: 0.85;
   font-size: 12px;
+}
+
+/* On phones the navbar shows the initials circle in place of the name, and icons in place of text. */
+.navbar .who .initials,
+.navbar > .button svg {
+  display: none;
 }
 
 /* Buttons */
@@ -834,6 +844,38 @@ input[type="radio"] {
 
   .navbar .links.open {
     display: flex;
+  }
+
+  .navbar .brand span,
+  .navbar .who strong,
+  .navbar .who span:not(.initials),
+  .navbar > .button span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .navbar .who .initials {
+    display: inline-flex;
+    width: 44px;
+    height: 44px;
+    border: 1px solid var(--nav-line);
+    opacity: 1;
+    font-size: 17px;
+  }
+
+  .navbar > .button {
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .navbar > .button svg {
+    display: block;
   }
 
   main {
