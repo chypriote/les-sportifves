@@ -100,7 +100,7 @@ export default function AdminLicence() {
             </label>
           </p>
         ))}
-        <p className="lic-buttons">
+        <p className="form-actions lic-buttons">
           <button type="submit">{licence ? t("save") : t("licences.create")}</button>
           <Link className="button secondary" to={here}>
             {t("licences.cancel")}

@@ -51,11 +51,11 @@ export default function AdminReglement() {
             <textarea name="textEn" rows={20} cols={80} defaultValue={textEn} />
           </label>
         </p>
-        <button type="submit">{t("reglement.save")}</button>
+        <div className="form-actions">
+          <button type="submit">{t("reglement.save")}</button>
+          <Link to={`${prefix}/reglement?tab=${tab}`}>{t("reglement.cancel")}</Link>
+        </div>
       </Form>
-      <p>
-        <Link to={`${prefix}/reglement?tab=${tab}`}>{t("reglement.cancel")}</Link>
-      </p>
     </Layout>
   );
 }

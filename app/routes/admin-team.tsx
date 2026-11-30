@@ -213,7 +213,7 @@ export default function AdminTeam() {
           <div>
             <Players key={String(editing)} editing={editing} members={members} circle={circle} />
             {editing && (
-              <p className="at-actions">
+              <p className="form-actions at-actions">
                 <button type="submit">{t("save")}</button>
                 <button type="button" className="secondary" onClick={() => setOpenedAt(null)}>
                   {t("admin.team.cancel")}

@@ -671,7 +671,6 @@ section li.has-icon {
 }
 
 .form-actions .trash {
-  margin-left: auto;
   padding: 8px;
   border: 0;
   background: none;
@@ -1849,6 +1848,7 @@ input[type="radio"] {
 }
 
 .status-actions,
+.admin-event-tools,
 .confirm-line,
 .fixture-tools,
 .row-form {
@@ -4520,11 +4520,20 @@ a[aria-disabled="true"] {
   border: 1.5px dashed var(--placeholder);
 }
 
+/* Form buttons. In the page: the save button first, then "Annuler", then a destructive action.
+   Shown from right to left: the save button is bottom right, the destructive action is on the left. */
 .form-actions {
   display: flex;
+  flex-direction: row-reverse;
   align-items: center;
   gap: var(--space-2);
   flex-wrap: wrap;
+}
+
+.form-actions > .danger,
+.form-actions > .trash {
+  margin-left: 0;
+  margin-right: auto;
 }
 
 button.danger {
@@ -4537,19 +4546,6 @@ button.danger {
 button.danger.filled {
   background: var(--danger);
   color: #fff;
-}
-
-.form-actions .spacer {
-  margin-left: auto;
-}
-
-/* Open Event form: "Supprimer" on the left, "Annuler" and the save button on the right. */
-.admin-event-form .form-actions {
-  justify-content: flex-end;
-}
-
-.admin-event-form .form-actions button.danger {
-  margin-left: 0;
 }
 
 @media (max-width: 760px) {

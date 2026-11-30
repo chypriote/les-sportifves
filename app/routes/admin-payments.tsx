@@ -248,7 +248,7 @@ function EditForm({
           </select>
         </label>
       )}
-      <div className="edit-buttons">
+      <div className="form-actions edit-buttons">
         <button type="submit">{t("save")}</button>
         <button type="button" className="secondary" onClick={onClose}>
           {t("payment.cancel")}

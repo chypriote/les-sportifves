@@ -45,7 +45,7 @@ function UploadForm({ row, onCancel }: { row: Row; onCancel: () => void }) {
       <label>
         {t("docs.validUntil")} <input type="date" name="validUntil" required />
       </label>
-      <div className="form-buttons">
+      <div className="form-actions form-buttons">
         <button type="submit" disabled={fetcher.state !== "idle"}>
           {t("save")}
         </button>

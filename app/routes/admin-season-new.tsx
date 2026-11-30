@@ -46,7 +46,7 @@ export default function AdminSeasonNew() {
           <p>{t("seasons.copies")}</p>
           <p>{t("seasons.copiesNot")}</p>
           {hasDraft && <p className="season-facts">{t("error.draftExists")}</p>}
-          <div className="season-actions">
+          <div className="form-actions season-actions">
             <button type="submit" disabled={hasDraft}>
               {t("seasons.create")}
             </button>

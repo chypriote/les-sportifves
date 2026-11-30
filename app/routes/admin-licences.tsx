@@ -77,8 +77,11 @@ export default function AdminLicences() {
             <input type="hidden" name="intent" value="import" />
             <label>
               {t("licences.file")} <input type="file" name="file" accept=".csv,text/csv" required />
-            </label>{" "}
-            <button type="submit">{t("licences.import")}</button> <Link to={here}>{t("licences.close")}</Link>
+            </label>
+            <div className="form-actions">
+              <button type="submit">{t("licences.import")}</button>
+              <Link to={here}>{t("licences.close")}</Link>
+            </div>
           </Form>
         </section>
       )}
