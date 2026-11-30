@@ -77,9 +77,11 @@ describe("sending a message", () => {
   });
 
   it("does not store the message", async () => {
-    const before = JSON.stringify(await env.DB.prepare("SELECT * FROM sections").all());
+    // Compare the rows only: the result also has the query duration, which changes from one run to the next.
+    const rows = async () => (await env.DB.prepare("SELECT * FROM sections").all()).results;
+    const before = await rows();
     await submitContact(deps(), message(), "ip");
-    expect(JSON.stringify(await env.DB.prepare("SELECT * FROM sections").all())).toBe(before);
+    expect(await rows()).toEqual(before);
     const tables = await env.DB.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all<{ name: string }>();
     expect(tables.results.map((t) => t.name).filter((n) => /contact|message/i.test(n))).toEqual([]);
   });
