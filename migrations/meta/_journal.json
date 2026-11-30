@@ -281,6 +281,13 @@
       "when": 1796008737687,
       "tag": "0039_dusty_luckman",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "6",
+      "when": 1796028727866,
+      "tag": "0040_careless_captain_america",
+      "breakpoints": true
     }
   ]
 }

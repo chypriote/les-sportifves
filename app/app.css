@@ -4861,3 +4861,10 @@ button.danger.filled {
   vertical-align: middle;
   color: var(--mute);
 }
+
+.vault-reveal {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
