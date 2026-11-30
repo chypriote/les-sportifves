@@ -2356,3 +2356,34 @@ section .field-cards li.field-card,
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* /calendrier-foot-7: Other Games and ranking */
+.club-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.other-game,
+.other-game a {
+  color: var(--mute);
+}
+
+.ranking-summary {
+  color: var(--mute);
+}
+
+.ranking-table {
+  width: 100%;
+  margin-top: var(--space-3);
+}
+
+.ranking-table .own-team {
+  background: var(--selected);
+}
+
+@media (max-width: 760px) {
+  .ranking-table .opt {
+    display: none;
+  }
+}

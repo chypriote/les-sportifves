@@ -1,4 +1,5 @@
 import { sql } from "drizzle-orm";
+import type { OtherGame, RankingEntry } from "../fsgt";
 import { index, integer, primaryKey, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 
 export const seasons = sqliteTable(
@@ -557,6 +558,9 @@ export const fsgtTournaments = sqliteTable("fsgt_tournaments", {
   isPast: integer("is_past", { mode: "boolean" }).notNull().default(false),
   isPublished: integer("is_published", { mode: "boolean" }).notNull().default(false),
   updatedAt: text("updated_at"),
+  // The games between two other clubs and the FSGT ranking, both replaced at each update.
+  otherGames: text("other_games", { mode: "json" }).$type<OtherGame[]>(),
+  ranking: text("ranking", { mode: "json" }).$type<RankingEntry[]>(),
 });
 
 // A team or Field name of the FSGT website tied to one of our records, many names to one record.

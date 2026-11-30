@@ -1,6 +1,7 @@
 import { env } from "cloudflare:workers";
 import { useEffect } from "react";
 import { Form, Link, redirect, useActionData, useLoaderData } from "react-router";
+import { Jersey } from "../components/Jersey";
 import { Layout } from "../components/Layout";
 import { PitchBanner } from "../components/PitchBanner";
 import { useDates } from "../dates";
@@ -20,6 +21,7 @@ import {
   type FsgtOutcome,
 } from "../fsgt.server";
 import { formText } from "../form";
+import type { RankingEntry as Ranking } from "../fsgt";
 import { useLang, useT } from "../i18n";
 import { requireAdmin, requireAdherent, today } from "../session.server";
 import type { Route } from "./+types/calendar-seven";
@@ -98,7 +100,7 @@ export default function CalendarSeven() {
   const prefix = useLang() === "en" ? "/en" : "";
   const data = useLoaderData<typeof loader>();
   const result = useActionData<typeof action>();
-  const { selected, journees, ourTeams, ownTeamIds, today: now } = data;
+  const { selected, journees, ourTeams, ownTeamIds, kits, today: now } = data;
   const next = journees.find((j) => j.date >= now)?.journee;
   useEffect(() => {
     document.getElementById("next-journee")?.scrollIntoView({ block: "start" });
@@ -198,6 +200,7 @@ export default function CalendarSeven() {
       )}
       {!selected && <p>{t("calendar7.noTournament")}</p>}
       {selected && journees.length === 0 && <p>{t("calendar7.empty")}</p>}
+      <Ranking ranking={data.ranking} kits={kits} ownTeamIds={ownTeamIds} prefix={prefix} />
       {journees.map((j) => (
         <section key={j.journee} id={j.journee === next ? "next-journee" : undefined} className={j.journee === next ? "journee next" : "journee"}>
           <h2>
@@ -206,11 +209,9 @@ export default function CalendarSeven() {
           <ul>
             {j.games.map((g) => {
               const ours = (
-                <Link to={`${prefix}/teams/${g.teamId}`} style={own(g.teamId) ? { textDecoration: "underline" } : undefined}>
-                  {g.teamName}
-                </Link>
+                <ClubName name={g.teamName} href={`${prefix}/teams/${g.teamId}`} kit={kits[g.teamId]} underline={own(g.teamId)} />
               );
-              const theirs = <Link to={`${prefix}/opponents/${g.opponentId}`}>{g.opponentName}</Link>;
+              const theirs = <ClubName name={g.opponentName} href={`${prefix}/opponents/${g.opponentId}`} kit={kits[g.opponentId]} />;
               const [homeTeam, awayTeam] = g.isHome ? [ours, theirs] : [theirs, ours];
               const [homeScore, awayScore] = g.isHome ? [g.ourScore, g.theirScore] : [g.theirScore, g.ourScore];
               const forfeiter = g.forfeit === "us" ? g.teamName : g.forfeit === "them" ? g.opponentName : null;
@@ -227,6 +228,15 @@ export default function CalendarSeven() {
                 </li>
               );
             })}
+            {j.otherGames.map((g) => (
+              <li key={`${g.home.name}-${g.away.name}`} className="other-game">
+                {g.date !== j.date && <span className="pill warn">{fmt.date(g.date)}</span>} {g.time && fmt.time(g.time)}{" "}
+                <ClubName name={g.home.name} href={g.home.opponentId ? `${prefix}/opponents/${g.home.opponentId}` : null} kit={g.home.opponentId ? kits[g.home.opponentId] : undefined} />{" "}
+                <span>{g.score ? `${g.score.home} - ${g.score.away}` : "-"}</span>{" "}
+                <ClubName name={g.away.name} href={g.away.opponentId ? `${prefix}/opponents/${g.away.opponentId}` : null} kit={g.away.opponentId ? kits[g.away.opponentId] : undefined} />
+                {g.forfeit && ` (${t("calendar7.forfeit")}, ${t("calendar7.forfeitOf")} ${g.forfeit === "home" ? g.home.name : g.away.name})`}
+              </li>
+            ))}
           </ul>
           {j.rests.length > 0 && (
             <p>
@@ -281,6 +291,84 @@ export default function CalendarSeven() {
         </details>
       )}
     </Layout>
+  );
+}
+
+// A name with its jersey when the colours are known. href is null for a club the app does not know.
+function ClubName({ name, href, kit, underline = false }: { name: string; href: string | null; kit: string[] | undefined; underline?: boolean }) {
+  const label = href ? (
+    <Link to={href} style={underline ? { textDecoration: "underline" } : undefined}>
+      {name}
+    </Link>
+  ) : (
+    name
+  );
+  return (
+    <span className="club-name">
+      {kit && <Jersey kit={kit} size={16} />} {label}
+    </span>
+  );
+}
+
+function Ranking({ ranking, kits, ownTeamIds, prefix }: { ranking: Ranking[]; kits: Record<string, string[]>; ownTeamIds: string[]; prefix: string }) {
+  const t = useT();
+  if (!ranking.length) return null;
+  const ours = ranking.filter((r) => r.ref?.kind === "team");
+  const best = ours.reduce<Ranking | null>((m, r) => (!m || r.rank < m.rank ? r : m), null);
+  return (
+    <details className="ranking" open>
+      <summary>
+        <strong>{t("calendar7.ranking")}</strong> {best && <span className="pill">{best.rank}</span>}
+        {best && (
+          <span className="ranking-summary">
+            {" "}
+            {best.name} · {best.pts} {t("calendar7.pts")} · {best.played} {t("calendar7.played")}
+          </span>
+        )}
+      </summary>
+      <table className="ranking-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>{t("calendar7.rankTeam")}</th>
+            <th>{t("calendar7.played")}</th>
+            <th className="opt">{t("calendar7.won")}</th>
+            <th className="opt">{t("calendar7.drawn")}</th>
+            <th className="opt">{t("calendar7.lost")}</th>
+            <th className="opt">{t("calendar7.forfeits")}</th>
+            <th className="opt">{t("calendar7.goalsFor")}</th>
+            <th className="opt">{t("calendar7.goalsAgainst")}</th>
+            <th>{t("calendar7.diff")}</th>
+            <th>{t("calendar7.pts")}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {ranking.map((r) => {
+            const href = r.ref ? `${prefix}/${r.ref.kind === "team" ? "teams" : "opponents"}/${r.ref.id}` : null;
+            const mine = r.ref?.kind === "team" && ownTeamIds.includes(r.ref.id);
+            return (
+              <tr key={`${r.rank}-${r.name}`} className={r.ref?.kind === "team" ? "own-team" : undefined}>
+                <td>{r.rank}</td>
+                <td>
+                  <ClubName name={r.name} href={href} kit={r.ref ? kits[r.ref.id] : undefined} underline={mine} />
+                </td>
+                <td>{r.played}</td>
+                <td className="opt">{r.won}</td>
+                <td className="opt">{r.drawn}</td>
+                <td className="opt">{r.lost}</td>
+                <td className="opt">{r.forfeits}</td>
+                <td className="opt">{r.goalsFor}</td>
+                <td className="opt">{r.goalsAgainst}</td>
+                <td>{r.diff > 0 ? `+${r.diff}` : r.diff}</td>
+                <td>
+                  <strong>{r.pts}</strong>
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </details>
   );
 }
 
