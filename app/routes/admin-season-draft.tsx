@@ -46,7 +46,7 @@ type DraftTeam = Data["teams"][number];
 function Regularity({ value }: { value: Person["regularity"] }) {
   const t = useT();
   if (!value) return <span className="reg" title={t("regularity.none")}>–</span>;
-  const tone = { always: "", often: " warn", sometimes: " neutral" }[value];
+  const tone = { always: "", often: "", half: " warn", sometimes: " warn", rarely: " neutral" }[value];
   return (
     <span className={`pill${tone} reg`} title={t(`regularity.${value}.answer`)}>
       <span className="short">{t(`regularity.${value}.short`)}</span>
@@ -55,13 +55,12 @@ function Regularity({ value }: { value: Person["regularity"] }) {
   );
 }
 
-function Level({ value }: { value: Person["level"] }) {
+function Level({ value }: { value: Person["playerLevel"] }) {
   const t = useT();
   if (!value) return null;
-  const tone = { advanced: "", intermediate: " warn", beginner: " neutral" }[value];
   return (
-    <span className={`pill${tone}`} title={t(`level.${value}`)}>
-      {t(`level.${value}.short`)}
+    <span className="pill neutral" title={t(`playerLevel.${value}`)}>
+      {value}
     </span>
   );
 }
@@ -128,11 +127,6 @@ function FormatStep({ n, format, people, teams, open }: { n: number; format: For
     <span className="team-count">
       <span className="gender-f">♀ {list.filter((p) => sideOf(p.gender) === "women").length}</span>
       <span className="gender-m">♂ {list.filter((p) => sideOf(p.gender) === "men").length}</span>
-      {(["advanced", "intermediate", "beginner"] as const).map((l) => (
-        <span key={l} title={t(`level.${l}`)}>
-          {t(`level.${l}.short`)} {list.filter((p) => p.level === l).length}
-        </span>
-      ))}
     </span>
   );
   return (
@@ -157,7 +151,7 @@ function FormatStep({ n, format, people, teams, open }: { n: number; format: For
                     {fullName(p)}
                     {p.teamPreference && <q className="request">{p.teamPreference}</q>}
                   </span>
-                  <Level value={p.level} />
+                  <Level value={p.playerLevel} />
                   {five && <Regularity value={p.regularity} />}
                   <button
                     type="button"
@@ -204,7 +198,7 @@ function FormatStep({ n, format, people, teams, open }: { n: number; format: For
                     <div className="phone-only">{moveSelect(p, "")}</div>
                   </td>
                   <td>
-                    <Level value={p.level} />
+                    <Level value={p.playerLevel} />
                   </td>
                   {five && (
                     <td>

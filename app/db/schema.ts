@@ -1,3 +1,4 @@
+import { REGULARITIES, type PlayerLevel } from "../memberships";
 import { sql } from "drizzle-orm";
 import type { OtherGame, RankingEntry } from "../fsgt";
 import { index, integer, primaryKey, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
@@ -53,10 +54,11 @@ export const memberships = sqliteTable(
       .references(() => seasons.id),
     endDate: text("end_date"),
     teamPreference: text("team_preference"),
-    // From the HelloAsso form. No import or edit screen yet: a Membership has none until then.
-    level: text("level", { enum: ["beginner", "intermediate", "advanced"] }),
+    // Both from the HelloAsso form; a Membership with no answer has none.
+    // 1 (grand débutant) to 5 (confirmé).
+    playerLevel: integer("player_level").$type<PlayerLevel>(),
     // How often a 5-a-side player can come on Wednesdays.
-    regularity: text("regularity", { enum: ["always", "often", "sometimes"] }),
+    regularity: text("regularity", { enum: REGULARITIES }),
   },
   (t) => [uniqueIndex("memberships_person_season").on(t.personId, t.seasonId)],
 );
@@ -226,6 +228,9 @@ export const payments = sqliteTable(
     payerFirstName: text("payer_first_name").notNull(),
     payerSurname: text("payer_surname").notNull(),
     teamPreference: text("team_preference"),
+    // The form answers, kept so that a Payment linked later gives them to the Membership.
+    playerLevel: integer("player_level").$type<PlayerLevel>(),
+    regularity: text("regularity", { enum: REGULARITIES }),
     tournamentId: text("tournament_id").references(() => sundayTournaments.id),
   },
   (t) => [uniqueIndex("payments_helloasso_id").on(t.helloassoId), index("payments_person").on(t.personId)],

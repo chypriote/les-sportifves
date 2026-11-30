@@ -68,6 +68,8 @@ describe("HelloAsso client on recorded answers", () => {
       date: "2026-09-03",
       payer: { firstName: "Ada", lastName: "Lovelace", email: "ada@example.org" },
       teamPreference: "Les Rouges, avec Grace",
+      playerLevel: 4,
+      regularity: "half",
     });
     expect(list[1].teamPreference).toBeNull();
     expect(list[2].teamPreference).toBe("Peu importe");
