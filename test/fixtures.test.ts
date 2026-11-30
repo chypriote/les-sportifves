@@ -115,7 +115,7 @@ describe("Fixtures", () => {
     })) as { id: string };
     expect(await db.select().from(opponents)).toHaveLength(1);
     const [row] = await db.select().from(fixtures).where(eq(fixtures.id, made.id));
-    const [field] = await db.select().from(fields).where(eq(fields.id, row.fieldId));
+    const [field] = await db.select().from(fields).where(eq(fields.id, row.fieldId!));
     expect(field).toMatchObject({ name: "Parc Sud", address: "3 avenue Foch", isUsed: false, fiveASide: false, sevenASide: false });
   });
 

@@ -356,6 +356,8 @@ export const teams = sqliteTable(
     // Jersey colours. A 5-a-side Team has one home colour and no away kit; see app/kits.ts.
     kitHome: text("kit_home", { mode: "json" }).$type<string[]>(),
     kitAway: text("kit_away", { mode: "json" }).$type<string[]>(),
+    // A past Team made by the FSGT backfill: it has no players and is not listed.
+    archived: integer("archived", { mode: "boolean" }).notNull().default(false),
   },
   (t) => [index("teams_season").on(t.seasonId), uniqueIndex("teams_ical_token").on(t.icalToken)],
 );
@@ -525,6 +527,7 @@ export const opponents = sqliteTable("opponents", {
   name: text("name").notNull(),
   kitHome: text("kit_home", { mode: "json" }).$type<string[]>(),
   kitAway: text("kit_away", { mode: "json" }).$type<string[]>(),
+  // Made by the FSGT backfill for a club of a past Season.
   archived: integer("archived", { mode: "boolean" }).notNull().default(false),
 });
 
@@ -541,6 +544,51 @@ export const opponentGroups = sqliteTable(
     name: text("name").notNull(),
   },
   (t) => [primaryKey({ columns: [t.opponentId, t.seasonId] })],
+);
+
+// One FSGT group of the FSGT website. Adherents see only published ones; updatedAt is the last import or edit.
+export const fsgtTournaments = sqliteTable("fsgt_tournaments", {
+  id: text("id").primaryKey(),
+  seasonId: text("season_id")
+    .notNull()
+    .references(() => seasons.id),
+  fsgtGroup: text("fsgt_group").notNull(),
+  label: text("label").notNull(),
+  isPast: integer("is_past", { mode: "boolean" }).notNull().default(false),
+  isPublished: integer("is_published", { mode: "boolean" }).notNull().default(false),
+  updatedAt: text("updated_at"),
+});
+
+// A team or Field name of the FSGT website tied to one of our records, many names to one record.
+// alias is "team:name:<lower case name>" or "field:name:<lower case name>". fsgtId is the id on a live page, when it is known.
+export const FSGT_ALIAS_KINDS = ["team", "opponent", "field"] as const;
+export type FsgtAliasKind = (typeof FSGT_ALIAS_KINDS)[number];
+export const fsgtAliases = sqliteTable(
+  "fsgt_aliases",
+  {
+    alias: text("alias").primaryKey(),
+    name: text("name").notNull(),
+    fsgtId: text("fsgt_id"),
+    kind: text("kind", { enum: FSGT_ALIAS_KINDS }).notNull(),
+    recordId: text("record_id").notNull(),
+  },
+  (t) => [index("fsgt_aliases_fsgt_id").on(t.fsgtId)],
+);
+
+// A rest week of one of our Teams ("EXEMPT" on the FSGT page). Replaced at each update.
+export const fsgtRests = sqliteTable(
+  "fsgt_rests",
+  {
+    tournamentId: text("tournament_id")
+      .notNull()
+      .references(() => fsgtTournaments.id, { onDelete: "cascade" }),
+    journee: integer("journee").notNull(),
+    teamId: text("team_id")
+      .notNull()
+      .references(() => teams.id, { onDelete: "cascade" }),
+    date: text("date").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.tournamentId, t.journee, t.teamId] })],
 );
 
 export const FIXTURE_STATUSES = ["scheduled", "postponed", "cancelled"] as const;
@@ -560,18 +608,21 @@ export const fixtures = sqliteTable(
     opponentId: text("opponent_id")
       .notNull()
       .references(() => opponents.id),
-    fieldId: text("field_id")
-      .notNull()
-      .references(() => fields.id),
+    // The FSGT backfill knows neither the Field nor the time.
+    fieldId: text("field_id").references(() => fields.id),
     date: text("date").notNull(),
-    kickoff: text("kickoff").notNull(),
+    kickoff: text("kickoff"),
     isHome: integer("is_home", { mode: "boolean" }).notNull(),
     status: text("status", { enum: FIXTURE_STATUSES }).notNull().default("scheduled"),
     note: text("note"),
     ourScore: integer("our_score"),
     theirScore: integer("their_score"),
+    // Set by the FSGT import. forfeit is who forfeited, "us" or "them".
+    tournamentId: text("tournament_id").references(() => fsgtTournaments.id),
+    journee: integer("journee"),
+    forfeit: text("forfeit", { enum: ["us", "them"] }),
   },
-  (t) => [index("fixtures_team").on(t.teamId), index("fixtures_opponent").on(t.opponentId)],
+  (t) => [index("fixtures_team").on(t.teamId), index("fixtures_opponent").on(t.opponentId), index("fixtures_tournament").on(t.tournamentId)],
 );
 
 // A Wednesday an Admin cancelled after publication. It is not replayed and nothing is rebalanced.
