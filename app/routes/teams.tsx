@@ -37,15 +37,20 @@ export default function Teams() {
                   <Jerseys format={team.format} home={team.kitHome} away={team.kitAway} />
                   <div>
                     <Link to={`${prefix}/teams/${team.id}`}>{team.name}</Link>
-                    <p className="team-captain">
-                      {team.captain ? (
-                        <>
-                          <span className="captain-mark" title={t("teams.captain")}>C</span> {team.captain.name}
-                        </>
-                      ) : (
-                        "-"
-                      )}
-                    </p>
+                    {[team.captain, team.secondCaptain].map(
+                      (c, i) =>
+                        (c || i === 0) && (
+                          <p key={i} className="team-captain">
+                            {c ? (
+                              <>
+                                <span className="captain-mark" title={t("teams.captain")}>C</span> {c.name}
+                              </>
+                            ) : (
+                              "-"
+                            )}
+                          </p>
+                        ),
+                    )}
                   </div>
                   <span className="team-count" aria-label={`${t("teams.players")} : ${team.players.length}`}>
                     <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.4">
