@@ -1,6 +1,7 @@
 import { env } from "cloudflare:workers";
 import { Link, useLoaderData } from "react-router";
 import { listFull, listShortForm } from "../adherents.server";
+import { EmptyList } from "../components/EmptyList";
 import { Layout } from "../components/Layout";
 import { PitchBanner } from "../components/PitchBanner";
 import { useDates } from "../dates";
@@ -23,6 +24,13 @@ export default function Adherents() {
   return (
     <Layout>
       <PitchBanner title={t("adherents.title")} />
+      {data.rows.length === 0 && (
+        <EmptyList
+          columns={[t("adherents.colName"), t("adherents.colTeams")]}
+          text={t("adherents.empty")}
+          action={data.full ? { to: `${prefix}/admin/people`, label: t("adherents.add") } : undefined}
+        />
+      )}
       <ul>
         {data.full
           ? data.rows.map((p) => (

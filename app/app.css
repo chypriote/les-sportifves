@@ -1348,5 +1348,237 @@ input[type="radio"] {
 @media (max-width: 760px) {
   .team-cards {
     grid-template-columns: minmax(0, 1fr);
+
+/* State pages (404, 403, sign-in required) and the empty list. */
+.state-frame {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-7) var(--space-5);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  text-align: center;
+}
+
+.state-frame::before,
+.state-frame::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  border: 2px solid var(--line);
+}
+
+.state-frame::before {
+  top: 0;
+  bottom: 0;
+  border-width: 0 0 0 2px;
+}
+
+.state-frame::after {
+  width: 160px;
+  height: 160px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+}
+
+.state-frame > * {
+  position: relative;
+  margin: 0;
+}
+
+.state-tag {
+  padding: 3px 12px;
+  background: var(--pill);
+  color: var(--pill-ink);
+  border-radius: 999px;
+  font: 700 11px var(--body);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.state-code {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  font: 900 112px/1 var(--head);
+  color: var(--ink);
+}
+
+.state-frame.danger .state-code {
+  color: var(--danger);
+}
+
+.red-card {
+  width: 44px;
+  height: 62px;
+  background: var(--danger);
+  border-radius: 5px;
+  transform: rotate(-8deg);
+}
+
+.state-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-3);
+}
+
+.state-notice {
+  padding: var(--space-2) var(--space-4);
+  background: var(--warn);
+  color: var(--warn-ink);
+  border-radius: 6px;
+}
+
+.state-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: center;
+  gap: var(--space-3);
+}
+
+.empty-list table {
+  margin-bottom: 0;
+}
+
+.empty-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-6) var(--space-4);
+  background: var(--surface);
+  text-align: center;
+}
+
+.empty-body > * {
+  margin: 0;
+}
+
+.empty-goal {
+  width: 96px;
+  height: 56px;
+  border: 4px solid var(--ink);
+  border-bottom: 0;
+  border-radius: 4px 4px 0 0;
+  background: repeating-linear-gradient(45deg, transparent 0 6px, var(--line) 6px 7px);
+}
+
+@media (max-width: 760px) {
+  .state-code {
+    font-size: 84px;
   }
+}
+
+
+/* Pitch banner button slot: 1 or 2 buttons on the right. Phones show the icon only. */
+.pitch-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.pitch-banner-actions {
+  position: relative;
+  display: flex;
+  gap: var(--space-2);
+}
+
+@media (max-width: 760px) {
+  .pitch-banner-actions .label {
+    display: none;
+  }
+}
+
+/* Tabs: text on a 1px line; the active tab has a 3px accent underline. */
+.tabs {
+  display: flex;
+  gap: var(--space-5);
+  margin-bottom: var(--space-4);
+  border-bottom: 1px solid var(--line);
+}
+
+.tabs a {
+  margin-bottom: -1px;
+  padding: var(--space-2) 0;
+  border-bottom: 3px solid transparent;
+  color: var(--mute);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.tabs a[aria-current="page"] {
+  border-bottom-color: var(--accent);
+  color: var(--ink);
+}
+
+/* Reading template: one narrow column. */
+.reading {
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+.reading-tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-4);
+}
+
+.reading-tools a {
+  color: var(--accent-text);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.icon-button {
+  padding: 8px;
+}
+
+/* Rule rows */
+.rule-group h2 {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.rule-letter {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font: 900 18px var(--head);
+}
+
+.rules {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rules > li {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-2);
+  border-top: 1px solid var(--line);
+}
+
+.rules > li[data-highlight] {
+  background: var(--selected);
+}
+
+.rule-number {
+  font: 900 26px/1 var(--head);
 }
