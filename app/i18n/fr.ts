@@ -919,6 +919,23 @@ export const fr = {
   "error.fsgtFetch": "Le site de la FSGT n'a pas répondu. Les anciennes données sont gardées.",
   "error.fsgtUnreadable": "La page de la FSGT n'est pas lisible. Les anciennes données sont gardées.",
   "error.fsgtAlias": "Cette correspondance n'est pas valide.",
+  "admin.championnat.banner": "Championnat",
+  "admin.championnat.prepare": "Préparer",
+  "admin.championnat.slotsShort": "créneaux",
+  "admin.championnat.draftBar": "Brouillon : visible des Admins seulement",
+  "admin.championnat.publishedOn": "Publié le",
+  "admin.championnat.team": "Équipe",
+  "admin.championnat.vs": "vs",
+  "admin.championnat.removeSlot": "Retirer ce créneau",
+  "admin.championnat.cancelledPill": "Annulé",
+  "admin.championnat.reason": "Raison (facultatif)",
+  "admin.championnat.confirmRemove": "Retirer ce créneau ?",
+  "admin.championnat.yesRemove": "Oui, retirer",
+  "admin.championnat.confirmCancel": "Annuler ce mercredi ?",
+  "admin.championnat.yesCancel": "Oui, annuler",
+  "admin.championnat.confirmPublish": "Publier ? Les adhérent.e.s verront les rencontres.",
+  "admin.championnat.yesPublish": "Oui, publier",
+  "admin.championnat.no": "Annuler",
 };
 
 export type MessageKey = keyof typeof fr;

@@ -656,6 +656,7 @@ export const championnatCancelledDays = sqliteTable(
       .notNull()
       .references(() => seasons.id),
     date: text("date").notNull(),
+    reason: text("reason"),
   },
   (t) => [primaryKey({ columns: [t.seasonId, t.date] })],
 );

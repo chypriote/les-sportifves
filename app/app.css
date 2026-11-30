@@ -1858,6 +1858,119 @@ input[type="radio"] {
 
 /* /championnat: one card per Wednesday. */
 .ical-line {
+
+/* Admin Championnat */
+.season-select {
+  margin-bottom: var(--space-4);
+}
+
+.status-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border-radius: 8px;
+  font: 700 13px var(--body);
+}
+
+.status-bar.warn {
+  background: var(--warn);
+  color: var(--warn-ink);
+}
+
+.status-bar.ok {
+  background: var(--pill);
+  color: var(--pill-ink);
+}
+
+.status-actions,
+.confirm-line,
+.fixture-tools,
+.row-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.confirm-line.warn {
+  background: transparent;
+}
+
+.confirm-line button.danger {
+  background: var(--danger);
+  color: #fff;
+}
+
+.row-form {
+  margin-bottom: var(--space-3);
+}
+
+ul.plain {
+  display: block;
+  list-style: none;
+  margin: 0 0 var(--space-3);
+  padding: 0;
+}
+
+ul.plain li {
+  background: none;
+  border: 0;
+  padding: var(--space-1) 0;
+}
+
+summary .summary-state {
+  float: right;
+  margin-right: var(--space-3);
+  font-weight: 400;
+  color: var(--mute);
+}
+
+.pill.neutral {
+  background: var(--pill-neutral);
+  color: var(--pill-neutral-ink);
+}
+
+.warn-mark {
+  display: inline-block;
+  position: relative;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--warn-line);
+}
+
+.balance {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.balance th {
+  text-align: left;
+  font: 700 11px var(--body);
+  text-transform: uppercase;
+  border-bottom: 2px solid var(--ink);
+  padding: 9px 8px;
+}
+
+.balance td {
+  border-bottom: 1px solid var(--line);
+  padding: 9px 8px;
+  vertical-align: top;
+}
+
+.day-card {
+  margin-bottom: var(--space-4);
+}
+
+.day-card.is-cancelled {
+  color: var(--mute);
+}
+
+.day-head {
   display: flex;
   flex-wrap: wrap;
 /* Draft Season */
@@ -2025,6 +2138,40 @@ input[type="radio"] {
 .fixture-teams {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+
+.day-head h3 {
+  margin: 0;
+}
+
+.day-head .fixture-tools {
+  margin-left: auto;
+}
+
+.fixture-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--line);
+}
+
+.fixture-when {
+  display: flex;
+  flex-direction: column;
+  min-width: 90px;
+  font-size: 12px;
+  color: var(--mute);
+}
+
+.fixture-when strong {
+  color: var(--ink);
+  font-size: 14px;
+}
+
+.fixture-teams {
+  display: flex;
+  flex: 1;
   align-items: center;
   gap: var(--space-3);
   font-size: 15px;
@@ -2525,6 +2672,20 @@ summary:has(.count) {
 }
 
 summary .count {
+
+.fixture-home,
+.fixture-away {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.fixture-home {
+  justify-content: flex-end;
+}
+
+.fixture-vs {
   color: var(--mute);
   font-weight: 400;
 }
@@ -2756,6 +2917,49 @@ section > .card {
 .mute {
   color: var(--mute);
   margin-bottom: var(--space-4);
+
+
+.icon-button.tip {
+  position: relative;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid var(--field-line);
+  border-radius: 6px;
+  color: var(--ink);
+}
+
+.icon-button.tip.danger {
+  color: var(--danger);
+  border-color: var(--danger);
+}
+
+.tip::after,
+.warn-mark[data-tip]::after {
+  content: attr(data-tip);
+  display: none;
+  position: absolute;
+  bottom: calc(100% + 6px);
+  right: 0;
+  z-index: var(--z-drawer, 200);
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: var(--nav);
+  color: var(--nav-ink);
+  font: 400 11px var(--body);
+  white-space: nowrap;
+}
+
+.tip:hover::after,
+.tip:focus-visible::after,
+.warn-mark[data-tip]:hover::after {
+  display: block;
+}
+
+@media (max-width: 760px) {
+  .fixture-teams {
+    flex-basis: 100%;
+  }
 }
 
 .form-card > p {
