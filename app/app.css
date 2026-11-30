@@ -2529,14 +2529,6 @@ button.danger {
 }
 
 /* Admin detail pages (/admin/people/:id sets the pattern) */
-.back-link {
-  display: inline-block;
-  margin-bottom: var(--space-3);
-  color: var(--accent-text);
-  font-weight: 600;
-  text-decoration: none;
-}
-
 .header-card {
   display: flex;
   align-items: center;
@@ -2620,14 +2612,6 @@ button.danger {
   display: flex;
   gap: var(--space-2);
   margin-top: var(--space-3);
-}
-
-.banner {
-  padding: var(--space-2) var(--space-3);
-  border-left: 4px solid var(--danger);
-  border-radius: 8px;
-  background: var(--danger-soft);
-  color: var(--danger-ink);
 }
 
 .switch {
