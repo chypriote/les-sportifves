@@ -53,7 +53,7 @@ export default function AdminPeople() {
         <Link
           className="button secondary icon-button"
           to={`?${toggle}`}
-          aria-pressed={filter.former}
+          aria-current={filter.former ? "true" : undefined}
           aria-label={toggleLabel}
           title={toggleLabel}
         >

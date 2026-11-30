@@ -1,6 +1,7 @@
 export const fr = {
   "site.name": "Sportif.ve.s",
   "lang.label": "Langue",
+  "skip": "Aller au contenu",
   "home.title": "Bienvenue",
   "home.intro": "Le site de l'association arrive bientôt.",
   "signIn.title": "Connexion",

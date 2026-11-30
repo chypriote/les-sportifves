@@ -19,6 +19,7 @@ export default function Home() {
   const variants = homeVariants(sections);
   return (
     <Layout public>
+      <title>Les Sportif.ve.s</title>
       <h1 className="sr-only">{t("home.title")}</h1>
       {sections.map((section, i) => (
         <SectionView key={section.id} section={section} lang={lang} turnstileSiteKey={turnstileSiteKey} variant={variants[i]} />

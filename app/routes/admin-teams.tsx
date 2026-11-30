@@ -97,7 +97,7 @@ export default function AdminTeams() {
       />
       <div className="tool-line">
         <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t("admin.teams.search")} aria-label={t("admin.teams.search")} />
-        <Link className="icon-button" to={togglePath} aria-label={toggleLabel} data-tip={toggleLabel} aria-pressed={showPast}>
+        <Link className="icon-button" to={togglePath} aria-label={toggleLabel} data-tip={toggleLabel} aria-current={showPast ? "true" : undefined}>
           <ArchiveIcon />
         </Link>
       </div>

@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Heading } from "./Heading";
 
 // The frame of the 404, 403 and sign-in-required pages: pitch lines behind, a tag pill, a big code and a title.
 // `danger` draws the red card of the 403.
@@ -12,7 +13,7 @@ export function StateFrame({ tag, code, title, danger = false, children }: { tag
           {code}
         </p>
       )}
-      <h1>{title}</h1>
+      <Heading>{title}</Heading>
       {children}
     </section>
   );

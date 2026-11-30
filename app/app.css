@@ -29,6 +29,7 @@
   --gender-f: #b0306a;
   --gender-m: #2f6db5;
   --nav-strip: #061c28;
+  --nav-mute: #8fb0bc;
   --placeholder: #8a979f;
   --bg-public: #0b2f41;
   --nav-active: #5fd39a;
@@ -175,7 +176,7 @@ p {
   gap: 16px;
   padding: 6px 28px;
   background: var(--nav-strip);
-  color: var(--mute);
+  color: var(--nav-mute);
   font-size: 12px;
 }
 
@@ -205,7 +206,7 @@ p {
   padding: 32px 16px;
   background: var(--nav);
   border-top: 1px solid var(--nav-line);
-  color: var(--mute);
+  color: var(--nav-mute);
   font-size: 13px;
   text-align: center;
 }
@@ -345,8 +346,27 @@ main {
 
 .menu-toggle,
 .drawer-backdrop,
-.drawer-switch {
+.drawer-switch,
+.drawer-who {
   display: none;
+}
+
+/* First link of every page, shown on keyboard focus only. */
+.skip-link {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: var(--z-toast);
+  padding: 8px 12px;
+  border-radius: 6px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 700;
+  transform: translateY(-200%);
+}
+
+.skip-link:focus {
+  transform: none;
 }
 
 .space-switch {
@@ -775,7 +795,7 @@ input[type="radio"] {
 
 @media (max-width: 760px) {
   .strip {
-    padding: 6px 16px;
+    padding: 0 12px;
   }
 
   .navbar {
@@ -807,10 +827,47 @@ input[type="radio"] {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .admin > .menu-toggle {
+  .navbar .menu-toggle {
     display: inline-flex;
-    justify-self: start;
-    margin: 8px 12px;
+    margin-left: auto;
+  }
+
+  /* The drawer holds the name and the sign-out button on phones. */
+  .page:has(.admin-nav) .navbar .who,
+  .page:has(.admin-nav) .navbar form {
+    display: none;
+  }
+
+  .drawer-who {
+    display: grid;
+    gap: var(--space-1);
+    margin-top: var(--space-4);
+    padding: var(--space-3) 12px 0;
+    border-top: 1px solid var(--nav-line);
+    color: var(--nav-ink);
+    font-size: 13px;
+  }
+
+  .drawer-who span {
+    opacity: 0.85;
+    font-size: 12px;
+  }
+
+  .drawer-who .sign-out {
+    min-height: 44px;
+    padding: 0;
+    background: transparent;
+    color: var(--nav-ink);
+    font-weight: 600;
+    text-decoration: underline;
+  }
+
+  .strip a {
+    padding: 8px 4px;
+  }
+
+  .navbar .sign-out {
+    min-height: 44px;
   }
 
   .navbar .navbar-switch {
@@ -1775,7 +1832,7 @@ input[type="radio"] {
   min-width: 0;
 }
 
-.tool-line .icon-button[aria-pressed="true"] {
+.tool-line .icon-button[aria-current="true"] {
   background: var(--selected);
 }
 
@@ -1854,7 +1911,7 @@ input[type="radio"] {
 .row-form {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-end;
   gap: var(--space-2);
 }
 
