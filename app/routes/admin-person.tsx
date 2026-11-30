@@ -29,6 +29,7 @@ import { setSessionLead } from "../sessions.server";
 import { requireRight } from "../session.server";
 import type { Route } from "./+types/admin-person";
 import { today } from "../seasons.server";
+import { dispatch, type NoError, useErrorText } from "../action";
 
 const uploadedFile = (form: FormData, name: string) => {
   const value = form.get(name);
@@ -53,59 +54,46 @@ export async function loader({ request, params }: Route.LoaderArgs) {
 export async function action({ request, params }: Route.ActionArgs) {
   const actor = await requireRight(request, "admin");
   const form = await request.formData();
-  const intent = formText(form, "intent");
-  if (intent === "addNote") return addNote(env.DB, actor.personId, params.id, formText(form, "body"));
-  if (intent === "editNote") return editNote(env.DB, actor.personId, formText(form, "noteId"), formText(form, "body"));
-  if (intent === "deleteNote") return deleteNote(env.DB, actor.personId, formText(form, "noteId"));
-  if (intent === "uploadPhoto") return uploadPhoto(env.DB, env.FILES, "admin", params.id, uploadedFile(form, "file"));
-  if (intent === "uploadCertificate") {
-    return uploadCertificate(env.DB, env.FILES, "admin", {
-      personId: params.id,
-      seasonId: formText(form, "seasonId"),
-      validUntil: formText(form, "validUntil"),
-      file: uploadedFile(form, "file"),
-    });
-  }
-  if (intent === "save") {
-    const parsed = parsePersonForm(form);
-    if (parsed.error) return { error: parsed.error };
-    return updatePerson(env.DB, params.id, parsed.value);
-  }
-  if (intent === "setAdmin") {
-    await setAdmin(env.DB, params.id, form.get("isAdmin") === "on");
-    return {};
-  }
-  if (intent === "addMembership") {
-    return addMembership(env.DB, {
-      personId: params.id,
-      seasonId: formText(form, "seasonId"),
-      teamPreference: membershipFields(form).teamPreference,
-    });
-  }
-  if (intent === "updateMembership") {
-    const answers = membershipAnswers(form);
-    if (answers.error) return { error: answers.error };
-    return updateMembership(env.DB, formText(form, "membershipId"), { ...membershipFields(form), ...answers.value });
-  }
-  if (intent === "addPayment") {
-    const parsed = manualPaymentFields(form);
-    if (parsed.error) return { error: parsed.error };
-    return addManualPayment(env.DB, { ...parsed.value, personId: params.id });
-  }
-  if (intent === "editPayment") {
-    const paymentId = formText(form, "paymentId");
-    const parsed = manualPaymentFields(form);
-    const result = parsed.error ? { error: parsed.error } : await updateManualPayment(env.DB, paymentId, parsed.value, params.id);
-    if (!result.error) return {};
-    // The typed values go back to the form.
-    const values = { seasonId: formText(form, "seasonId"), paidAt: formText(form, "paidAt"), amount: formText(form, "amount"), type: formText(form, "type") };
-    return { error: result.error, paymentId, values };
-  }
-  if (intent === "deletePayment") return deletePayment(env.DB, formText(form, "paymentId"), params.id);
-  if (intent === "setSessionLead") {
-    return setSessionLead(env.DB, params.id, formText(form, "seasonId"), form.get("isLead") === "on", today());
-  }
-  throw new Response("Bad request", { status: 400 });
+  const text = (name: string) => formText(form, name);
+  return dispatch(form, {
+    addNote: () => addNote(env.DB, actor.personId, params.id, text("body")),
+    editNote: () => editNote(env.DB, actor.personId, text("noteId"), text("body")),
+    deleteNote: () => deleteNote(env.DB, actor.personId, text("noteId")),
+    uploadPhoto: () => uploadPhoto(env.DB, env.FILES, "admin", params.id, uploadedFile(form, "file")),
+    uploadCertificate: () =>
+      uploadCertificate(env.DB, env.FILES, "admin", { personId: params.id, seasonId: text("seasonId"), validUntil: text("validUntil"), file: uploadedFile(form, "file") }),
+    save: async () => {
+      const parsed = parsePersonForm(form);
+      if (parsed.error) return { error: parsed.error };
+      return updatePerson(env.DB, params.id, parsed.value);
+    },
+    setAdmin: async () => {
+      await setAdmin(env.DB, params.id, form.get("isAdmin") === "on");
+      return {} as NoError;
+    },
+    addMembership: () => addMembership(env.DB, { personId: params.id, seasonId: text("seasonId"), teamPreference: membershipFields(form).teamPreference }),
+    updateMembership: async () => {
+      const answers = membershipAnswers(form);
+      if (answers.error) return { error: answers.error };
+      return updateMembership(env.DB, text("membershipId"), { ...membershipFields(form), ...answers.value });
+    },
+    addPayment: async () => {
+      const parsed = manualPaymentFields(form);
+      if (parsed.error) return { error: parsed.error };
+      return addManualPayment(env.DB, { ...parsed.value, personId: params.id });
+    },
+    editPayment: async () => {
+      const paymentId = text("paymentId");
+      const parsed = manualPaymentFields(form);
+      const result = parsed.error ? { error: parsed.error } : await updateManualPayment(env.DB, paymentId, parsed.value, params.id);
+      if (!result.error) return {} as NoError;
+      // The typed values go back to the form.
+      const values = { seasonId: text("seasonId"), paidAt: text("paidAt"), amount: text("amount"), type: text("type") };
+      return { error: result.error, paymentId, values };
+    },
+    deletePayment: () => deletePayment(env.DB, text("paymentId"), params.id),
+    setSessionLead: () => setSessionLead(env.DB, params.id, text("seasonId"), form.get("isLead") === "on", today()),
+  });
 }
 
 type Data = ReturnType<typeof useLoaderData<typeof loader>>;
@@ -294,6 +282,7 @@ function PaymentItem({ payment, seasons, refused }: { payment: Data["payments"][
 
 function InfoCard({ person, editing, setEditing }: { person: Data["person"]; editing: boolean; setEditing: (value: boolean) => void }) {
   const t = useT();
+  const errorText = useErrorText();
   const fmt = useDates();
   const save = useFetcher<typeof action>();
   useEffect(() => {
@@ -306,7 +295,7 @@ function InfoCard({ person, editing, setEditing }: { person: Data["person"]; edi
         <save.Form method="post">
           {save.data?.error && (
             <p role="alert" className="banner">
-              {t(`error.${save.data.error}`)}
+              {errorText(save.data.error)}
             </p>
           )}
           <input type="hidden" name="intent" value="save" />
@@ -335,6 +324,7 @@ function InfoCard({ person, editing, setEditing }: { person: Data["person"]; edi
 
 export default function AdminPerson() {
   const t = useT();
+  const errorText = useErrorText();
   const fmt = useDates();
   const prefix = useLang() === "en" ? "/en" : "";
   const { person, memberships, seasons, notes, proRata, certificates, licences, payments, status } = useLoaderData<typeof loader>();
@@ -367,7 +357,7 @@ export default function AdminPerson() {
       </Link>
       {result?.error && (
         <p role="alert" className="banner">
-          {t(`error.${result.error}`)}
+          {errorText(result.error)}
         </p>
       )}
 

@@ -19,6 +19,7 @@ import { listShoeAdvice } from "../shoe-advice.server";
 import { langFromPath, localized, prefixFor, useLang, useT } from "../i18n";
 import { requireRight } from "../session.server";
 import type { Route } from "./+types/field-edit";
+import { dispatch } from "../action";
 
 export async function loader({ request, params }: Route.LoaderArgs) {
   const { view } = await requireRight(request, "admin");
@@ -39,43 +40,58 @@ export async function action({ request, params }: Route.ActionArgs) {
   const { view } = await requireRight(request, "admin");
   const prefix = prefixFor(langFromPath(new URL(request.url).pathname));
   const form = await request.formData();
-  const intent = formText(form, "intent");
   const photoId = formText(form, "photoId");
-  if (intent === "save") {
-    const input: FieldInput = {
-      name: formText(form, "name"),
-      address: formText(form, "address"),
-      isUsed: form.has("isUsed"),
-      fiveASide: form.has("fiveASide"),
-      sevenASide: form.has("sevenASide"),
-      descriptionFr: formText(form, "descriptionFr"),
-      descriptionEn: formText(form, "descriptionEn"),
-      shoeAdviceId: formText(form, "shoeAdviceId"),
-      mapsUrl: formText(form, "mapsUrl"),
-    };
-    const result = await saveField(env.DB, view, params.id ?? null, input);
-    if ("errors" in result) return { errors: result.errors };
-    return redirect(`${prefix}/fields/${result.id}/edit`);
-  }
-  if (!params.id) throw new Response(null, { status: 400 });
-  if (intent === "addPhoto") {
-    const file = form.get("file");
-    const kind: PhotoKind = formText(form, "kind") === "field" ? "field" : "guide";
-    const result = await addPhoto(env.DB, env.FILES, view, params.id, {
-      kind,
-      file: file instanceof File ? file : new File([], ""),
-      captionFr: formText(form, "captionFr"),
-      captionEn: formText(form, "captionEn"),
-    });
-    return "error" in result ? { photoError: result.error } : { ok: true };
-  }
-  if (intent === "caption") {
-    const result = await updateCaption(env.DB, view, photoId, formText(form, "captionFr"), formText(form, "captionEn"));
-    return "error" in result ? { photoError: result.error } : { ok: true };
-  }
-  if (intent === "up" || intent === "down") await movePhoto(env.DB, view, photoId, intent);
-  else if (intent === "delete") await deletePhoto(env.DB, env.FILES, view, photoId);
-  return { ok: true };
+  // Every intent but "save" is about a photo of a Field that exists.
+  const fieldId = () => {
+    if (!params.id) throw new Response(null, { status: 400 });
+    return params.id;
+  };
+  const move = (direction: "up" | "down") => async () => {
+    fieldId();
+    await movePhoto(env.DB, view, photoId, direction);
+    return { ok: true };
+  };
+  return dispatch(form, {
+    save: async () => {
+      const input: FieldInput = {
+        name: formText(form, "name"),
+        address: formText(form, "address"),
+        isUsed: form.has("isUsed"),
+        fiveASide: form.has("fiveASide"),
+        sevenASide: form.has("sevenASide"),
+        descriptionFr: formText(form, "descriptionFr"),
+        descriptionEn: formText(form, "descriptionEn"),
+        shoeAdviceId: formText(form, "shoeAdviceId"),
+        mapsUrl: formText(form, "mapsUrl"),
+      };
+      const result = await saveField(env.DB, view, params.id ?? null, input);
+      if ("errors" in result) return { errors: result.errors };
+      return redirect(`${prefix}/fields/${result.id}/edit`);
+    },
+    addPhoto: async () => {
+      const file = form.get("file");
+      const kind: PhotoKind = formText(form, "kind") === "field" ? "field" : "guide";
+      const result = await addPhoto(env.DB, env.FILES, view, fieldId(), {
+        kind,
+        file: file instanceof File ? file : new File([], ""),
+        captionFr: formText(form, "captionFr"),
+        captionEn: formText(form, "captionEn"),
+      });
+      return "error" in result ? { photoError: result.error } : { ok: true };
+    },
+    caption: async () => {
+      fieldId();
+      const result = await updateCaption(env.DB, view, photoId, formText(form, "captionFr"), formText(form, "captionEn"));
+      return "error" in result ? { photoError: result.error } : { ok: true };
+    },
+    up: move("up"),
+    down: move("down"),
+    delete: async () => {
+      fieldId();
+      await deletePhoto(env.DB, env.FILES, view, photoId);
+      return { ok: true };
+    },
+  });
 }
 
 export default function FieldEdit() {

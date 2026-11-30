@@ -12,6 +12,7 @@ import { sideOf } from "../sessions";
 import { requireRight } from "../session.server";
 import { assignPlayer, toggleCaptain } from "../teams.server";
 import type { Route } from "./+types/admin-season-draft";
+import { dispatch, useErrorText } from "../action";
 
 export async function loader({ request }: Route.LoaderArgs) {
   await requireRight(request, "admin");
@@ -29,14 +30,14 @@ export async function action({ request }: Route.ActionArgs) {
   const draft = await getDraftSeason(env.DB);
   if (!draft) throw new Response("Not found", { status: 404 });
   const form = await request.formData();
-  const intent = formText(form, "intent");
-  if (intent === "move") {
-    const format = formText(form, "format");
-    if (!(FORMATS as readonly string[]).includes(format)) throw new Response("Bad request", { status: 400 });
-    return assignPlayer(env.DB, { seasonId: draft.id, format: format as Format, personId: formText(form, "personId"), teamId: formText(form, "teamId") || null });
-  }
-  if (intent === "captain") return toggleCaptain(env.DB, formText(form, "teamId"), formText(form, "personId"));
-  throw new Response("Bad request", { status: 400 });
+  return dispatch(form, {
+    move: () => {
+      const format = formText(form, "format");
+      if (!(FORMATS as readonly string[]).includes(format)) throw new Response("Bad request", { status: 400 });
+      return assignPlayer(env.DB, { seasonId: draft.id, format: format as Format, personId: formText(form, "personId"), teamId: formText(form, "teamId") || null });
+    },
+    captain: () => toggleCaptain(env.DB, formText(form, "teamId"), formText(form, "personId")),
+  });
 }
 
 type Data = ReturnType<typeof useLoaderData<typeof loader>>;
@@ -101,8 +102,9 @@ function Step({ n, title, summary, open, children }: { n: number; title: string;
 // A step shows the people whose Membership has its Format. A person with a simple membership is in no step.
 function FormatStep({ n, format, people, teams, open }: { n: number; format: Format; people: Person[]; teams: DraftTeam[]; open: boolean }) {
   const t = useT();
+  const errorText = useErrorText();
   const lang = useLang();
-  const fetcher = useFetcher<{ error?: string }>();
+  const fetcher = useFetcher<typeof action>();
   const mine = teams.filter((x) => x.format === format);
   const placed = new Set(mine.flatMap((x) => x.playerIds));
   const members = people.filter((p) => hasFormat(p, format));
@@ -148,7 +150,7 @@ function FormatStep({ n, format, people, teams, open }: { n: number; format: For
   );
   return (
     <Step n={n} title={t(five ? "draft.step.five" : "draft.step.seven")} summary={summary} open={open}>
-      {fetcher.data?.error && <p role="alert">{t(`error.${fetcher.data.error}` as "error.captainFull")}</p>}
+      {fetcher.data?.error && <p role="alert">{errorText(fetcher.data.error)}</p>}
       <div className="draft-teams">
         {mine.map((team) => {
           const list = team.playerIds.map((id) => byId.get(id)).filter((p): p is Person => !!p);

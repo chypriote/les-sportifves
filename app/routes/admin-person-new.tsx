@@ -8,6 +8,7 @@ import { formText } from "../form";
 import { langFromPath, useLang, useT } from "../i18n";
 import { createPerson, parsePersonForm } from "../people.server";
 import { requireRight } from "../session.server";
+import { useErrorText } from "../action";
 import type { Route } from "./+types/admin-person-new";
 
 export async function loader({ request }: Route.LoaderArgs) {
@@ -38,6 +39,7 @@ export async function action({ request }: Route.ActionArgs) {
 
 export default function AdminPersonNew() {
   const t = useT();
+  const errorText = useErrorText();
   const prefix = useLang() === "en" ? "/en" : "";
   const result = useActionData<typeof action>();
   return (
@@ -50,7 +52,7 @@ export default function AdminPersonNew() {
         <FormBanner>
           {result.error === "emailTaken" && "owner" in result && result.owner
             ? `${t("error.emailTaken")} (${result.owner.name})`
-            : t(`error.${result.error}`)}
+            : errorText(result.error)}
         </FormBanner>
       )}
       <Form method="post" className="card">

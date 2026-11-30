@@ -34,6 +34,7 @@ import {
 } from "../sections.server";
 import { requireRight } from "../session.server";
 import type { Route } from "./+types/admin-sections";
+import { dispatch } from "../action";
 
 async function admin(request: Request, page: unknown): Promise<Page> {
   if (!isPage(page)) throw new Response("Not found", { status: 404 });
@@ -69,47 +70,49 @@ async function storeUploads(kind: Kind, form: FormData, content: Content): Promi
   return null;
 }
 
-export async function action({ request, params }: Route.ActionArgs) {
+export async function action({ request, params }: Route.ActionArgs): Promise<Result> {
   const page = await admin(request, params.page);
   const form = await request.formData();
   const id = String(form.get("id") ?? "");
-  switch (form.get("intent")) {
-    case "add": {
+  const failed = await dispatch(form, {
+    add: async () => {
       const kind = form.get("kind");
-      if (!isKind(kind)) break;
+      if (!isKind(kind)) return null;
       const parsed = parseContent(kind, form, emptyContent());
-      if ("error" in parsed) return { id, error: parsed.error };
+      if ("error" in parsed) return parsed.error;
       const error = await storeUploads(kind, form, parsed.content);
-      if (error) return { id, error };
+      if (error) return error;
       await addSection(env.DB, page, kind, parsed.content);
-      break;
-    }
-    case "reorder":
+      return null;
+    },
+    reorder: async () => {
       await reorderSections(env.DB, page, form.getAll("id").map(String));
-      break;
-    case "move":
+      return null;
+    },
+    move: async () => {
       await moveSection(env.DB, id, form.get("direction") === "up" ? "up" : "down");
-      break;
-    case "remove": {
+      return null;
+    },
+    remove: async () => {
       const section = await getSection(env.DB, id);
       await removeSection(env.DB, id);
       if (section) await Promise.all(imagesOf(section.content).map((key) => env.FILES.delete(key)));
-      break;
-    }
-    case "save": {
+      return null;
+    },
+    save: async () => {
       const section = await getSection(env.DB, id);
-      if (!section) break;
+      if (!section) return null;
       const parsed = parseContent(section.kind, form, section.content);
-      if ("error" in parsed) return { id, error: parsed.error };
+      if ("error" in parsed) return parsed.error;
       const error = await storeUploads(section.kind, form, parsed.content);
-      if (error) return { id, error };
+      if (error) return error;
       await saveSection(env.DB, id, parsed.content);
       const stillUsed = new Set(imagesOf(parsed.content));
       await Promise.all(imagesOf(section.content).filter((key) => !stillUsed.has(key)).map((key) => env.FILES.delete(key)));
-      break;
-    }
-  }
-  return { id, error: null };
+      return null;
+    },
+  });
+  return { id, error: failed };
 }
 
 type Result = { id: string; error: string | null };

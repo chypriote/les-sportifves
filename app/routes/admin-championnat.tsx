@@ -24,6 +24,7 @@ import { useT } from "../i18n";
 import { formText } from "../form";
 import { requireRight } from "../session.server";
 import type { Route } from "./+types/admin-championnat";
+import { dispatch, useErrorText } from "../action";
 
 export async function loader({ request }: Route.LoaderArgs) {
   await requireRight(request, "admin");
@@ -36,35 +37,20 @@ export async function action({ request }: Route.ActionArgs) {
   const form = await request.formData();
   const seasonId = await resolveSeasonId(env.DB, formText(form, "seasonId"));
   if (!seasonId) throw new Response("Bad request", { status: 400 });
-  const intent = formText(form, "intent");
-  if (intent === "dates") return savePlan(env.DB, seasonId, formText(form, "firstDate"), formText(form, "lastDate"));
-  if (intent === "addSlot") return addSlot(env.DB, seasonId, formText(form, "fieldId"), formText(form, "startTime"));
-  if (intent === "removeSlot") return removeSlot(env.DB, seasonId, formText(form, "id"));
-  if (intent === "addChange") {
-    return addChange(env.DB, seasonId, {
-      date: formText(form, "date"),
-      kind: formText(form, "kind"),
-      slotId: formText(form, "slotId"),
-      fieldId: formText(form, "fieldId"),
-      startTime: formText(form, "startTime"),
-    });
-  }
-  if (intent === "removeChange") return removeChange(env.DB, seasonId, formText(form, "id"));
-  if (intent === "generate") return generateFixtures(env.DB, seasonId);
-  if (intent === "publish") return publishFixtures(env.DB, seasonId);
-  if (intent === "changeField") return changeFixtureField(env.DB, seasonId, formText(form, "id"), formText(form, "fieldId"));
-  if (intent === "removeFixture") return removeFixture(env.DB, seasonId, formText(form, "id"));
-  if (intent === "addFixture") {
-    return addFixture(env.DB, seasonId, {
-      date: formText(form, "date"),
-      fieldId: formText(form, "fieldId"),
-      startTime: formText(form, "startTime"),
-      teamA: formText(form, "teamA"),
-      teamB: formText(form, "teamB"),
-    });
-  }
-  if (intent === "cancelDay") return cancelDay(env.DB, seasonId, formText(form, "date"), formText(form, "reason"));
-  throw new Response("Bad request", { status: 400 });
+  const text = (name: string) => formText(form, name);
+  return dispatch(form, {
+    dates: () => savePlan(env.DB, seasonId, text("firstDate"), text("lastDate")),
+    addSlot: () => addSlot(env.DB, seasonId, text("fieldId"), text("startTime")),
+    removeSlot: () => removeSlot(env.DB, seasonId, text("id")),
+    addChange: () => addChange(env.DB, seasonId, { date: text("date"), kind: text("kind"), slotId: text("slotId"), fieldId: text("fieldId"), startTime: text("startTime") }),
+    removeChange: () => removeChange(env.DB, seasonId, text("id")),
+    generate: () => generateFixtures(env.DB, seasonId),
+    publish: () => publishFixtures(env.DB, seasonId),
+    changeField: () => changeFixtureField(env.DB, seasonId, text("id"), text("fieldId")),
+    removeFixture: () => removeFixture(env.DB, seasonId, text("id")),
+    addFixture: () => addFixture(env.DB, seasonId, { date: text("date"), fieldId: text("fieldId"), startTime: text("startTime"), teamA: text("teamA"), teamB: text("teamB") }),
+    cancelDay: () => cancelDay(env.DB, seasonId, text("date"), text("reason")),
+  });
 }
 
 type Plan = NonNullable<Awaited<ReturnType<typeof loader>>["plan"]>;
@@ -429,6 +415,7 @@ function Balance({ plan }: { plan: Plan }) {
 
 export default function AdminChampionnat() {
   const t = useT();
+  const errorText = useErrorText();
   const { plan } = useLoaderData<typeof loader>();
   const result = useActionData<typeof action>();
   if (!plan) {
@@ -460,7 +447,7 @@ export default function AdminChampionnat() {
       </Form>
       {result?.error && (
         <p className="banner" role="alert">
-          {t(`error.${result.error}`)}
+          {errorText(result.error)}
         </p>
       )}
       {plan.plan && <StatusBar plan={plan} published={published} />}

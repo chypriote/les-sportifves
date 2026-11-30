@@ -11,6 +11,7 @@ import { linkPayment, listAllPayments, listSeasonsWithForms, paymentFields, upda
 import { requireRight } from "../session.server";
 import type { Route } from "./+types/admin-payments";
 import { currentSeasonId, resolveSeasonId } from "../seasons.server";
+import { dispatch, useErrorText } from "../action";
 
 export async function loader({ request }: Route.LoaderArgs) {
   await requireRight(request, "admin");
@@ -24,17 +25,15 @@ export async function loader({ request }: Route.LoaderArgs) {
 export async function action({ request }: Route.ActionArgs) {
   await requireRight(request, "admin");
   const form = await request.formData();
-  const intent = formText(form, "intent");
   const id = formText(form, "paymentId");
-  if (intent === "save") {
-    const parsed = paymentFields(form);
-    if (parsed.error) return { error: parsed.error };
-    const tournamentId = formText(form, "type") === "tournament" ? formText(form, "tournamentId") : null;
-    if (formText(form, "type") === "tournament" && !tournamentId) return { error: "tournament" as const };
-    return updatePayment(env.DB, id, { ...parsed.value, personId: formText(form, "personId"), tournamentId });
-  }
-  if (intent === "link") return linkPayment(env.DB, id, formText(form, "personId"));
-  throw new Response("Bad request", { status: 400 });
+  return dispatch(form, {
+    save: async () => {
+      const parsed = paymentFields(form);
+      if ("error" in parsed) return { error: parsed.error };
+      return updatePayment(env.DB, id, { ...parsed.value, personId: formText(form, "personId") });
+    },
+    link: () => linkPayment(env.DB, id, formText(form, "personId")),
+  });
 }
 
 const stroke = { fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round" } as const;
@@ -57,6 +56,7 @@ const kind = (p: { tournamentId: string | null; manualType: string | null }) => 
 
 export default function AdminPayments() {
   const t = useT();
+  const errorText = useErrorText();
   const fmt = useDates();
   const prefix = useLang() === "en" ? "/en" : "";
   const { seasons, seasonId, payments, people, tournaments } = useLoaderData<typeof loader>();
@@ -80,7 +80,7 @@ export default function AdminPayments() {
   return (
     <Layout>
       <PitchBanner title={t("admin.payments.title")} />
-      {result?.error && <p role="alert">{t(`error.${result.error}`)}</p>}
+      {result?.error && <p role="alert">{errorText(result.error)}</p>}
 
       <div className="payments-head">
         <Form method="get">

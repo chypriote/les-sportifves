@@ -6,6 +6,7 @@ import { langFromPath, prefixFor } from "../i18n";
 import { requireRight } from "../session.server";
 import { deleteShoeAdvice, listShoeAdviceUsage, saveShoeAdvice } from "../shoe-advice.server";
 import type { Route } from "./+types/admin-shoe-advice-edit";
+import { dispatch } from "../action";
 
 export async function loader({ request, params }: Route.LoaderArgs) {
   await requireRight(request, "admin");
@@ -19,20 +20,27 @@ export async function action({ request, params }: Route.ActionArgs) {
   await requireRight(request, "admin");
   const form = await request.formData();
   const list = `${prefixFor(langFromPath(new URL(request.url).pathname))}/admin/shoe-advice`;
-  if (formText(form, "intent") === "delete" && params.id) {
-    await deleteShoeAdvice(env.DB, env.FILES, "admin", params.id);
+  const save = async () => {
+    const picture = form.get("picture");
+    const result = await saveShoeAdvice(env.DB, env.FILES, "admin", params.id ?? null, {
+      nameFr: formText(form, "nameFr"),
+      nameEn: formText(form, "nameEn"),
+      textFr: formText(form, "textFr"),
+      textEn: formText(form, "textEn"),
+      picture: picture instanceof File && picture.size > 0 ? picture : null,
+    });
+    if ("errors" in result) return { errors: result.errors };
     return redirect(list);
-  }
-  const picture = form.get("picture");
-  const result = await saveShoeAdvice(env.DB, env.FILES, "admin", params.id ?? null, {
-    nameFr: formText(form, "nameFr"),
-    nameEn: formText(form, "nameEn"),
-    textFr: formText(form, "textFr"),
-    textEn: formText(form, "textEn"),
-    picture: picture instanceof File && picture.size > 0 ? picture : null,
+  };
+  return dispatch(form, {
+    delete: async () => {
+      if (!params.id) return save();
+      await deleteShoeAdvice(env.DB, env.FILES, "admin", params.id);
+      return redirect(list);
+    },
+    save,
+    "": save,
   });
-  if ("errors" in result) return { errors: result.errors };
-  return redirect(list);
 }
 
 export default function AdminShoeAdviceEdit() {

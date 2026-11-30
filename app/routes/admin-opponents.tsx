@@ -10,6 +10,7 @@ import { formText } from "../form";
 import { useLang, useT } from "../i18n";
 import { requireRight } from "../session.server";
 import type { Route } from "./+types/admin-opponents";
+import { dispatch, useErrorText } from "../action";
 
 export async function loader({ request }: Route.LoaderArgs) {
   await requireRight(request, "admin");
@@ -21,17 +22,17 @@ export async function loader({ request }: Route.LoaderArgs) {
 export async function action({ request }: Route.ActionArgs) {
   await requireRight(request, "admin");
   const form = await request.formData();
-  const intent = formText(form, "intent");
   const id = formText(form, "id");
-  if (intent === "save") {
-    const renamed = await renameOpponent(env.DB, id, formText(form, "name"));
-    if (renamed.error) return renamed;
-    return setOpponentKits(env.DB, id, { home: form.getAll("kitHome").map(String), away: form.getAll("kitAway").map(String) });
-  }
-  if (intent === "archive") return setOpponentArchived(env.DB, id, true);
-  if (intent === "unarchive") return setOpponentArchived(env.DB, id, false);
-  if (intent === "delete") return deleteOpponent(env.DB, id);
-  throw new Response("Bad request", { status: 400 });
+  return dispatch(form, {
+    save: async () => {
+      const renamed = await renameOpponent(env.DB, id, formText(form, "name"));
+      if (renamed.error) return renamed;
+      return setOpponentKits(env.DB, id, { home: form.getAll("kitHome").map(String), away: form.getAll("kitAway").map(String) });
+    },
+    archive: () => setOpponentArchived(env.DB, id, true),
+    unarchive: () => setOpponentArchived(env.DB, id, false),
+    delete: () => deleteOpponent(env.DB, id),
+  });
 }
 
 function Svg({ children }: { children: ReactNode }) {
@@ -62,6 +63,7 @@ const CalendarIcon = () => (
 
 export default function AdminOpponents() {
   const t = useT();
+  const errorText = useErrorText();
   const prefix = useLang() === "en" ? "/en" : "";
   const { opponents, showArchived, selectedId } = useLoaderData<typeof loader>();
   const result = useActionData<typeof action>();
@@ -79,7 +81,7 @@ export default function AdminOpponents() {
   return (
     <Layout>
       <PitchBanner title={t("admin.opponents.title")} />
-      {result?.error && <p role="alert">{t(`error.${result.error}`)}</p>}
+      {result?.error && <p role="alert">{errorText(result.error)}</p>}
       <div className="opponent-admin" data-card-open={cardOpen}>
         <section className="card opponent-admin-list">
           <div className="opponent-admin-tools">

@@ -12,7 +12,7 @@ import {
   cancelSession,
   getDefaultInvitations,
   getSessionPage,
-  inviteFirst,
+  inviteFirstTyped,
   registerAdherent,
   removeInvitation,
   saveNote,
@@ -20,6 +20,7 @@ import {
 } from "../sessions.server";
 import type { Route } from "./+types/session";
 import { today } from "../seasons.server";
+import { dispatch, type NoError, useErrorText } from "../action";
 
 export async function loader({ request, params }: Route.LoaderArgs) {
   const viewer = await requireRight(request, "adherent");
@@ -33,30 +34,26 @@ export async function loader({ request, params }: Route.LoaderArgs) {
 export async function action({ request, params }: Route.ActionArgs) {
   const access = await requireRight(request, "sessions");
   const form = await request.formData();
-  const intent = formText(form, "intent");
-  if (intent === "add") return registerAdherent(env.DB, params.id, formText(form, "personId"), today());
-  if (intent === "remove") {
-    await unregister(env.DB, params.id, formText(form, "personId"));
-    return {};
-  }
-  if (intent === "inviteFirst") {
-    const typed = Number(formText(form, "count"));
-    const count = formText(form, "count") === "" ? await getDefaultInvitations(env.DB) : typed;
-    if (!Number.isInteger(count) || count < 0) return { error: "invitationCount" as const };
-    return inviteFirst(env.DB, params.id, count);
-  }
-  if (intent === "invite") return addInvitation(env.DB, params.id, formText(form, "personId"), today());
-  if (intent === "uninvite") return removeInvitation(env.DB, params.id, formText(form, "personId"));
-  if (intent === "saveNote") {
-    await saveNote(env.DB, params.id, access.personId, formText(form, "note"));
-    return {};
-  }
-  if (intent === "cancel") {
-    await requireRight(request, "admin");
-    await cancelSession(env.DB, params.id);
-    return {};
-  }
-  throw new Response("Bad request", { status: 400 });
+  const text = (name: string) => formText(form, name);
+  return dispatch(form, {
+    add: () => registerAdherent(env.DB, params.id, text("personId"), today()),
+    remove: async () => {
+      await unregister(env.DB, params.id, text("personId"));
+      return {} as NoError;
+    },
+    inviteFirst: () => inviteFirstTyped(env.DB, params.id, text("count")),
+    invite: () => addInvitation(env.DB, params.id, text("personId"), today()),
+    uninvite: () => removeInvitation(env.DB, params.id, text("personId")),
+    saveNote: async () => {
+      await saveNote(env.DB, params.id, access.personId, text("note"));
+      return {} as NoError;
+    },
+    cancel: async () => {
+      await requireRight(request, "admin");
+      await cancelSession(env.DB, params.id);
+      return {} as NoError;
+    },
+  });
 }
 
 type Side = "women" | "men" | null;
@@ -73,6 +70,7 @@ function Gender({ side }: { side: Side }) {
 
 export default function Session() {
   const t = useT();
+  const errorText = useErrorText();
   const fmt = useDates();
   const prefix = prefixFor(useLang());
   const { session, tally, registered, candidates, invited, note, canEdit, editable, isAdmin, defaultInvitations, adherentCounts } =
@@ -206,7 +204,7 @@ export default function Session() {
           <span className="pill danger">{t("sessions.state.cancelled")}</span>
         </p>
       )}
-      {result && "error" in result && result.error && <p role="alert">{t(`error.${result.error}`)}</p>}
+      {result && "error" in result && result.error && <p role="alert">{errorText(result.error)}</p>}
       {canEdit ? (
         <div className="session-columns">
           <div>{registeredCard}</div>

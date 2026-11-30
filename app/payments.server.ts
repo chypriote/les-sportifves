@@ -194,7 +194,10 @@ export function paymentFields(form: FormData) {
   const paidAt = String(form.get("paidAt") ?? "").trim();
   if (amountCents === null) return { error: "amount" as const };
   if (!isDate(paidAt)) return { error: "date" as const };
-  return { value: { amountCents, paidAt } };
+  // A Payment is for a Sunday Tournament only when the form says so; else it is a Membership Fee.
+  const tournamentId = String(form.get("type") ?? "").trim() === "tournament" ? String(form.get("tournamentId") ?? "").trim() : null;
+  if (tournamentId === "") return { error: "tournament" as const };
+  return { value: { amountCents, paidAt, tournamentId } };
 }
 
 export type ManualPayment = { seasonId: string; paidAt: string; amountCents: number; type: string };

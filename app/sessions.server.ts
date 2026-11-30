@@ -199,6 +199,13 @@ async function editableSession(d1: D1Database, sessionId: string) {
   return session;
 }
 
+// "Invite the first" as the form sends it: no number typed gives the default number.
+export async function inviteFirstTyped(d1: D1Database, sessionId: string, typed: string): Promise<{ error?: SessionError }> {
+  const count = typed === "" ? await getDefaultInvitations(d1) : Number(typed);
+  if (!Number.isInteger(count) || count < 0) return { error: "invitationCount" };
+  return inviteFirst(d1, sessionId, count);
+}
+
 // Replaces the Invitation list with n people of the registered list, alternating women and men.
 export async function inviteFirst(d1: D1Database, sessionId: string, n: number): Promise<{ error?: SessionError }> {
   const session = await editableSession(d1, sessionId);

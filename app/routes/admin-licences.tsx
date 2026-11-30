@@ -11,6 +11,7 @@ import { getLicencesPage, importLicences, linkLicence, skipLicence } from "../li
 import { requireRight } from "../session.server";
 import type { Route } from "./+types/admin-licences";
 import { today } from "../seasons.server";
+import { dispatch, useErrorText } from "../action";
 
 export async function loader({ request }: Route.LoaderArgs) {
   await requireRight(request, "admin");
@@ -20,23 +21,24 @@ export async function loader({ request }: Route.LoaderArgs) {
 export async function action({ request }: Route.ActionArgs) {
   await requireRight(request, "admin");
   const form = await request.formData();
-  const intent = formText(form, "intent");
-  if (intent === "import") {
-    const file = form.get("file");
-    if (!(file instanceof File) || file.size === 0) return { error: "licenceFile" as const };
-    const result = await importLicences(env.DB, await file.text());
-    return "error" in result ? { error: result.error } : { summary: result };
-  }
-  if (intent === "link") return linkLicence(env.DB, formText(form, "number"), formText(form, "personId"));
-  if (intent === "skip") {
-    await skipLicence(env.DB, formText(form, "number"));
-    return {};
-  }
-  throw new Response("Bad request", { status: 400 });
+  return dispatch(form, {
+    import: async () => {
+      const file = form.get("file");
+      if (!(file instanceof File) || file.size === 0) return { error: "licenceFile" as const };
+      const result = await importLicences(env.DB, await file.text());
+      return "error" in result ? { error: result.error } : { summary: result };
+    },
+    link: () => linkLicence(env.DB, formText(form, "number"), formText(form, "personId")),
+    skip: async () => {
+      await skipLicence(env.DB, formText(form, "number"));
+      return {};
+    },
+  });
 }
 
 export default function AdminLicences() {
   const t = useT();
+  const errorText = useErrorText();
   const fmt = useDates();
   const prefix = useLang() === "en" ? "/en" : "";
   const page = useLoaderData<typeof loader>();
@@ -70,7 +72,7 @@ export default function AdminLicences() {
           </>
         }
       />
-      {result && "error" in result && result.error && <p role="alert">{t(`error.${result.error}`)}</p>}
+      {result && "error" in result && result.error && <p role="alert">{errorText(result.error)}</p>}
 
       {showImport && (
         <section className="card">
@@ -95,7 +97,7 @@ export default function AdminLicences() {
             <ul>
               {summary.errors.map((e) => (
                 <li key={e.line}>
-                  {t("licences.line")} {e.line}: {t(`error.${e.error}`)}
+                  {t("licences.line")} {e.line}: {errorText(e.error)}
                 </li>
               ))}
             </ul>

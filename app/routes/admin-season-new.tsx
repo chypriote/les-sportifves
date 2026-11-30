@@ -6,6 +6,7 @@ import { prefixFor, useLang, useT } from "../i18n";
 import { formText } from "../form";
 import { requireRight } from "../session.server";
 import { createDraftSeason, getDraftSeason } from "../seasons.server";
+import { useErrorText } from "../action";
 import type { Route } from "./+types/admin-season-new";
 
 export async function loader({ request }: Route.LoaderArgs) {
@@ -25,6 +26,7 @@ export async function action({ request }: Route.ActionArgs) {
 
 export default function AdminSeasonNew() {
   const t = useT();
+  const errorText = useErrorText();
   const prefix = prefixFor(useLang());
   const { hasDraft } = useLoaderData<typeof loader>();
   const result = useActionData<typeof action>();
@@ -35,7 +37,7 @@ export default function AdminSeasonNew() {
       </Link>
       <PitchBanner title={t("seasons.new")} />
       <div className="card reading">
-        {result?.error && <p role="alert">{t(`error.${result.error}`)}</p>}
+        {result?.error && <p role="alert">{errorText(result.error)}</p>}
         <Form method="post">
           <label>
             {t("seasons.startDate")} <input type="date" name="startDate" defaultValue={result?.startDate} required />

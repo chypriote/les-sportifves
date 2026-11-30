@@ -9,6 +9,7 @@ import { prefixFor, useLang, useT } from "../i18n";
 import { requireRight } from "../session.server";
 import { formLinkFromSlug, nextTournamentId } from "../tournaments";
 import { listSeasonChoices, listTournamentsWithCounts, updateTournament } from "../tournaments.server";
+import { useErrorText } from "../action";
 import type { Route } from "./+types/admin-tournaments";
 import { currentSeasonId, today } from "../seasons.server";
 
@@ -56,6 +57,7 @@ function LinkIcon({ set, label }: { set: boolean; label: string }) {
 
 export default function AdminTournaments() {
   const t = useT();
+  const errorText = useErrorText();
   const fmt = useDates();
   const prefix = prefixFor(useLang());
   const submit = useSubmit();
@@ -130,7 +132,7 @@ export default function AdminTournaments() {
                   <td colSpan={5}>
                     <Form method="post" className="edit-card">
                       <input type="hidden" name="tournamentId" value={x.id} />
-                      {result?.error && <p role="alert">{t(`error.${result.error}`)}</p>}
+                      {result?.error && <p role="alert">{errorText(result.error)}</p>}
                       <label>
                         {t("tournament.date")} <input type="date" name="date" defaultValue={x.date} required />
                       </label>

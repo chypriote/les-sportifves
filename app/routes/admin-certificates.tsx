@@ -9,6 +9,7 @@ import { listMissingCertificates, uploadCertificate } from "../documents.server"
 import { formText } from "../form";
 import { useLang, useT } from "../i18n";
 import { requireRight } from "../session.server";
+import { useErrorText } from "../action";
 import type { Route } from "./+types/admin-certificates";
 import { today } from "../seasons.server";
 
@@ -33,13 +34,14 @@ type Row = Awaited<ReturnType<typeof loader>>["missing"][number];
 
 function UploadForm({ row, onCancel }: { row: Row; onCancel: () => void }) {
   const t = useT();
+  const errorText = useErrorText();
   const fetcher = useFetcher<typeof action>();
   const error = fetcher.data?.error;
   return (
     <fetcher.Form method="post" encType="multipart/form-data" className="card certificate-form">
       <input type="hidden" name="personId" value={row.id} />
       <input type="hidden" name="seasonId" value={row.seasonId} />
-      {error && <p role="alert">{t(`error.${error}`)}</p>}
+      {error && <p role="alert">{errorText(error)}</p>}
       <label>
         {t("docs.certificateFile")} <input type="file" name="file" accept="image/*,application/pdf" required />
       </label>

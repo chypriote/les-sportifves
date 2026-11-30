@@ -14,6 +14,7 @@ import { createDraftSeason, listSeasonOverviews, publishDraft, updateSeason } fr
 import { formLinkFromSlug } from "../tournaments";
 import type { FirstLoadResult } from "../payments.server";
 import type { Route } from "./+types/admin-seasons";
+import { dispatch, useErrorText } from "../action";
 
 export async function loader({ request }: Route.LoaderArgs) {
   await requireRight(request, "admin");
@@ -29,53 +30,50 @@ export async function loader({ request }: Route.LoaderArgs) {
 export async function action({ request }: Route.ActionArgs) {
   await requireRight(request, "admin");
   const form = await request.formData();
-  const intent = formText(form, "intent");
-  const seasonId = formText(form, "seasonId");
-  if (intent === "createDraft") {
-    const created = await createDraftSeason(env.DB, { startDate: formText(form, "startDate"), endDate: formText(form, "endDate") });
-    return "error" in created ? { error: created.error } : { error: undefined };
-  }
-  if (intent === "publish") {
-    const published = await publishDraft(env.DB);
-    return "error" in published ? { error: published.error } : { error: undefined };
-  }
-  if (intent === "updateSeason") {
-    const updated = await updateSeason(env.DB, seasonId, {
-      startDate: formText(form, "startDate"),
-      endDate: formText(form, "endDate"),
-      formLink: formText(form, "formLink"),
-    });
-    if (updated.error) return { error: updated.error, failedSeason: seasonId };
-    // The Season is saved; the prices of its form are listed for the Admin to tick the Formats.
-    const client = helloAssoClientFromEnv(env);
-    if (client && formText(form, "formLink")) {
-      try {
-        await syncPrices(env.DB, client, seasonId);
-      } catch {
-        return { saved: seasonId, error: "helloassoFailed" as const };
+  const text = (name: string) => formText(form, name);
+  const seasonId = text("seasonId");
+  return dispatch(form, {
+    createDraft: async () => {
+      const created = await createDraftSeason(env.DB, { startDate: text("startDate"), endDate: text("endDate") });
+      return "error" in created ? { error: created.error } : { error: undefined };
+    },
+    publish: async () => {
+      const published = await publishDraft(env.DB);
+      return "error" in published ? { error: published.error } : { error: undefined };
+    },
+    updateSeason: async () => {
+      const updated = await updateSeason(env.DB, seasonId, { startDate: text("startDate"), endDate: text("endDate"), formLink: text("formLink") });
+      if (updated.error) return { error: updated.error, failedSeason: seasonId };
+      // The Season is saved; the prices of its form are listed for the Admin to tick the Formats.
+      const client = helloAssoClientFromEnv(env);
+      if (client && text("formLink")) {
+        try {
+          await syncPrices(env.DB, client, seasonId);
+        } catch {
+          return { saved: seasonId, error: "helloassoFailed" as const };
+        }
       }
-    }
-    return { saved: seasonId };
-  }
-  if (intent === "setPriceFormats") {
-    await setPriceFormats(env.DB, seasonId, priceFormatsFromForm(form));
-    return { error: undefined };
-  }
-  if (intent === "firstLoad") {
-    const file = form.get("file");
-    if (!(file instanceof File) || file.size === 0) return { error: "noFile" as const };
-    return firstLoad(env.DB, seasonId, await file.text());
-  }
-  if (intent === "import") {
-    const client = helloAssoClientFromEnv(env);
-    if (!client) return { error: "helloassoNotConfigured" as const };
-    try {
-      return await importPayments(env.DB, client, seasonId);
-    } catch {
-      return { error: "helloassoFailed" as const };
-    }
-  }
-  throw new Response("Bad request", { status: 400 });
+      return { saved: seasonId };
+    },
+    setPriceFormats: async () => {
+      await setPriceFormats(env.DB, seasonId, priceFormatsFromForm(form));
+      return { error: undefined };
+    },
+    firstLoad: async () => {
+      const file = form.get("file");
+      if (!(file instanceof File) || file.size === 0) return { error: "noFile" as const };
+      return firstLoad(env.DB, seasonId, await file.text());
+    },
+    import: async () => {
+      const client = helloAssoClientFromEnv(env);
+      if (!client) return { error: "helloassoNotConfigured" as const };
+      try {
+        return await importPayments(env.DB, client, seasonId);
+      } catch {
+        return { error: "helloassoFailed" as const };
+      }
+    },
+  });
 }
 
 type Overview = Route.ComponentProps["loaderData"]["past"][number];
@@ -95,6 +93,7 @@ function LinkIcon({ linked, label }: { linked: boolean; label: string }) {
 
 function SeasonCard({ season, organization, children }: { season: Overview; organization: string | undefined; children?: React.ReactNode }) {
   const t = useT();
+  const errorText = useErrorText();
   const fmt = useDates();
   const result = useActionData<typeof action>();
   // The result the page had when the form opened: a newer "saved" result for this Season closes it.
@@ -120,7 +119,7 @@ function SeasonCard({ season, organization, children }: { season: Overview; orga
         <Form method="post" className="season-form">
           <input type="hidden" name="intent" value="updateSeason" />
           <input type="hidden" name="seasonId" value={season.id} />
-          {failed && <p role="alert">{t(`error.${failed}`)}</p>}
+          {failed && <p role="alert">{errorText(failed)}</p>}
           <label>
             {t("seasons.startDate")} <input type="date" name="startDate" defaultValue={season.startDate} required />
           </label>
@@ -198,6 +197,7 @@ function SeasonCard({ season, organization, children }: { season: Overview; orga
 
 export default function AdminSeasons() {
   const t = useT();
+  const errorText = useErrorText();
   const prefix = prefixFor(useLang());
   const { draft, current, past, organization } = useLoaderData<typeof loader>();
   const result = useActionData<typeof action>();
@@ -216,7 +216,7 @@ export default function AdminSeasons() {
           </Link>
         }
       />
-      {result && "error" in result && result.error && !("failedSeason" in result) && <p role="alert">{t(`error.${result.error}`)}</p>}
+      {result && "error" in result && result.error && !("failedSeason" in result) && <p role="alert">{errorText(result.error)}</p>}
       {result && "created" in result && (
         <p role="status">
           {t("import.done")}: {result.created} / {result.pending} / {result.skipped}

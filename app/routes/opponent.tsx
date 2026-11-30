@@ -5,10 +5,10 @@ import { Layout } from "../components/Layout";
 import { PitchBanner } from "../components/PitchBanner";
 import { useDates } from "../dates";
 import { getOpponentPage, setOpponentArchived } from "../fixtures.server";
-import { formText } from "../form";
 import { useLang, useT } from "../i18n";
 import { requireRight } from "../session.server";
 import type { Route } from "./+types/opponent";
+import { dispatch } from "../action";
 
 export async function loader({ request, params }: Route.LoaderArgs) {
   const { view } = await requireRight(request, "adherent");
@@ -20,9 +20,12 @@ export async function loader({ request, params }: Route.LoaderArgs) {
 export async function action({ request, params }: Route.ActionArgs) {
   await requireRight(request, "admin");
   const form = await request.formData();
-  if (formText(form, "intent") !== "unarchive") throw new Response("Bad request", { status: 400 });
-  await setOpponentArchived(env.DB, params.id, false);
-  return null;
+  return dispatch(form, {
+    unarchive: async () => {
+      await setOpponentArchived(env.DB, params.id, false);
+      return null;
+    },
+  });
 }
 
 type Row = ReturnType<typeof useLoaderData<typeof loader>>["seasons"][number]["fixtures"][number];

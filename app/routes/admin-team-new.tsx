@@ -7,9 +7,9 @@ import { Layout } from "../components/Layout";
 import { PitchBanner } from "../components/PitchBanner";
 import { FORMATS } from "../db/schema";
 import { useLang, useT } from "../i18n";
-import type { MessageKey } from "../i18n/fr";
 import { requireRight } from "../session.server";
 import { listTeamSeasons } from "../teams.server";
+import { useErrorText, type ErrorCode } from "../action";
 import type { Route } from "./+types/admin-team-new";
 
 export { action } from "./admin-teams";
@@ -24,9 +24,10 @@ export async function loader({ request }: Route.LoaderArgs) {
 
 export default function AdminTeamNew() {
   const t = useT();
+  const errorText = useErrorText();
   const prefix = useLang() === "en" ? "/en" : "";
   const { seasons, seasonId } = useLoaderData<typeof loader>();
-  const result = useActionData() as { error: string; values: { name: string; format: string; seasonId: string; kitHome: string[]; kitAway: string[] } } | undefined;
+  const result = useActionData() as { error: ErrorCode; values: { name: string; format: string; seasonId: string; kitHome: string[]; kitAway: string[] } } | undefined;
   const values = result?.values;
   const [format, setFormat] = useState(values?.format ?? "five");
   const nameError = result?.error === "teamName";
@@ -37,7 +38,7 @@ export default function AdminTeamNew() {
       </p>
       <PitchBanner title={t("admin.teams.new")} />
       <div className="card">
-        {result && <FormBanner>{t(`error.${result.error}` as MessageKey)}</FormBanner>}
+        {result && <FormBanner>{errorText(result.error)}</FormBanner>}
         <Form method="post" noValidate>
           <label>
             {t("teams.name")}

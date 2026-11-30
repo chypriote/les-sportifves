@@ -17,6 +17,7 @@ import {
 import { langFromPath, useLang, useT } from "../i18n";
 import { formText } from "../form";
 import { requireRight } from "../session.server";
+import { useErrorText } from "../action";
 import type { Route } from "./+types/admin-fixture";
 
 export async function loader({ request, params }: Route.LoaderArgs) {
@@ -60,6 +61,7 @@ export async function action({ request, params }: Route.ActionArgs) {
 
 export default function AdminFixture() {
   const t = useT();
+  const errorText = useErrorText();
   const fmt = useDates();
   const prefix = useLang() === "en" ? "/en" : "";
   const { fixture, team, opponents, fields } = useLoaderData<typeof loader>();
@@ -171,7 +173,7 @@ export default function AdminFixture() {
       <PitchBanner title={fixture ? t("fixtures.editTitle") : t("fixtures.addTitle")} />
       {result?.error && (
         <p role="alert" className="banner-error">
-          {t(`error.${result.error}`)}
+          {errorText(result.error)}
         </p>
       )}
       {fixture && (

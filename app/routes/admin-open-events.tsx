@@ -11,6 +11,7 @@ import { deleteOpenEvent, listOpenEvents, saveOpenEvent, type OpenEventView } fr
 import { requireRight } from "../session.server";
 import type { Route } from "./+types/admin-open-events";
 import { today } from "../seasons.server";
+import { dispatch, useErrorText } from "../action";
 
 
 export async function loader({ request }: Route.LoaderArgs) {
@@ -22,17 +23,19 @@ export async function action({ request }: Route.ActionArgs) {
   await requireRight(request, "admin");
   const form = await request.formData();
   const id = formText(form, "id");
-  if (formText(form, "intent") === "delete") return deleteOpenEvent(env.DB, id);
-  const labels = form.getAll("linkLabel").map(String);
-  const urls = form.getAll("linkUrl").map(String);
-  return saveOpenEvent(env.DB, id || null, {
-    name: formText(form, "name"),
-    date: formText(form, "date"),
-    startTime: formText(form, "startTime"),
-    address: formText(form, "address"),
-    description: formText(form, "description"),
-    links: labels.map((label, i) => ({ label, url: urls[i] ?? "" })),
-  });
+  const save = () => {
+    const labels = form.getAll("linkLabel").map(String);
+    const urls = form.getAll("linkUrl").map(String);
+    return saveOpenEvent(env.DB, id || null, {
+      name: formText(form, "name"),
+      date: formText(form, "date"),
+      startTime: formText(form, "startTime"),
+      address: formText(form, "address"),
+      description: formText(form, "description"),
+      links: labels.map((label, i) => ({ label, url: urls[i] ?? "" })),
+    });
+  };
+  return dispatch(form, { delete: () => deleteOpenEvent(env.DB, id), save, "": save });
 }
 
 type Event = OpenEventView;
@@ -63,6 +66,7 @@ const TrashGlyph = () => (
 
 function EventForm({ event, onDone }: { event: Event | null; onDone: () => void }) {
   const t = useT();
+  const errorText = useErrorText();
   const fetcher = useFetcher<typeof action>();
   const [links, setLinks] = useState(() => (event?.links ?? []).map((l, i) => ({ key: i, ...l })));
   const nextKey = useRef(links.length);
@@ -87,7 +91,7 @@ function EventForm({ event, onDone }: { event: Event | null; onDone: () => void 
   return (
     <fetcher.Form method="post" className="admin-event-form">
       <input type="hidden" name="id" value={event?.id ?? ""} />
-      {failed && <p role="alert" className="form-banner">{t(`error.openEvent.${failed}`)}</p>}
+      {failed && <p role="alert" className="form-banner">{errorText(`openEvent.${failed}`)}</p>}
       <label>
         {t("openEvent.name")} <input name="name" defaultValue={event?.name ?? ""} required />
       </label>
