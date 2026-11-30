@@ -38,3 +38,11 @@ export function formSlugFromLink(text: string): string | null {
 export function formLinkFromSlug(organization: string | undefined, slug: string | null): string {
   return slug ? `https://www.helloasso.com/associations/${organization || "-"}/evenements/${slug}` : "";
 }
+
+// The three blocks of /tournaments. Dates are YYYY-MM-DD. Next: the first one today or later.
+// Last: the latest one before today. Earlier: the others before today, newest first.
+export function splitTournaments<T extends { date: string }>(tournaments: T[], today: string): { next: T | null; last: T | null; earlier: T[] } {
+  const sorted = [...tournaments].sort((a, b) => a.date.localeCompare(b.date));
+  const past = sorted.filter((t) => t.date < today).reverse();
+  return { next: sorted.find((t) => t.date >= today) ?? null, last: past[0] ?? null, earlier: past.slice(1) };
+}

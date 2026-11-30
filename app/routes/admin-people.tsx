@@ -1,56 +1,97 @@
-import { Form, Link, redirect, useActionData, useLoaderData } from "react-router";
-import { Heading } from "../components/Heading";
-import { Layout } from "../components/Layout";
-import { PersonFields } from "../components/PersonFields";
-import { langFromPath, useLang, useT } from "../i18n";
-import { createPerson, listPeople, parsePersonForm } from "../people.server";
-import { requireAdmin } from "../session.server";
 import { env } from "cloudflare:workers";
+import { Form, Link, useLoaderData } from "react-router";
+import { EmptyList } from "../components/EmptyList";
+import { Layout } from "../components/Layout";
+import { PitchBanner } from "../components/PitchBanner";
+import { ArchiveIcon, PlusIcon, RoleIcons, WarnIcon } from "../components/RoleIcons";
+import { useLang, useT } from "../i18n";
+import { listAdminPeople } from "../people.server";
+import { listTeams } from "../teams.server";
+import { requireAdmin, today } from "../session.server";
 import type { Route } from "./+types/admin-people";
 
 export async function loader({ request }: Route.LoaderArgs) {
   await requireAdmin(request);
-  return { people: await listPeople(env.DB) };
-}
-
-export async function action({ request }: Route.ActionArgs) {
-  await requireAdmin(request);
-  const parsed = parsePersonForm(await request.formData());
-  if (parsed.error) return { error: parsed.error };
-  const created = await createPerson(env.DB, parsed.value);
-  if ("error" in created) return { error: created.error };
-  const prefix = langFromPath(new URL(request.url).pathname) === "en" ? "/en" : "";
-  return redirect(`${prefix}/admin/people/${created.id}`);
+  const params = new URL(request.url).searchParams;
+  const filter = { query: params.get("q") ?? "", team: params.get("team") ?? "", former: params.get("former") === "1" };
+  const [people, teams] = await Promise.all([listAdminPeople(env.DB, today(), filter), listTeams(env.DB, today())]);
+  return { people, filter, teamNames: teams.map((team) => team.name) };
 }
 
 export default function AdminPeople() {
   const t = useT();
   const prefix = useLang() === "en" ? "/en" : "";
-  const { people } = useLoaderData<typeof loader>();
-  const result = useActionData<typeof action>();
+  const { people, filter, teamNames } = useLoaderData<typeof loader>();
+  const toggle = new URLSearchParams();
+  if (filter.query) toggle.set("q", filter.query);
+  if (filter.team) toggle.set("team", filter.team);
+  if (!filter.former) toggle.set("former", "1");
+  const toggleLabel = t(filter.former ? "admin.people.hideFormer" : "admin.people.showFormer");
+  const columns = [t("admin.people.name"), t("admin.people.team"), t("admin.people.email")];
   return (
     <Layout>
-      <Heading>{t("admin.people.title")}</Heading>
-      <p>
-        <Link to={`${prefix}/admin/change-requests`}>{t("changeRequests.title")}</Link>
-      </p>
-      <ul>
-        {people.map((p) => (
-          <li key={p.id}>
-            <Link to={`${prefix}/admin/people/${p.id}`}>
-              {p.firstName} {p.surname}
-            </Link>
-            {p.email ? ` (${p.email})` : ""}
-            {p.isAdmin ? ` - ${t("admin.role")}` : ""}
-          </li>
-        ))}
-      </ul>
-      <h2>{t("admin.people.add")}</h2>
-      {result?.error && <p role="alert">{t(`error.${result.error}`)}</p>}
-      <Form method="post">
-        <PersonFields />
-        <button type="submit">{t("admin.people.add")}</button>
+      <PitchBanner
+        title={t("admin.people.title")}
+        actions={
+          <Link className="button" to={`${prefix}/admin/people/new`}>
+            <PlusIcon />
+            <span className="label">{t("admin.people.new")}</span>
+          </Link>
+        }
+      />
+      <Form method="get" className="tool-line" role="search">
+        <input type="search" name="q" defaultValue={filter.query} placeholder={t("admin.people.search")} aria-label={t("admin.people.search")} />
+        <select name="team" defaultValue={filter.team} aria-label={t("admin.people.team")} onChange={(e) => e.currentTarget.form?.requestSubmit()}>
+          <option value="">{t("admin.people.team")}</option>
+          {teamNames.map((name) => (
+            <option key={name} value={name}>
+              {name}
+            </option>
+          ))}
+        </select>
+        {filter.former && <input type="hidden" name="former" value="1" />}
+        <Link
+          className="button secondary icon-button"
+          to={`?${toggle}`}
+          aria-pressed={filter.former}
+          aria-label={toggleLabel}
+          title={toggleLabel}
+        >
+          <ArchiveIcon />
+        </Link>
       </Form>
+      {people.length === 0 ? (
+        <EmptyList columns={columns} text={t("admin.people.empty")} action={{ to: `${prefix}/admin/people/new`, label: t("admin.people.new") }} />
+      ) : (
+        <table className="people-table">
+          <thead>
+            <tr>
+              {columns.map((c) => (
+                <th key={c}>{c}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {people.map((p) => (
+              <tr key={p.id}>
+                <td className="person-name">
+                  <RoleIcons isAdmin={p.isAdmin} isCaptain={p.isCaptain} isFormer={p.isFormer} />
+                  <Link to={`${prefix}/admin/people/${p.id}`}>
+                    {p.firstName} {p.surname}
+                  </Link>
+                  {p.missingCertificate && (
+                    <span className="missing-certificate" title={t("admin.people.noCertificate")} role="img" aria-label={t("admin.people.noCertificate")}>
+                      <WarnIcon />
+                    </span>
+                  )}
+                </td>
+                <td>{p.teamNames.join(", ")}</td>
+                <td className="person-email">{p.email}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
     </Layout>
   );
 }

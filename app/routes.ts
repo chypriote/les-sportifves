@@ -44,6 +44,8 @@ export default [
   route("sign-out", "routes/sign-out.tsx"),
   route("admin/people", "routes/admin-people.tsx"),
   route("en/admin/people", "routes/admin-people.tsx", { id: "admin-people-en" }),
+  route("admin/people/new", "routes/admin-person-new.tsx"),
+  route("en/admin/people/new", "routes/admin-person-new.tsx", { id: "admin-person-new-en" }),
   route("admin/people/:id", "routes/admin-person.tsx"),
   route("en/admin/people/:id", "routes/admin-person.tsx", { id: "admin-person-en" }),
   ...["", "en/"].flatMap((p) => {

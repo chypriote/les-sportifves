@@ -48,7 +48,7 @@ export default function AdminChangeRequests() {
           <input type="search" name="q" defaultValue={params.get("q") ?? ""} placeholder={t("changeRequests.search")} aria-label={t("changeRequests.search")} />
           {showDone && <input type="hidden" name="done" value="1" />}
         </Form>
-        <Link className="icon-button tip" to={`?${toggled}`} aria-pressed={showDone} aria-label={t("changeRequests.showDone")} data-tip={t("changeRequests.showDone")}>
+        <Link className="button secondary icon-button tip" to={`?${toggled}`} aria-pressed={showDone} aria-label={t("changeRequests.showDone")} data-tip={t("changeRequests.showDone")}>
           <svg {...iconProps}>
             <path d="m5 12 5 5L20 7" />
           </svg>
@@ -85,7 +85,7 @@ export default function AdminChangeRequests() {
                   ) : (
                     <span className="pill neutral">{t("changeRequests.doneOn").replace("{date}", fmt.date(r.doneAt ?? r.createdAt))}</span>
                   )}
-                  <Link className="icon-button tip" to={`${prefix}/admin/people/${r.personId}`} aria-label={t("changeRequests.openRecord")} data-tip={t("changeRequests.openRecord")}>
+                  <Link className="button secondary icon-button tip" to={`${prefix}/admin/people/${r.personId}`} aria-label={t("changeRequests.openRecord")} data-tip={t("changeRequests.openRecord")}>
                     <svg {...iconProps}>
                       <path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" />
                     </svg>
