@@ -156,6 +156,21 @@ describe("Drive load: Equipes file", () => {
     expect(await db.select().from(people)).toHaveLength(1);
   });
 
+  it("keeps the players under an empty slot of a block", async () => {
+    for (const id of ["ada", "grace", "alan"]) await addAdherent(id);
+    const slot = ["2", ...none.slice(1)];
+    await load({ "equipes-foot-5.csv": tab(FIVE_TITLES, { "CARVA FMC": [player(1, "ada"), slot, player(3, "grace")], "FOU TCHEBALL": [player(1, "alan")] }) });
+    expect(await playersOf("Carva FMC")).toEqual(["ada", "grace"]);
+    expect(await playersOf("Fou -Tcheball")).toEqual(["alan"]);
+  });
+
+  it("stops on a player row with a name and no email, with the file and the line", async () => {
+    for (const id of ["ada", "grace"]) await addAdherent(id);
+    const noEmail = player(2, "linus").map((c, i) => (i === 4 ? "" : c));
+    expect(await stop({ "equipes-foot-5.csv": tab(FIVE_TITLES, { "CARVA FMC": [player(1, "ada"), noEmail, player(3, "grace")] }) })).toContain("equipes-foot-5.csv, line 4");
+    expect([(await db.select().from(teams)).length, (await db.select().from(teamPlayers)).length]).toEqual([0, 0]);
+  });
+
   it("adds nothing on a second run", async () => {
     await addAdherent("ada");
     const input = { "equipes-foot-5.csv": tab(FIVE_TITLES, { SPARTAK: [player(1, "ada", LEVEL_4, "Rarement")] }), "equipes-foot-7.csv": tab(SEVEN_TITLES, { PHOENIX: [player(1, "ada")] }) };
@@ -263,9 +278,31 @@ describe("Drive load: Calendrier file", () => {
     expect(await db.select().from(fields).orderBy(fields.position)).toMatchObject([
       { id: "ivry", name: "Urban Soccer Quai d'Ivry", address: "kept", isUsed: false, descriptionFr: null },
       { name: "EPMT", address: "1 rue de l'Exemple, 75000 Paris", isUsed: true, fiveASide: true, sevenASide: false, descriptionFr: `${NOTES}\n\nDigicode : 1111`, position: 5 },
-      { name: "URBAN SOCCER PORTE D'AUBERVILLIERS", address: "3 avenue de l'Exemple, 93300 Aubervilliers", isUsed: true, descriptionFr: NOTES, position: 6 },
+      { name: "URBAN SOCCER PORTE D'AUBERVILLIERS", address: "3 avenue de l'Exemple, 93300 Aubervilliers", isUsed: true, descriptionFr: null, position: 6 },
     ]);
     expect((await db.select().from(championnatFixtures)).filter((f) => f.fieldId === "ivry")).toHaveLength(1);
+  });
+
+  it("puts the access notes on the Field that has a Digicode only: no other created Field gets its codes", async () => {
+    await addFiveTeams();
+    await load({ "calendrier-foot-5.csv": calendar(SEPT_23) });
+    const made = await db.select().from(fields);
+    expect(made.map((f) => [f.name, f.descriptionFr]).sort()).toEqual([
+      ["EPMT", `${NOTES}\n\nDigicode : 1111`],
+      ["URBAN SOCCER - QUAI D'IVRY", null],
+      ["URBAN SOCCER PORTE D'AUBERVILLIERS", null],
+    ]);
+  });
+
+  it("stops when the Season has a Championnat Interne plan with a Fixture that is not in the file", async () => {
+    await addFiveTeams();
+    await db.insert(fields).values({ id: "ivry", name: "Urban Soccer Quai d'Ivry", address: "kept", position: 4 });
+    await db.insert(championnatPlans).values({ seasonId: "2026-27", firstDate: "2026-09-23", lastDate: "2026-09-30" });
+    await db.insert(championnatFixtures).values({ id: "other", seasonId: "2026-27", date: "2026-09-23", fieldId: "ivry", startTime: "20:15", teamAId: "Carva FMC", teamBId: "Le Spartak" });
+    expect(await stop({ "calendrier-foot-5.csv": calendar(SEPT_23) })).toContain("calendrier-foot-5.csv, Season 2026-27 has 1 Fixture");
+    expect(await db.select().from(championnatFixtures)).toMatchObject([{ id: "other" }]);
+    expect(await db.select().from(championnatPlans)).toMatchObject([{ publishedAt: null }]);
+    expect(await db.select().from(fields)).toHaveLength(1);
   });
 
   it("reads the Teams that the Equipes file makes in the same run", async () => {
@@ -364,6 +401,19 @@ describe("Drive load: Suivi tournois file", () => {
   ])("stops on %s, with the file and the line", async (_, file, where) => {
     expect(await stop({ "tournois.csv": file })).toContain(where);
     expect((await tournamentTables()).map((rows) => rows.length)).toEqual([0, 0]);
+  });
+
+  it("stops on two rows with an X that share an email, with the file and both lines", async () => {
+    const again = entrant("alan", ["", "X", ""]).map((c, i) => (i === 2 ? "ALAN@example.org" : c));
+    const message = await stop({ "tournois.csv": tournois([entrant("alan", ["X", "", ""]), entrant("ada", ["", "X", ""]), again]) });
+    expect(message).toContain("tournois.csv, line 7");
+    expect(message).toContain("line 3");
+    expect((await tournamentTables()).map((rows) => rows.length)).toEqual([0, 0]);
+  });
+
+  it("loads a row with an X whose email is also in a row with no X", async () => {
+    await load({ "tournois.csv": tournois([entrant("alan", ["", "", "", "2"]), entrant("alan", ["X", "", ""])]) });
+    expect((await tournamentTables()).map((rows) => rows.length)).toEqual([1, 1]);
   });
 
   it("stops on an X in a month with no Sunday Tournament, with the file and the line", async () => {

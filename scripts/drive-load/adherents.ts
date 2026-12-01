@@ -1,8 +1,9 @@
-// The Adherents file: the three member tabs, the aggregate tab (for "Genre" and the Adherents in no member tab)
+// The Adherents file: the three Adherent tabs, the aggregate tab (for "Genre" and the Adherents in no Adherent tab)
 // and the two wait list tabs.
 import { playerLevelFromAnswer, regularityFromAnswer, type PlayerLevel, type Regularity } from "../../app/memberships.ts";
 import type { Gender } from "../../app/people.ts";
-import { DriveLoadStop, fillEmpty, insert, SEASON_ID, table, type Load, type Row } from "./load.ts";
+import { EMAIL } from "../../app/sections.ts";
+import { DriveLoadStop, fillEmpty, insert, SEASON_ID, table, update, type Load, type Row } from "./load.ts";
 
 export const ADHERENT_FILES = {
   all: "adherents-tous.csv",
@@ -26,7 +27,7 @@ const H = {
   address: "Adresse",
   postalCode: "Code Postal",
   city: "Ville",
-  level: "Quel est ton niveau de football ?",
+  playerLevel: "Quel est ton niveau de football ?",
   regularity: "A quelle fréquence penses tu être présent cette année pour les matchs de ton équipe?",
   teamPreference:
     "Souhaites-tu jouer dans une équipe et/ou avec des personnes en particulier? Si oui, merci de citer le nom de l'équipe et/ou de tes coéquipier.ère.s (Nous ferons de notre mieux pour satisfaire ta demande)",
@@ -35,7 +36,6 @@ const H = {
 };
 const GENRE = "Genre";
 
-const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 const GENRES = ["homme", "femme", "non-binaire"];
 
 type Formats = { fiveASide: boolean; sevenASide: boolean };
@@ -132,9 +132,9 @@ function order(row: Row): Order {
   if (genre && !GENRES.includes(lower(genre))) throw stop(row, `"${GENRE}" is "${genre}": the row is misaligned`);
   const nationality = orNull(row.get(H.nationality));
   if (nationality && GENRES.includes(lower(nationality))) throw stop(row, `"${H.nationality}" is "${nationality}": the row is misaligned`);
-  const level = orNull(row.get(H.level));
-  const playerLevel = playerLevelFromAnswer(level);
-  if (level && !playerLevel) throw stop(row, `level "${level}" is not a level`);
+  const answer = orNull(row.get(H.playerLevel));
+  const playerLevel = playerLevelFromAnswer(answer);
+  if (answer && !playerLevel) throw stop(row, `Player Level "${answer}" is not a Player Level`);
   const often = orNull(row.get(H.regularity));
   const regularity = regularityFromAnswer(often);
   if (often && !regularity) throw stop(row, `Régularité "${often}" is not known`);
@@ -225,8 +225,10 @@ function person(load: Load, rows: Order[], genre: string, fill: boolean): string
   return id;
 }
 
-const paymentKey = (p: { personId: string | null; priceName: string | null; amountCents: number; paidAt: string }) =>
-  JSON.stringify([p.personId, p.priceName, p.amountCents, p.paidAt]);
+// A Payment of the person with this price name and amount is the Payment of the order, confirmed or not, whatever its date:
+// the HelloAsso import replaces the date of an Unconfirmed Payment.
+const paymentKey = (p: { personId: string | null; priceName: string | null; amountCents: number }) =>
+  JSON.stringify([p.personId, p.priceName, p.amountCents]);
 
 export function loadAdherents(load: Load) {
   if (!load.state.seasons.some((s) => s.id === SEASON_ID)) throw new DriveLoadStop(`Season ${SEASON_ID} does not exist`);
@@ -235,21 +237,25 @@ export function loadAdherents(load: Load) {
   const tabEmails = new Set(inTabs.map((o) => o.email));
   // An order that is in two tabs is one order.
   const seen = new Set<string>();
-  const memberOrders = [...inTabs, ...aggregate.filter((o) => !tabEmails.has(o.email))].filter((o) => {
+  const adherentOrders = [...inTabs, ...aggregate.filter((o) => !tabEmails.has(o.email))].filter((o) => {
     const key = JSON.stringify([o.email, o.priceName, o.amountCents, o.orderedAt]);
     return !seen.has(key) && seen.add(key);
   });
-  for (const o of memberOrders) if (!formatsOf(o.priceName)) throw stop(o.row, `price "${o.priceName}" is no membership price`);
-  const adherents = byEmail(memberOrders);
+  for (const o of adherentOrders) if (!formatsOf(o.priceName)) throw stop(o.row, `price "${o.priceName}" is no membership price`);
+  const adherents = byEmail(adherentOrders);
   const waiting = byEmail([ADHERENT_FILES.waitFive, ADHERENT_FILES.waitSeven].flatMap((file) => orders(load, file)).filter((o) => !adherents.has(o.email)));
   const genreOf = (email: string) => aggregate.find((o) => o.email === email && o.genre)?.genre ?? "";
 
   const paid = new Map<string, number>();
   for (const p of load.state.payments) paid.set(paymentKey(p), (paid.get(paymentKey(p)) ?? 0) + 1);
 
-  for (const priceName of new Set(memberOrders.map((o) => o.priceName))) {
-    const { fiveASide, sevenASide } = formatsOf(priceName)!;
-    load.statements.push(insert("season_prices", { season_id: SEASON_ID, name: priceName, five_a_side: fiveASide, seven_a_side: sevenASide }, true));
+  for (const name of new Set(adherentOrders.map((o) => o.priceName))) {
+    const { fiveASide, sevenASide } = formatsOf(name)!;
+    const ticks = { five_a_side: fiveASide, seven_a_side: sevenASide };
+    const known = load.state.prices.find((p) => p.name === name);
+    if (!known) load.statements.push(insert("season_prices", { season_id: SEASON_ID, name, ...ticks }));
+    // A price that the app has with no Format ticked gets the ticks of its name; a price with a tick keeps its ticks.
+    else if (!known.fiveASide && !known.sevenASide && (fiveASide || sevenASide)) load.statements.push(update("season_prices", ticks, { season_id: SEASON_ID, name }));
   }
   for (const [email, unsorted] of adherents) {
     const rows = [...unsorted].sort((a, b) => a.orderedAt.localeCompare(b.orderedAt));

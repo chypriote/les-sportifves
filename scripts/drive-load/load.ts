@@ -1,4 +1,7 @@
 // What every part of the Drive load shares: the files, the database state, the statements, the stop.
+import type { Format } from "../../app/db/schema.ts";
+import { sqlText } from "../../app/db/seed.ts";
+import type { PlayerLevel, Regularity } from "../../app/memberships.ts";
 import { parseCsv } from "./csv.ts";
 
 export const SEASON_ID = "2026-27";
@@ -7,10 +10,12 @@ export const SEASON_ID = "2026-27";
 export type DriveState = {
   seasons: { id: string }[];
   people: { id: string; email: string | null }[];
-  // A Membership that this load makes has no level and no Régularité here.
-  memberships: { personId: string; playerLevel?: number | null; regularity?: string | null }[];
-  payments: { personId: string | null; priceName: string | null; amountCents: number; paidAt: string }[];
-  teams: { id: string; name: string; format: string }[];
+  // A Membership that this load makes has no Player Level and no Régularité here.
+  memberships: { personId: string; playerLevel?: PlayerLevel | null; regularity?: Regularity | null }[];
+  payments: { personId: string | null; priceName: string | null; amountCents: number }[];
+  // The ticks are 0 or 1.
+  prices: { name: string; fiveASide: number; sevenASide: number }[];
+  teams: { id: string; name: string; format: Format }[];
   teamPlayers: { teamId: string; personId: string }[];
   fields: { id: string; name: string; position: number }[];
   slots: { fieldId: string; startTime: string }[];
@@ -24,7 +29,8 @@ export const STATE_SQL: Record<keyof DriveState, string> = {
   seasons: "SELECT id FROM seasons",
   people: "SELECT id, lower(email) AS email FROM people",
   memberships: `SELECT person_id AS personId, player_level AS playerLevel, regularity FROM memberships WHERE season_id = '${SEASON_ID}'`,
-  payments: `SELECT person_id AS personId, price_name AS priceName, amount_cents AS amountCents, paid_at AS paidAt FROM payments WHERE season_id = '${SEASON_ID}'`,
+  payments: `SELECT person_id AS personId, price_name AS priceName, amount_cents AS amountCents FROM payments WHERE season_id = '${SEASON_ID}'`,
+  prices: `SELECT name, five_a_side AS fiveASide, seven_a_side AS sevenASide FROM season_prices WHERE season_id = '${SEASON_ID}'`,
   teams: `SELECT id, name, format FROM teams WHERE season_id = '${SEASON_ID}' AND archived = 0`,
   teamPlayers: `SELECT team_id AS teamId, person_id AS personId FROM team_players WHERE team_id IN (SELECT id FROM teams WHERE season_id = '${SEASON_ID}')`,
   fields: "SELECT id, name, position FROM fields",
@@ -65,11 +71,10 @@ export function table(load: Load, file: string, headers: string[]): Row[] {
 
 type Value = string | number | boolean | null;
 
-const sqlValue = (value: Value) =>
-  value === null ? "NULL" : typeof value === "string" ? `'${value.replaceAll("'", "''")}'` : String(Number(value));
+const sqlValue = (value: Value) => (value === null ? "NULL" : typeof value === "string" ? sqlText(value) : String(Number(value)));
 
-export function insert(table: string, values: Record<string, Value>, orIgnore = false): string {
-  return `INSERT${orIgnore ? " OR IGNORE" : ""} INTO ${table} (${Object.keys(values).join(", ")}) VALUES (${Object.values(values).map(sqlValue).join(", ")});`;
+export function insert(table: string, values: Record<string, Value>): string {
+  return `INSERT INTO ${table} (${Object.keys(values).join(", ")}) VALUES (${Object.values(values).map(sqlValue).join(", ")});`;
 }
 
 // Replaces the columns of the rows that have the values of "where".

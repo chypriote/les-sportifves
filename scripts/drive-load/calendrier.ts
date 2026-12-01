@@ -1,5 +1,5 @@
 // The Calendrier file, tab "FOOT 5 2026 - 2027": the access notes in column B above the row "Dates", one header per Field
-// in that row (4 columns each, from column C), then one row per Wednesday with a game per Field: home, "vs", away, time.
+// in that row (4 columns each, from column C), then one row per Wednesday with a Fixture per Field: home, "vs", away, time.
 import { isWednesday } from "../../app/championnat.ts";
 import { parseCsv } from "./csv.ts";
 import { sameName } from "./equipes.ts";
@@ -45,7 +45,7 @@ function headerOf(cell: string): Header {
 // One spelling for "URBAN SOCCER - QUAI D'IVRY" and "Urban Soccer Quai d'Ivry".
 const fieldKey = (name: string) => plain(name).replace(/[^a-z0-9]/g, "");
 
-type Game = { date: string; header: Header; startTime: string; teamAId: string; teamBId: string };
+type Fixture = { date: string; header: Header; startTime: string; teamAId: string; teamBId: string };
 
 export function loadCalendrier(load: Load) {
   const file = CALENDRIER_FILE;
@@ -60,7 +60,7 @@ export function loadCalendrier(load: Load) {
     if (cell && column >= 2 && column % 4 === 2) headers.set(column, headerOf(cell));
   });
 
-  const games: Game[] = [];
+  const fixtures: Fixture[] = [];
   for (const { line, cells } of rows.slice(head + 1)) {
     const stop = (reason: string) => new DriveLoadStop(reason, file, line);
     const shown = cells[0] ?? "";
@@ -74,38 +74,49 @@ export function loadCalendrier(load: Load) {
     for (let column = 2; column < cells.length; column += 4) {
       const [home = "", , away = "", time = ""] = cells.slice(column, column + 4);
       if (!home && !away) continue;
-      if (!home || !away) throw stop(`the game of "${home || away}" has one Team only`);
+      if (!home || !away) throw stop(`the Fixture of "${home || away}" has one Team only`);
       const header = headers.get(column);
-      if (!header) throw stop(`the game of "${home}" is under no Field`);
+      if (!header) throw stop(`the Fixture of "${home}" is under no Field`);
       const startTime = timeOf(time);
       if (!startTime) throw stop(`"${time}" is not a time`);
       const [teamAId, teamBId] = [home, away].map((name) => {
         const team = load.state.teams.find((t) => t.format === "five" && sameName(t.name, name));
         if (!team) throw stop(`no 5-a-side Team has the name "${name}"`);
-        if (playing.has(team.id)) throw stop(`"${name}" has two games`);
+        if (playing.has(team.id)) throw stop(`"${name}" has two Fixtures`);
         playing.add(team.id);
         return team.id;
       }) as [string, string];
-      games.push({ date, header, startTime, teamAId, teamBId });
+      fixtures.push({ date, header, startTime, teamAId, teamBId });
     }
     if (date === LAST) break;
   }
-  if (!games.length) throw new DriveLoadStop(`no Wednesday from ${FIRST} to ${LAST} with a game`, file);
+  if (!fixtures.length) throw new DriveLoadStop(`no Wednesday from ${FIRST} to ${LAST} with a Fixture`, file);
+
+  const knownField = (header: Header) => load.state.fields.find((f) => fieldKey(f.name) === fieldKey(header.name));
+  // Fixtures of the Season that are not in the file are another calendar: the load does not publish it.
+  const others = load.state.fixtures.filter(
+    (known) =>
+      !fixtures.some(
+        (f) => f.date === known.date && f.startTime === known.startTime && f.teamAId === known.teamAId && f.teamBId === known.teamBId && knownField(f.header)?.id === known.fieldId,
+      ),
+  );
+  if (others.length) throw new DriveLoadStop(`Season ${SEASON_ID} has ${others.length} Fixture(s) of the Championnat Interne that are not in the file`, file);
 
   // The Field of a header: the one in the app with this name, else a new one. Gives the id.
   const fieldId = (header: Header): string => {
-    const known = load.state.fields.find((f) => fieldKey(f.name) === fieldKey(header.name));
+    const known = knownField(header);
     if (known) return known.id;
     if (!header.address) throw new DriveLoadStop(`the new Field "${header.name}" has no address`, file, rows[head]!.line);
     const id = crypto.randomUUID();
     const position = Math.max(0, ...load.state.fields.map((f) => f.position)) + 1;
-    const description = [notes, header.code].filter(Boolean).join("\n\n") || null;
+    // The access notes hold the codes of the Field that has a Digicode: no other Field gets them.
+    const description = header.code ? [notes, header.code].filter(Boolean).join("\n\n") : null;
     load.statements.push(insert("fields", { id, name: header.name, address: header.address, is_used: true, five_a_side: true, description_fr: description, position }));
     load.state.fields.push({ id, name: header.name, position });
     return id;
   };
 
-  const dates = games.map((g) => g.date).sort();
+  const dates = fixtures.map((f) => f.date).sort();
   const [plan] = load.state.plans;
   if (!plan) {
     const publishedAt = new Date().toISOString();
@@ -115,8 +126,8 @@ export function loadCalendrier(load: Load) {
     plan.publishedAt = new Date().toISOString();
     load.statements.push(update("championnat_plans", { published_at: plan.publishedAt }, { season_id: SEASON_ID }));
   }
-  for (const { header, ...game } of games) {
-    const fixture = { ...game, fieldId: fieldId(header) };
+  for (const { header, ...planned } of fixtures) {
+    const fixture = { ...planned, fieldId: fieldId(header) };
     if (!load.state.slots.some((s) => s.fieldId === fixture.fieldId && s.startTime === fixture.startTime)) {
       load.statements.push(insert("championnat_slots", { id: crypto.randomUUID(), season_id: SEASON_ID, field_id: fixture.fieldId, start_time: fixture.startTime }));
       load.state.slots.push(fixture);

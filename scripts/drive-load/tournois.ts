@@ -1,4 +1,5 @@
 // The Suivi tournois file, tab "Suivi Inscriptions": the headers in row 2, one row per person, one column per month with an X for a participation.
+import { EMAIL } from "../../app/sections.ts";
 import { parseCsv } from "./csv.ts";
 import { DriveLoadStop, insert, type Load } from "./load.ts";
 
@@ -10,8 +11,6 @@ const COUNT_HEADER = /^nb particip 2026\/2027/i;
 // Columns S, T and U. The later months are not loaded.
 const MONTHS = ["2026-09", "2026-10", "2026-11"];
 
-const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
-
 export function loadTournois(load: Load) {
   const file = TOURNOIS_FILE;
   const text = load.files[file];
@@ -21,6 +20,8 @@ export function loadTournois(load: Load) {
   if (head < 0) throw new DriveLoadStop('no row with the headers "Nom" and "Email"', file);
   if (!COUNT_HEADER.test(rows[head]!.cells[COUNT] ?? "")) throw new DriveLoadStop('column R is not "Nb particip 2026/2027"', file, rows[head]!.line);
 
+  // The line of the loaded row of each email.
+  const loaded = new Map<string, number>();
   for (const { line, cells } of rows.slice(head + 1)) {
     const stop = (reason: string) => new DriveLoadStop(reason, file, line);
     const months = MONTHS.filter((month, i) => {
@@ -31,6 +32,8 @@ export function loadTournois(load: Load) {
     if (!months.length) continue;
     const email = (cells[EMAIL_AT] ?? "").toLowerCase();
     if (!EMAIL.test(email)) throw stop("no email in column C");
+    if (loaded.has(email)) throw stop(`this email also has an X in line ${loaded.get(email)}`);
+    loaded.set(email, line);
     let personId = load.state.people.find((p) => p.email === email)?.id;
     if (!personId) {
       // A Tournament Guest: a person with no Membership.

@@ -1,6 +1,8 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
-import { memberships, payments, people, seasonPrices } from "../app/db/schema";
+import { memberships, payments, people, seasonPrices, seasons } from "../app/db/schema";
+import type { HelloAssoClient } from "../app/helloasso.server";
+import { importPayments } from "../app/payments.server";
 import { driveLoad, STATE_SQL, type DriveState } from "../scripts/drive-load/plan";
 import { addCurrentSeason, addMembership, addPerson, db, resetDb } from "./harness";
 
@@ -279,5 +281,48 @@ describe("Drive load: stops before any write", () => {
   it("stops when Season 2026-27 does not exist", async () => {
     await resetDb();
     expect(await stop(files({ five: [ada] }))).toContain("2026-27");
+  });
+});
+
+describe("Drive load: with what the HelloAsso import left", () => {
+  it("adds no Payment on a second run after the HelloAsso import completed the Unconfirmed Payment with another date", async () => {
+    await load(files({ five: [ada] }));
+    await db.update(seasons).set({ helloassoFormSlug: "adhesion-2026-27" });
+    const client: HelloAssoClient = {
+      listMembershipPayments: async () => [
+        {
+          id: "5001",
+          amountCents: 17000,
+          date: "2026-08-09",
+          payer: { firstName: "Ada", lastName: "Lovelace", email: "ada@example.org" },
+          teamPreference: null,
+          playerLevel: null,
+          regularity: null,
+          priceName: FIVE,
+        },
+      ],
+      listEventPayments: async () => [],
+      listEventRegistrations: async () => [],
+    };
+    await importPayments(env.DB, client, "2026-27");
+    await load(files({ five: [ada] }));
+    expect(await db.select().from(payments)).toMatchObject([{ helloassoId: "5001", unconfirmed: false, paidAt: "2026-08-09", amountCents: 17000 }]);
+  });
+
+  it("ticks the Formats of a price that the app has with no Format, and changes no price that has a tick", async () => {
+    await db.insert(seasonPrices).values([
+      { seasonId: "2026-27", name: FIVE },
+      { seasonId: "2026-27", name: SEVEN, fiveASide: true, sevenASide: false },
+    ]);
+    const input = files({ five: [ada], seven: [{ ...ada, "Date de la commande": "20/08/2026 10:00:00", Tarif: SEVEN }] });
+    await load(input);
+    const ticks = async () => (await db.select().from(seasonPrices)).sort((a, b) => a.name.localeCompare(b.name));
+    const after = await ticks();
+    expect(after).toEqual([
+      { seasonId: "2026-27", name: FIVE, fiveASide: true, sevenASide: false },
+      { seasonId: "2026-27", name: SEVEN, fiveASide: true, sevenASide: false },
+    ]);
+    await load(input);
+    expect(await ticks()).toEqual(after);
   });
 });

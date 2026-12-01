@@ -7,5 +7,5 @@ build
 .wrangler
 worker-configuration.d.ts
 .dev.vars
-# CSV exports of the Drive files (member data), read by npm run drive:load
+# CSV exports of the Drive files (Adherent data), read by npm run drive:load
 drive-csv
