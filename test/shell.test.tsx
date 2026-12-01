@@ -34,6 +34,14 @@ describe("page shell", () => {
     }
   });
 
+  it("drops the strip in the signed-in spaces and puts the language switch under the site name", () => {
+    const html = render(false, "/me", { name: "Ana Roy", role: null });
+    expect(html).not.toContain('class="strip"');
+    expect(html).not.toContain("linktr.ee");
+    const navbar = html.slice(html.indexOf('class="navbar"'), html.indexOf("</header>"));
+    expect(navbar.indexOf("Les Sportif.ve.s")).toBeLessThan(navbar.indexOf('class="lang"'));
+  });
+
   it("keeps the language switch out of the navbar", () => {
     const html = render(true);
     const navbar = html.slice(html.indexOf('class="navbar"'), html.indexOf("</header>"));

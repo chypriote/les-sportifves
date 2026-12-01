@@ -154,8 +154,16 @@ p {
 }
 
 /* The brand stays left; everything after it goes right, with or without public buttons. */
-.navbar .brand {
+
+.navbar .brand-block {
   margin-right: auto;
+}
+
+/* In the signed-in spaces the FR | EN switch sits under the site name. */
+.navbar .brand-block .lang {
+  margin-top: 2px;
+  color: var(--nav-mute);
+  font-size: 12px;
 }
 
 .navbar .brand img {
