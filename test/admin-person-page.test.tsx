@@ -49,13 +49,11 @@ describe("/admin/people/:id, manual Payments", () => {
 });
 
 describe("/admin/people/:id, Admin role", () => {
-  const adminSwitch = (html: string) => html.split("<input").find((tag) => tag.includes('name="isAdmin"'))!.split(">")[0];
-
   it("lets an Admin change the role of another person", () => {
-    expect(adminSwitch(render())).not.toContain("disabled");
+    expect(render()).toContain('name="isAdmin"');
   });
 
-  it("locks the switch on the Admin's own page", () => {
-    expect(adminSwitch(render(undefined, { ...loaderData, person: { ...loaderData.person, isAdmin: true }, isSelf: true }))).toContain("disabled");
+  it("hides the switch on the Admin's own page", () => {
+    expect(render(undefined, { ...loaderData, person: { ...loaderData.person, isAdmin: true }, isSelf: true })).not.toContain('name="isAdmin"');
   });
 });
