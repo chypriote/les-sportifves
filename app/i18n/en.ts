@@ -605,7 +605,7 @@ export const en: Partial<Record<MessageKey, string>> = {
   "admin.team.calendar": "Team calendar",
   "admin.team.copyLink": "Copy the link",
   "admin.team.noPlayers": "No players.",
-  "admin.team.addPlayer": "Add a person of the Season",
+  "admin.team.addPlayer": "Add an Adherent",
   "admin.team.noResult": "Nobody to add.",
   "admin.team.removePlayer": "Remove from the team",
   "admin.team.removeConfirm": "Delete this team?",
