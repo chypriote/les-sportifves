@@ -1441,13 +1441,19 @@ input[type="radio"] {
   position: relative;
 }
 
+.colour-square {
+  display: inline-flex;
+}
+
 .colour-square input {
-  display: block;
-  width: 26px;
-  height: 26px;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   padding: 0;
-  border: 1px solid var(--field-line);
-  border-radius: 6px;
+  border: 0;
+  opacity: 0;
+  cursor: pointer;
 }
 
 .colour-square button {
@@ -1466,8 +1472,8 @@ input[type="radio"] {
 }
 
 .colour-add {
-  width: 26px;
-  height: 26px;
+  width: 40px;
+  height: 40px;
   padding: 0;
   border: 1px dashed var(--placeholder);
   border-radius: 6px;
@@ -4712,13 +4718,6 @@ button.danger-fill {
   margin: 0;
   padding: 0;
   list-style: none;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 8px;
-}
-
-.team-rows li + li {
-  border-top: 1px solid var(--line);
 }
 
 .team-rows li[aria-selected="true"] {
@@ -5342,4 +5341,21 @@ button.danger.filled {
 .pay-label .pill,
 .payments-table .pill {
   margin-left: var(--space-2);
+}
+
+/* Team page actions: Supprimer on the left (edit mode), Modifier or Enregistrer and Annuler on the right. */
+.at-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+
+.at-bar-right {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-left: auto;
 }

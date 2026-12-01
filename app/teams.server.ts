@@ -193,7 +193,7 @@ export async function getAdminTeam(d1: D1Database, id: string) {
   if (!team) return null;
   const [season] = await db.select({ name: seasons.name }).from(seasons).where(eq(seasons.id, team.seasonId));
   const rows = await db
-    .select({ id: people.id, firstName: people.firstName, surname: people.surname, phone: people.phone })
+    .select({ id: people.id, firstName: people.firstName, surname: people.surname, phone: people.phone, gender: people.gender })
     .from(memberships)
     .innerJoin(people, eq(people.id, memberships.personId))
     .where(eq(memberships.seasonId, team.seasonId))
