@@ -14,7 +14,9 @@ import { today } from "../seasons.server";
 export async function loader({ request }: Route.LoaderArgs) {
   await requireRight(request, "admin");
   const params = new URL(request.url).searchParams;
-  const filter = { query: params.get("q") ?? "", team: params.get("team") ?? "", former: params.get("former") === "1" };
+  const base = { query: params.get("q") ?? "", team: params.get("team") ?? "", former: params.get("former") === "1" };
+  const adherent = params.get("adherent");
+  const filter = { ...base, adherent: adherent === "yes" || adherent === "no" ? adherent : "" } as const;
   const [people, teams] = await Promise.all([listAdminPeople(env.DB, today(), filter), listTeams(env.DB, today())]);
   return { people, filter, teamNames: teams.map((team) => team.name) };
 }
@@ -26,6 +28,7 @@ export default function AdminPeople() {
   const toggle = new URLSearchParams();
   if (filter.query) toggle.set("q", filter.query);
   if (filter.team) toggle.set("team", filter.team);
+  if (filter.adherent) toggle.set("adherent", filter.adherent);
   if (!filter.former) toggle.set("former", "1");
   const toggleLabel = t(filter.former ? "admin.people.hideFormer" : "admin.people.showFormer");
   const columns = [t("admin.people.name"), t("admin.people.team"), t("admin.people.email")];
@@ -49,6 +52,11 @@ export default function AdminPeople() {
               {name}
             </option>
           ))}
+        </select>
+        <select name="adherent" defaultValue={filter.adherent} aria-label={t("admin.people.adherent")} onChange={(e) => e.currentTarget.form?.requestSubmit()}>
+          <option value="">{t("admin.people.adherent")}</option>
+          <option value="yes">{t("admin.people.adherentYes")}</option>
+          <option value="no">{t("admin.people.adherentNo")}</option>
         </select>
         {filter.former && <input type="hidden" name="former" value="1" />}
         <Link

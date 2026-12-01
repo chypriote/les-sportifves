@@ -233,7 +233,7 @@ describe("Admin pages", () => {
 
 describe("Admin people list", () => {
   const today = "2026-12-05";
-  const rows = (filter: Partial<{ query: string; team: string; former: boolean }> = {}) =>
+  const rows = (filter: Partial<{ query: string; team: string; former: boolean; adherent: "yes" | "no" | "" }> = {}) =>
     listAdminPeople(env.DB, today, { query: "", team: "", former: false, ...filter });
 
   beforeEach(async () => {
@@ -273,6 +273,11 @@ describe("Admin people list", () => {
     expect((await rows({ team: "Reds" })).map((p) => p.id)).toEqual(["p2", "p1"]);
     expect((await rows({ team: "Blues" })).map((p) => p.id)).toEqual(["boss", "p1"]);
     expect(await rows({ team: "Greens" })).toEqual([]);
+  });
+
+  it("filters Adherents and non-Adherents of the current Season", async () => {
+    expect((await rows({ adherent: "yes" })).map((p) => p.id)).toEqual(["p2", "p1"]);
+    expect((await rows({ adherent: "no" })).map((p) => p.id)).toEqual(["boss", "old"]);
   });
 });
 

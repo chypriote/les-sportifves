@@ -137,11 +137,12 @@ export type AdminPerson = {
 const plain = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
 // All people sorted by surname. A Former (Ancien.ne) has no active Membership in the current Season and is not an Admin; Formers are left out unless asked for.
+// `adherent` keeps people with ("yes") or without ("no") an active Membership in the current Season; "no" also shows the Anciens.
 // `query` matches name or e-mail; `team` is a Team name of the current Season.
 export async function listAdminPeople(
   d1: D1Database,
   today: string,
-  filter: { query: string; team: string; former: boolean },
+  filter: { query: string; team: string; former: boolean; adherent?: "yes" | "no" | "" },
 ): Promise<AdminPerson[]> {
   const db = drizzle(d1);
   const all = await listPeople(d1);
@@ -182,7 +183,8 @@ export async function listAdminPeople(
       teamNames: teamNames.get(p.id) ?? [],
       missingLicence: active.has(p.id) && !withLicence.has(p.id),
     }))
-    .filter((p) => filter.former || !p.isFormer)
+    .filter((p) => filter.former || filter.adherent === "no" || !p.isFormer)
+    .filter((p) => !filter.adherent || active.has(p.id) === (filter.adherent === "yes"))
     .filter((p) => !filter.team || p.teamNames.includes(filter.team))
     .filter((p) => !query || plain(`${p.firstName} ${p.surname} ${p.surname} ${p.firstName} ${p.email ?? ""}`).includes(query));
 }
