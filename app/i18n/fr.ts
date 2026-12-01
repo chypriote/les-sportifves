@@ -778,7 +778,7 @@ export const fr = {
   "admin.team.calendar": "Calendrier de l'équipe",
   "admin.team.copyLink": "Copier le lien",
   "admin.team.noPlayers": "Aucun.e joueur.se.",
-  "admin.team.addPlayer": "Ajouter une personne de la saison",
+  "admin.team.addPlayer": "Ajouter adhérent.e",
   "admin.team.noResult": "Personne à ajouter.",
   "admin.team.removePlayer": "Retirer de l'équipe",
   "admin.team.removeConfirm": "Supprimer cette équipe ?",
