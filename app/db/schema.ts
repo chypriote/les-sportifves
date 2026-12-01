@@ -217,6 +217,8 @@ export const openEventLinks = sqliteTable(
 // A Payment imported from HelloAsso, for a Membership Fee or (tournamentId set) for a Sunday Tournament.
 // A manual Payment is typed by an Admin: manualType holds its free text type, and helloassoId is "manual:<id>".
 // For a Membership Fee, personId stays null until the row matches one person or an Admin links it.
+// An Unconfirmed Payment is a Membership Fee Payment that the Drive load made: helloassoId is "unconfirmed:<id>"
+// until the HelloAsso import brings the same Payment and sets unconfirmed to false.
 export const payments = sqliteTable(
   "payments",
   {
@@ -239,6 +241,7 @@ export const payments = sqliteTable(
     regularity: text("regularity", { enum: REGULARITIES }),
     tournamentId: text("tournament_id").references(() => sundayTournaments.id),
     manualType: text("manual_type"),
+    unconfirmed: integer("unconfirmed", { mode: "boolean" }).notNull().default(false),
   },
   (t) => [uniqueIndex("payments_helloasso_id").on(t.helloassoId), index("payments_person").on(t.personId)],
 );

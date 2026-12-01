@@ -108,6 +108,7 @@ async function recordPayment(d1: D1Database, seasonId: string, p: HelloAssoPayme
   const [known] = await db.select({ id: payments.id }).from(payments).where(eq(payments.helloassoId, p.id));
   if (known) return "skipped";
   const personId = await matchPerson(d1, p.payer.email);
+  if (personId && (await confirmPayment(d1, seasonId, personId, p))) return "created";
   await db.insert(payments).values({
     id: crypto.randomUUID(),
     helloassoId: p.id,
@@ -129,7 +130,40 @@ async function recordPayment(d1: D1Database, seasonId: string, p: HelloAssoPayme
   return "created";
 }
 
-export type FirstLoadResult = ImportResult & { failed: { line: number; reason: string }[] };
+// The HelloAsso Payment of an Unconfirmed Payment (same person, Season, price name and amount) completes it
+// and makes it valid, and adds no second Payment.
+async function confirmPayment(d1: D1Database, seasonId: string, personId: string, p: HelloAssoPayment): Promise<boolean> {
+  if (!p.priceName) return false;
+  const db = drizzle(d1);
+  const [match] = await db
+    .select({ id: payments.id })
+    .from(payments)
+    .where(
+      and(
+        eq(payments.unconfirmed, true),
+        eq(payments.personId, personId),
+        eq(payments.seasonId, seasonId),
+        eq(payments.priceName, p.priceName),
+        eq(payments.amountCents, p.amountCents),
+      ),
+    )
+    .limit(1);
+  if (!match) return false;
+  await db
+    .update(payments)
+    .set({
+      helloassoId: p.id,
+      unconfirmed: false,
+      paidAt: p.date,
+      payerEmail: p.payer.email,
+      payerFirstName: p.payer.firstName,
+      payerSurname: p.payer.lastName,
+    })
+    .where(eq(payments.id, match.id));
+  return true;
+}
+
+export type FirstLoadResult =ImportResult & { failed: { line: number; reason: string }[] };
 
 export async function firstLoad(
   d1: D1Database,
@@ -310,6 +344,7 @@ export async function listAllPayments(d1: D1Database, seasonId: string) {
       tournamentId: payments.tournamentId,
       tournamentDate: sundayTournaments.date,
       manualType: payments.manualType,
+      unconfirmed: payments.unconfirmed,
     })
     .from(payments)
     .leftJoin(people, eq(people.id, payments.personId))
@@ -352,6 +387,7 @@ export async function paymentsOfPerson(d1: D1Database, personId: string) {
       priceName: payments.priceName,
       tournamentDate: sundayTournaments.date,
       manualType: payments.manualType,
+      unconfirmed: payments.unconfirmed,
     })
     .from(payments)
     .innerJoin(seasons, eq(seasons.id, payments.seasonId))

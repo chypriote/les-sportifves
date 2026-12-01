@@ -177,6 +177,7 @@ export default function AdminPayments() {
                     ) : (
                       <TypeIcon tournament={Boolean(p.tournamentId)} label={t(p.tournamentId ? "payment.type.tournament" : "payment.type.membership")} />
                     )}
+                    {p.unconfirmed && <span className="pill neutral">{t("payment.unconfirmed")}</span>}
                   </td>
                   <td>
                     {p.priceName && <small className="payments-sub">{p.priceName}</small>}

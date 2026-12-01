@@ -236,6 +236,7 @@ function PaymentItem({ payment, seasons, refused }: { payment: Data["payments"][
         <span>
           {manual ? payment.manualType : payment.tournamentDate ? `${t("payment.tournament")} ${fmt.date(payment.tournamentDate)}` : t("payment.membership")}
           {manual && <span className="pill neutral">{t("payment.manual")}</span>}
+          {payment.unconfirmed && <span className="pill neutral">{t("payment.unconfirmed")}</span>}
         </span>
         <span className="mute">{fmt.date(payment.paidAt)}</span>
         <strong>

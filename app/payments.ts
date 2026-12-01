@@ -33,6 +33,7 @@ export type OwnPayment = {
   priceName: string | null;
   tournamentDate: string | null;
   manualType: string | null;
+  unconfirmed: boolean;
 };
 
 export type SeasonPayments = {
