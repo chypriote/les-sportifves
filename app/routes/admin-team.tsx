@@ -176,7 +176,7 @@ export default function AdminTeam() {
         <input type="hidden" name="intent" value="save" />
         <header className="card at-head">
           <span className="kit-bar" style={kitBar(team.kitHome)} />
-          {!editing && <Jerseys format={team.format} home={team.kitHome} away={team.kitAway} />}
+          {!editing && <Jerseys format={team.format} home={team.kitHome} away={team.kitAway} size={64} />}
           <div className="at-head-main">
             {editing ? (
               <>
