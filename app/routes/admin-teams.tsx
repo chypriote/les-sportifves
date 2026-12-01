@@ -1,9 +1,9 @@
 import { env } from "cloudflare:workers";
 import { useState } from "react";
-import { Link, redirect, useLoaderData } from "react-router";
+import { Link, Outlet, redirect, useLoaderData, useParams } from "react-router";
 import { EmptyList } from "../components/EmptyList";
 import { ArchiveIcon } from "../components/RoleIcons";
-import { Jersey, Jerseys, kitBar } from "../components/Jersey";
+import { Jersey } from "../components/Jersey";
 import { Layout } from "../components/Layout";
 import { PitchBanner } from "../components/PitchBanner";
 import { PlayerCount } from "../components/PlayerCount";
@@ -72,17 +72,13 @@ export default function AdminTeams() {
   const t = useT();
   const prefix = useLang() === "en" ? "/en" : "";
   const { teams, seasonId, showPast } = useLoaderData<typeof loader>();
+  const selectedId = useParams().id;
   const [search, setSearch] = useState("");
   const shown = teams.filter((team) => plain(team.name).includes(plain(search.trim())));
   const newPath = `${prefix}/admin/teams/new${seasonId ? `?season=${seasonId}` : ""}`;
   const togglePath = `${prefix}/admin/teams${showPast ? "" : "?past=1"}`;
   const toggleLabel = t(showPast ? "admin.teams.hidePast" : "admin.teams.showPast");
-  const name = (team: AdminTeam) => (
-    <>
-      {team.past && <PastSeasonMark label={t("admin.teams.pastSeason")} />}
-      <Link to={`${prefix}/admin/teams/${team.id}`}>{team.name}</Link>
-    </>
-  );
+  const keep = showPast ? "?past=1" : "";
   return (
     <Layout>
       <PitchBanner
@@ -95,66 +91,48 @@ export default function AdminTeams() {
           </Link>
         }
       />
-      <div className="tool-line">
-        <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t("admin.teams.search")} aria-label={t("admin.teams.search")} />
-        <Link className="icon-button" to={togglePath} aria-label={toggleLabel} data-tip={toggleLabel} aria-current={showPast ? "true" : undefined}>
-          <ArchiveIcon />
-        </Link>
+      <div className="teams-split" data-detail={selectedId ? "" : undefined}>
+        <div className="teams-list">
+          <div className="tool-line">
+            <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t("admin.teams.search")} aria-label={t("admin.teams.search")} />
+            <Link className="icon-button" to={togglePath} aria-label={toggleLabel} data-tip={toggleLabel} aria-current={showPast ? "true" : undefined}>
+              <ArchiveIcon />
+            </Link>
+          </div>
+          {shown.length === 0 && <EmptyList columns={[t("teams.name"), t("teams.captain")]} text={t("teams.empty")} action={{ to: newPath, label: t("admin.teams.new") }} />}
+          {FORMATS.map((format) => {
+            const group = shown.filter((team) => team.format === format);
+            if (!group.length) return null;
+            return (
+              <section key={format} className="team-group">
+                <h2>
+                  {t(`teams.${format}`)} <span className="count">{group.length}</span>
+                </h2>
+                <ul className="team-rows">
+                  {group.map((team) => (
+                    <li key={team.id} aria-selected={team.id === selectedId ? "true" : undefined}>
+                      <Link to={`${prefix}/admin/teams/${team.id}${keep}`}>
+                        <Jersey kit={team.kitHome} size={24} />
+                        <span className="team-row-main">
+                          <span className="team-row-name">
+                            {team.past && <PastSeasonMark label={t("admin.teams.pastSeason")} />}
+                            {team.name}
+                          </span>
+                          <span className="team-captain">
+                            <Captains team={team} />
+                          </span>
+                        </span>
+                        <PlayerCount count={team.playerCount} />
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            );
+          })}
+        </div>
+        <div className="teams-detail">{selectedId ? <Outlet /> : <p className="at-muted teams-empty">{t("admin.teams.select")}</p>}</div>
       </div>
-      {shown.length === 0 && <EmptyList columns={[t("teams.name"), t("teams.captain")]} text={t("teams.empty")} action={{ to: newPath, label: t("admin.teams.new") }} />}
-      {FORMATS.map((format) => {
-        const group = shown.filter((team) => team.format === format);
-        if (!group.length) return null;
-        return (
-          <section key={format} className="team-group">
-            <h2>
-              {t(`teams.${format}`)} <span className="count">{group.length}</span>
-            </h2>
-            <table className="team-table">
-              <thead>
-                <tr>
-                  <th>{t("teams.name")}</th>
-                  <th>{t("teams.captain")}</th>
-                  <th>
-                    <span className="sr-only">{t("teams.players")}</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {group.map((team) => (
-                  <tr key={team.id}>
-                    <td className="team-cell">
-                      <Jersey kit={team.kitHome} size={24} />
-                      {name(team)}
-                    </td>
-                    <td>
-                      <Captains team={team} />
-                    </td>
-                    <td>
-                      <PlayerCount count={team.playerCount} />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            <ul className="team-cards">
-              {group.map((team) => (
-                <li key={team.id} className="team-card">
-                  <span className="kit-bar" style={kitBar(team.kitHome)} />
-                  <Jerseys format={team.format} home={team.kitHome} away={team.kitAway} />
-                  <div>
-                    {name(team)}
-                    <p className="team-captain">
-                      <Captains team={team} />
-                    </p>
-                  </div>
-                  <PlayerCount count={team.playerCount} />
-                </li>
-              ))}
-            </ul>
-          </section>
-        );
-      })}
     </Layout>
   );
 }

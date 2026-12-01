@@ -572,6 +572,7 @@ export const en: Partial<Record<MessageKey, string>> = {
   "admin.teams.add": "Add a team",
   "admin.teams.remove": "Remove the team",
   "admin.teams.new": "New team",
+  "admin.teams.select": "Choose a Team in the list.",
   "admin.teams.search": "Search teams",
   "admin.teams.showPast": "Show past Seasons",
   "admin.teams.hidePast": "Hide past Seasons",

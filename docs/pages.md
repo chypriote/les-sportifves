@@ -73,8 +73,7 @@ Every page the app has today, for the design pass. Source: `app/routes.ts`. Mock
 |---|---|
 | `/admin/people` | List of all people; create a person. |
 | `/admin/people/:id` | One person: all fields, Memberships, roles, Payments, Admin Notes, documents. |
-| `/admin/teams` | List of Teams; create a Team. |
-| `/admin/teams/:id` | One Team: players, Captain, Fixtures. |
+| `/admin/teams` | List of Teams on the left, the selected Team (`/admin/teams/:id`: players, Captain, Fixtures) on the right; create a Team. Phone: the list, then the Team on its own page. |
 | `/admin/teams/:teamId/fixtures/new` | Add a Fixture to a 7-a-side Team. |
 | `/admin/fixtures/:id` | Edit a Fixture and its score. |
 | `/admin/opponents` | FSGT opponent Teams. |

@@ -5,7 +5,6 @@ import { KitFields } from "../components/ColourRow";
 import { CopyLinkButton } from "../components/CopyLinkButton";
 import { Heading } from "../components/Heading";
 import { Jerseys, kitBar } from "../components/Jersey";
-import { Layout } from "../components/Layout";
 import { useDates } from "../dates";
 import { inkOn } from "../kits";
 import { langFromPath, useLang, useT } from "../i18n";
@@ -163,8 +162,8 @@ export default function AdminTeam() {
   const circle = base ? { background: base, color: inkOn(base) } : { background: "var(--nav)", color: "var(--accent)" };
   const error = result?.error;
   return (
-    <Layout>
-      <p>
+    <>
+      <p className="teams-back">
         <Link className="back-link" to={`${prefix}/admin/teams`}>‹ {t("teams.title")}</Link>
       </p>
       {error && <p role="alert" className="at-error">{errorText(error)}</p>}
@@ -287,6 +286,6 @@ export default function AdminTeam() {
       <Form method="post" id="remove-team">
         <input type="hidden" name="intent" value="remove" />
       </Form>
-    </Layout>
+    </>
   );
 }
