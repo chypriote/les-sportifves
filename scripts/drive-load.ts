@@ -19,6 +19,8 @@ function wrangler(args: string[], stdio: "inherit" | "pipe") {
 try {
   const files: Record<string, string> = {};
   for (const name of FILES) if (existsSync(join(FOLDER, name))) files[name] = readFileSync(join(FOLDER, name), "utf8");
+  const absent = FILES.filter((name) => !(name in files));
+  if (absent.length) console.log(`Not in ${FOLDER}, not loaded: ${absent.join(", ")}`);
   const state = {} as Record<string, unknown[]>;
   for (const [name, sql] of Object.entries(STATE_SQL)) state[name] = JSON.parse(wrangler(["--json", "--command", quoted(sql)], "pipe"))[0].results;
   const statements = driveLoad(files, state as DriveState);

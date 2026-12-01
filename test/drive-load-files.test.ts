@@ -1,7 +1,8 @@
 import { env } from "cloudflare:workers";
+import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { getPublishedChampionnat } from "../app/championnat.server";
-import { championnatFixtures, championnatPlans, championnatSlots, fields, memberships, people, teamPlayers, teams } from "../app/db/schema";
+import { championnatFixtures, championnatPlans, championnatSlots, fields, memberships, people, sundayTournaments, teamPlayers, teams, tournamentParticipations } from "../app/db/schema";
 import { driveLoad, STATE_SQL, type DriveState } from "../scripts/drive-load/plan";
 import { addCurrentSeason, addMembership, addPerson, db, resetDb } from "./harness";
 
@@ -296,5 +297,78 @@ describe("Drive load: Calendrier file", () => {
     await addFiveTeams();
     expect(await stop({ "calendrier-foot-5.csv": calendar(...rows) })).toContain(where);
     expect((await calendarTables()).map((rows) => rows.length)).toEqual([0, 0, 0, 0]);
+  });
+});
+
+// The Suivi tournois tab: the Season labels in row 1, the headers in row 2, then one row per person.
+// Columns G to Q are the months of 2025/2026, columns S to AC those of 2026/2027: S, T and U are September, October and November 2026.
+const months = (year: number) => ["sept.", "oct.", "nov.", "déc.", "janv.", "févr.", "mars", "avr.", "mai", "juin", "juil."].map((m, i) => `${m}-${i < 4 ? year : year + 1}`);
+const TOURNOIS_HEADERS = ["Nom", "Prénom", "Email", "Tarif", "Téléphone", "Nb particip 2025/2026", ...months(25), "Nb particip 2026/2027", ...months(26)];
+// marks: September, October, November and December 2026.
+const entrant = (id: string, marks: string[], tarif = "NON-ADHERENT - Homme cisgenre", past = "") =>
+  ["TEST", id, id && `${id}@Example.org`, tarif, "0612345678\n0712345678", "1", past, ...Array<string>(10).fill(""), String(marks.filter(Boolean).length), ...marks];
+const tournois = (rows: string[][], headers = TOURNOIS_HEADERS) => csv([["", "", "", "", "", "Saison 2025/2026"], headers, ...rows]);
+
+const addTournaments = (...list: string[]) =>
+  db.insert(sundayTournaments).values(list.map((month) => ({ id: month, seasonId: "2026-27", month, date: `${month}-01` })));
+
+const tournamentTables = async () => [await db.select().from(tournamentParticipations), await db.select().from(people)];
+
+describe("Drive load: Suivi tournois file", () => {
+  beforeEach(() => addTournaments("2026-09", "2026-10", "2026-11", "2026-12"));
+
+  it("makes a Tournament Participation with no Payment and no level of each X of September, October and November 2026", async () => {
+    await addAdherent("ada");
+    await addAdherent("grace");
+    await load({ "tournois.csv": tournois([entrant("ada", ["X", "", "x", "3"], "ADHERENTE - Femme ou non-binaire", "X"), entrant("grace", ["", "X", "", "OK"])]) });
+    const rows = await db.select().from(tournamentParticipations);
+    expect(rows.map((p) => [p.personId, p.tournamentId]).sort()).toEqual([
+      ["ada", "2026-09"],
+      ["ada", "2026-11"],
+      ["grace", "2026-10"],
+    ]);
+    expect(rows.every((p) => p.paymentId === null && p.level === null && p.teamId === null)).toBe(true);
+    expect(await db.select().from(people)).toHaveLength(2);
+  });
+
+  it("makes a Tournament Guest of a row with an X and no person in the app, also when it is tagged as an Adherent", async () => {
+    await load({ "tournois.csv": tournois([entrant("alan", ["X", "X", ""]), entrant("edsger", ["", "", "X"], "ADHERENT - Homme cisgenre")]) });
+    expect(await db.select().from(people)).toMatchObject([
+      { firstName: "alan", surname: "TEST", email: "alan@example.org", phone: null, gender: null },
+      { firstName: "edsger", surname: "TEST", email: "edsger@example.org" },
+    ]);
+    expect(await db.select().from(memberships)).toHaveLength(0);
+    expect(await db.select().from(tournamentParticipations)).toHaveLength(3);
+  });
+
+  it("makes no person of a row with no X in these months", async () => {
+    await load({ "tournois.csv": tournois([entrant("alan", ["", "", "", "2"], undefined, "X"), entrant("", ["", "", ""])]) });
+    expect((await tournamentTables()).map((rows) => rows.length)).toEqual([0, 0]);
+  });
+
+  it("adds nothing on a second run", async () => {
+    await addAdherent("ada");
+    const input = { "tournois.csv": tournois([entrant("ada", ["X", "X", "X"]), entrant("alan", ["X", "", ""])]) };
+    expect(await load(input)).toBe(5);
+    const after = await tournamentTables();
+    expect(await load(input)).toBe(0);
+    expect(await tournamentTables()).toEqual(after);
+  });
+
+  it.each<[string, string, string]>([
+    ["a mark that is not an X", tournois([entrant("alan", ["X", "", ""]), entrant("ada", ["", "OK", ""])]), "tournois.csv, line 5"],
+    ["a row with an X and no email", tournois([entrant("", ["X", "", ""])]), "tournois.csv, line 3"],
+    ["a Tournament Guest with no name", tournois([entrant("alan", ["X", "", ""]).map((c, i) => (i === 0 ? "" : c))]), "tournois.csv, line 3"],
+    ["a file with other columns", tournois([entrant("alan", ["X", "", ""])], TOURNOIS_HEADERS.filter((_, i) => i !== 5)), "tournois.csv, line 2"],
+    ["a file with no header row", csv([entrant("alan", ["X", "", ""])]), "tournois.csv, no row"],
+  ])("stops on %s, with the file and the line", async (_, file, where) => {
+    expect(await stop({ "tournois.csv": file })).toContain(where);
+    expect((await tournamentTables()).map((rows) => rows.length)).toEqual([0, 0]);
+  });
+
+  it("stops on an X in a month with no Sunday Tournament, with the file and the line", async () => {
+    await db.delete(sundayTournaments).where(eq(sundayTournaments.month, "2026-10"));
+    expect(await stop({ "tournois.csv": tournois([entrant("alan", ["X", "", ""]), entrant("ada", ["", "X", ""])]) })).toContain("tournois.csv, line 5");
+    expect((await tournamentTables()).map((rows) => rows.length)).toEqual([0, 0]);
   });
 });
