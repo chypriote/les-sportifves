@@ -277,10 +277,10 @@ export default function AdminTeam() {
           <div className="at-bar-right">
             {editing ? (
               <>
-                <button key="save" type="submit">{t("save")}</button>
                 <button key="cancel" type="button" className="secondary" onClick={() => { setOpenedAt(null); setConfirming(false); }}>
                   {t("admin.team.cancel")}
                 </button>
+                <button key="save" type="submit">{t("save")}</button>
               </>
             ) : (
               <button key="edit" type="button" className="secondary" onClick={() => setOpenedAt({ at: result })}>
