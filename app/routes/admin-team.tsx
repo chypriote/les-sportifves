@@ -70,41 +70,34 @@ function Players({ editing, members, circle }: { editing: boolean; members: Pers
   const { team, playerIds, captainIds } = useLoaderData<typeof loader>();
   const [ids, setIds] = useState(playerIds);
   const [captains, setCaptains] = useState(captainIds);
-  const [search, setSearch] = useState("");
   const shown = editing ? ids : playerIds;
   const people = shown
     .map((id) => members.find((m) => m.id === id))
     .filter((p): p is Person => !!p)
     .sort((a, b) => display(a).localeCompare(display(b), "fr"));
   const max = team.format === "five" ? 1 : 2;
-  const query = search.trim().toLowerCase();
-  const found = query
-    ? members.filter((m) => !ids.includes(m.id) && `${m.firstName} ${m.surname}`.toLowerCase().includes(query)).slice(0, 8)
-    : [];
+  const available = members.filter((m) => !ids.includes(m.id));
   const mark = (id: string) => (editing ? captains : captainIds).includes(id);
   return (
     <section className="card">
-      <h2>{t("teams.players")}</h2>
-      {editing && (
-        <>
-          {ids.map((id) => <input key={`p${id}`} type="hidden" name="playerId" value={id} />)}
-          {captains.filter((c) => ids.includes(c)).map((id) => <input key={`c${id}`} type="hidden" name="captainId" value={id} />)}
-          <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} onKeyDown={(e) => e.key === "Enter" && e.preventDefault()} placeholder={t("admin.team.addPlayer")} aria-label={t("admin.team.addPlayer")} />
-          {query && (
-            <ul className="at-search">
-              {found.length === 0 && <li className="at-muted">{t("admin.team.noResult")}</li>}
-              {found.map((m) => (
-                <li key={m.id}>
-                  <button type="button" className="secondary" onClick={() => { setIds([...ids, m.id]); setSearch(""); }}>
-                    {display(m)}
-                    {m.otherTeams.length > 0 && <span className="at-muted"> · {m.otherTeams.join(", ")}</span>}
-                  </button>
-                </li>
+      <div className="at-players-head">
+        <h2>{t("teams.players")}</h2>
+        {editing && (
+          <>
+            {ids.map((id) => <input key={`p${id}`} type="hidden" name="playerId" value={id} />)}
+            {captains.filter((c) => ids.includes(c)).map((id) => <input key={`c${id}`} type="hidden" name="captainId" value={id} />)}
+            <select value="" disabled={available.length === 0} aria-label={t("admin.team.addPlayer")} onChange={(e) => e.target.value && setIds([...ids, e.target.value])}>
+              <option value="">{available.length === 0 ? t("admin.team.noResult") : t("admin.team.addPlayer")}</option>
+              {available.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {display(m)}
+                  {m.otherTeams.length > 0 ? ` · ${m.otherTeams.join(", ")}` : ""}
+                </option>
               ))}
-            </ul>
-          )}
-        </>
-      )}
+            </select>
+          </>
+        )}
+      </div>
       {people.length === 0 ? (
         <p className="at-muted">{t("admin.team.noPlayers")}</p>
       ) : (

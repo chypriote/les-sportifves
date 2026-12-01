@@ -4557,8 +4557,7 @@ button.danger-fill {
 }
 
 .at-rows,
-.at-matches ul,
-.at-search {
+.at-matches ul {
   margin: 0;
   padding: 0;
   list-style: none;
@@ -4640,14 +4639,6 @@ button.danger-fill {
 .captain-toggle:disabled {
   cursor: not-allowed;
   opacity: 0.4;
-}
-
-.at-search {
-  margin-bottom: var(--space-3);
-}
-
-.at-search li {
-  padding: var(--space-1) 0;
 }
 
 .at-actions,
@@ -5382,4 +5373,22 @@ button.danger.filled {
 .price-rows .chip {
   justify-content: center;
   box-sizing: border-box;
+}
+
+/* Team players card: the title on the left, the "add a person" select on the right. */
+.at-players-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.at-players-head h2 {
+  margin: 0;
+}
+
+.at-players-head select {
+  width: auto;
+  max-width: 60%;
 }
