@@ -1,6 +1,7 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
-import { memberships, people, teamPlayers, teams } from "../app/db/schema";
+import { getPublishedChampionnat } from "../app/championnat.server";
+import { championnatFixtures, championnatPlans, championnatSlots, fields, memberships, people, teamPlayers, teams } from "../app/db/schema";
 import { driveLoad, STATE_SQL, type DriveState } from "../scripts/drive-load/plan";
 import { addCurrentSeason, addMembership, addPerson, db, resetDb } from "./harness";
 
@@ -173,5 +174,127 @@ describe("Drive load: Equipes file", () => {
     await addAdherent("ada");
     expect(await stop({ "equipes-foot-5.csv": file() })).toContain(where);
     expect([(await db.select().from(teams)).length, (await db.select().from(teamPlayers)).length]).toEqual([0, 0]);
+  });
+});
+
+// The Calendrier tab: the access notes in B1, a row "Dates" with one header per Field (4 columns each, from column C),
+// then one row per Wednesday with a game per Field: home, "vs", away, time. The codes and addresses below are invented.
+const NOTES = "Accès aux terrains\nLe ballon est dans le casier, code 0000\nUrban : réservation au nom de l'association";
+const FIELD_HEADERS = [
+  "EPMT - 1\n1 rue de l'Exemple, 75000 Paris. Digicode : 1111",
+  "EPMT -2 \n1 rue de l'Exemple, 75000 Paris. Digicode : 1111",
+  "URBAN SOCCER - QUAI D'IVRY\n2 quai de l'Exemple, 94200 Ivry-sur-Seine",
+  "URBAN SOCCER PORTE D'AUBERVILLIERS\n3 avenue de l'Exemple, 93300 Aubervilliers",
+  "",
+  "Le Five Paris 13",
+];
+const game = (home = "", away = "", time = "", vs = "vs") => [home, vs, away, time];
+const wednesday = (date: string, ...games: string[][]) => [date, "", ...games.flat()];
+// The first Wednesday row is line 12 of the file: the notes take 3 lines and the row of the Field headers 5 (lines 5 to 9).
+const calendar = (...rows: string[][]) =>
+  csv([["", NOTES], [], ["Dates", "Info", ...FIELD_HEADERS.flatMap((h) => [h, "", "", ""])], ["2026", "Pot de début de saison"], [], ...rows]);
+const SEPT_23 = wednesday(
+  "23-sept.",
+  game("Carva FMC", "Fou -Tcheball", "20:00"),
+  game("Foot & Furious", "Les Kitkats", "21:00", ""),
+  game("Les Melting Potes", "Los Azules", "20h15"),
+  game("Le Spartak", "Les Ailes de Pigeon", "20:15"),
+);
+const SEPT_30 = wednesday("30-sept.", game("Le Spartak", "Carva FMC", "20:00"), game("Los Azules", "Les Kitkats", "21:00"), game("Fou -Tcheball", "Foot & Furious", "20:15"));
+
+// The id of a Team is its name, so that a Fixture reads as two names.
+const addFiveTeams = () => db.insert(teams).values(FIVE_NAMES.map((name) => ({ id: name, seasonId: "2026-27", name, format: "five" as const })));
+
+const calendarTables = async () => [await db.select().from(championnatFixtures), await db.select().from(championnatPlans), await db.select().from(championnatSlots), await db.select().from(fields)];
+
+describe("Drive load: Calendrier file", () => {
+  it("shows the Fixtures of each Wednesday as published, on the Field and the Slot of the file, with the Byes", async () => {
+    await addFiveTeams();
+    await load({ "calendrier-foot-5.csv": calendar(SEPT_23, ["", "", "", "", "", "20h15"], SEPT_30) });
+    const shown = await getPublishedChampionnat(env.DB, "adherent");
+    const days = shown.days.map((day) => ({
+      date: day.date,
+      games: day.fields.flatMap((f) => f.games.map((g) => [shown.fieldNames[g.fieldId], g.startTime, g.teamA, g.teamB])).sort(),
+      byes: day.byes,
+    }));
+    expect(days).toEqual([
+      {
+        date: "2026-09-23",
+        games: [
+          ["EPMT", "20:00", "Carva FMC", "Fou -Tcheball"],
+          ["EPMT", "21:00", "Foot & Furious", "Les Kitkats"],
+          ["URBAN SOCCER - QUAI D'IVRY", "20:15", "Les Melting Potes", "Los Azules"],
+          ["URBAN SOCCER PORTE D'AUBERVILLIERS", "20:15", "Le Spartak", "Les Ailes de Pigeon"],
+        ],
+        byes: [],
+      },
+      {
+        date: "2026-09-30",
+        games: [
+          ["EPMT", "20:00", "Le Spartak", "Carva FMC"],
+          ["EPMT", "21:00", "Los Azules", "Les Kitkats"],
+          ["URBAN SOCCER - QUAI D'IVRY", "20:15", "Fou -Tcheball", "Foot & Furious"],
+        ],
+        byes: ["Les Ailes de Pigeon", "Les Melting Potes"],
+      },
+    ]);
+    const slots = await db.select().from(championnatSlots);
+    expect(slots.map((s) => [shown.fieldNames[s.fieldId], s.startTime]).sort()).toEqual([
+      ["EPMT", "20:00"],
+      ["EPMT", "21:00"],
+      ["URBAN SOCCER - QUAI D'IVRY", "20:15"],
+      ["URBAN SOCCER PORTE D'AUBERVILLIERS", "20:15"],
+    ]);
+    expect(await db.select().from(championnatPlans)).toMatchObject([{ seasonId: "2026-27", firstDate: "2026-09-23", lastDate: "2026-09-30" }]);
+  });
+
+  it("loads the Wednesdays up to 16 December 2026 and ignores every row after them", async () => {
+    await addFiveTeams();
+    const old = (date: string) => wednesday(date, game("Spartak", "Unknown", "20h00"));
+    await load({ "calendrier-foot-5.csv": calendar(SEPT_23, wednesday("16-déc.", game("Carva FMC", "Le Spartak", "20:00")), old("7-janv."), old("14-janv."), old("30-sept.")) });
+    expect([...new Set((await db.select().from(championnatFixtures)).map((f) => f.date))].sort()).toEqual(["2026-09-23", "2026-12-16"]);
+  });
+
+  it("creates a missing Field with its name, address and access notes, and changes no Field that the app has", async () => {
+    await addFiveTeams();
+    await db.insert(fields).values({ id: "ivry", name: "Urban Soccer Quai d'Ivry", address: "kept", position: 4 });
+    await load({ "calendrier-foot-5.csv": calendar(SEPT_23) });
+    expect(await db.select().from(fields).orderBy(fields.position)).toMatchObject([
+      { id: "ivry", name: "Urban Soccer Quai d'Ivry", address: "kept", isUsed: false, descriptionFr: null },
+      { name: "EPMT", address: "1 rue de l'Exemple, 75000 Paris", isUsed: true, fiveASide: true, sevenASide: false, descriptionFr: `${NOTES}\n\nDigicode : 1111`, position: 5 },
+      { name: "URBAN SOCCER PORTE D'AUBERVILLIERS", address: "3 avenue de l'Exemple, 93300 Aubervilliers", isUsed: true, descriptionFr: NOTES, position: 6 },
+    ]);
+    expect((await db.select().from(championnatFixtures)).filter((f) => f.fieldId === "ivry")).toHaveLength(1);
+  });
+
+  it("reads the Teams that the Equipes file makes in the same run", async () => {
+    await load({ "equipes-foot-5.csv": tab(FIVE_TITLES), "calendrier-foot-5.csv": calendar(SEPT_23) });
+    expect(await db.select().from(championnatFixtures)).toHaveLength(4);
+  });
+
+  it("adds nothing on a second run", async () => {
+    await addFiveTeams();
+    const input = { "calendrier-foot-5.csv": calendar(SEPT_23, SEPT_30) };
+    expect(await load(input)).toBeGreaterThan(0);
+    const after = await calendarTables();
+    expect(after.map((rows) => rows.length)).toEqual([7, 1, 4, 3]);
+    expect(await load(input)).toBe(0);
+    expect(await calendarTables()).toEqual(after);
+  });
+
+  it.each<[string, string[][], string]>([
+    ["a Team name with no Team", [SEPT_23, wednesday("30-sept.", game("Carva FMC", "Spartak", "20:00"))], "calendrier-foot-5.csv, line 13"],
+    ["a date that is no date", [SEPT_23, wednesday("Vacances")], "calendrier-foot-5.csv, line 13"],
+    ["a date that is no Wednesday", [wednesday("24-sept.", game("Carva FMC", "Le Spartak", "20:00"))], "calendrier-foot-5.csv, line 12"],
+    ["a time that is no time", [wednesday("23-sept.", game("Carva FMC", "Le Spartak", "soir"))], "calendrier-foot-5.csv, line 12"],
+    ["a game with one Team", [wednesday("23-sept.", game("Carva FMC", "", "20:00"))], "calendrier-foot-5.csv, line 12"],
+    ["a Team with two games on one Wednesday", [wednesday("23-sept.", game("Carva FMC", "Le Spartak", "20:00"), game("Los Azules", "Carva FMC", "21:00"))], "calendrier-foot-5.csv, line 12"],
+    ["a game under no Field", [wednesday("23-sept.", game(), game(), game(), game(), game("Carva FMC", "Le Spartak", "20:00"))], "calendrier-foot-5.csv, line 12"],
+    ["a new Field with no address", [wednesday("23-sept.", game(), game(), game(), game(), game(), game("Carva FMC", "Le Spartak", "20:00"))], "calendrier-foot-5.csv, line 5"],
+    ["a file with no Wednesday of the Season", [wednesday("7-janv.", game("Carva FMC", "Le Spartak", "20:00"))], "calendrier-foot-5.csv, no Wednesday"],
+  ])("stops on %s, with the file and the line", async (_, rows, where) => {
+    await addFiveTeams();
+    expect(await stop({ "calendrier-foot-5.csv": calendar(...rows) })).toContain(where);
+    expect((await calendarTables()).map((rows) => rows.length)).toEqual([0, 0, 0, 0]);
   });
 });
