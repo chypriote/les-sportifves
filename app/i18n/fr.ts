@@ -511,6 +511,7 @@ export const fr = {
   "payment.date": "Date",
   "payment.proRata": "Prorata (information)",
   "payment.manual": "manuel",
+  "payment.unconfirmed": "non confirmé",
   "payment.manualAdd": "Ajouter un paiement manuel",
   "payment.manualType": "Type (texte libre)",
   "payment.delete": "Supprimer",

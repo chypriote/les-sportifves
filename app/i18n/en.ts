@@ -360,6 +360,7 @@ export const en: Partial<Record<MessageKey, string>> = {
   "payment.date": "Date",
   "payment.proRata": "Pro rata (for information)",
   "payment.manual": "manual",
+  "payment.unconfirmed": "unconfirmed",
   "payment.manualAdd": "Add a manual Payment",
   "payment.manualType": "Type (free text)",
   "payment.delete": "Delete",
