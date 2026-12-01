@@ -292,8 +292,8 @@ Admins also see every Adherent page. `/sessions` shows them the default Invitati
 
 - `/admin/tournaments` Admin Sunday Tournaments (#153). **Chosen by Nico: option A, table with the edit form under the row.** Mockup: https://claude.ai/artifact/3k2YJ1umjdwc8dhsUKUJAc
   - Header: pitch banner with the title "Tournois du dimanche", then a Season select. No "Nouveau" button: the app creates the Tournaments of the Season.
-  - Table, newest first: Date, Heure, Formulaires (one link icon per HelloAsso form, green when set, yellow when missing), Participations (participants and Wait List counts). The next Tournament is highlighted in light green with a "Prochain" pill. Phone: cards, the next card in light green. The date is a link to the Tournament page (#154, Participations, Wait List and Équipes); on phone the card title is the link. The pencil opens the edit form.
-  - Top right of the list, a checkbox "Masquer les suivants", off by default. Checked, it hides every later Tournament except the next one.
+  - Table, newest first: Date, Heure, Formulaires (one link icon per HelloAsso form, green when set, yellow when missing), Participations (participants and Wait List counts). The next Tournament is highlighted in light green with a "Prochain" pill. Phone: cards, the next card in light green. The date is a link to the Tournament page (#154, Participations, Wait List and Équipes); on phone the card title is the link. The eye opens the Tournament page; the pencil opens the edit form.
+  - Top right of the list, a toggle "Prochains tournois", off by default. Off, later Tournaments are hidden except the next one; on, all show.
   - Edit: the form opens under the row. Fields: Date, Heure, "Lien du formulaire 1 · inscription", "Lien du formulaire 2 · paiement des hommes". The Admin pastes the full HelloAsso link, not a slug. No Field input: the Field is always the same. Buttons on one line: "Enregistrer", "Annuler", and a red "Annuler le tournoi".
   - A pasted text that is not a HelloAsso form link shows a field error and nothing is saved (spec part 10). The Field is a setting (spec part 10), not a form input.
 

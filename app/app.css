@@ -4128,6 +4128,28 @@ span.tick:not(:empty) {
   text-align: right;
 }
 
+.tournament-table .icon-row {
+  font-size: 15px;
+}
+
+.tournament-table .people-count {
+  font-size: 15px;
+  gap: var(--space-2);
+}
+
+.tournament-table .people-count svg {
+  width: 20px;
+  height: 20px;
+}
+
+.tournament-table .row-end {
+  white-space: nowrap;
+}
+
+.tournament-table .row-end .icon-button {
+  margin-left: var(--space-1);
+}
+
 .icon-row {
   display: inline-flex;
   align-items: center;
