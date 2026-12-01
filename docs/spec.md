@@ -111,7 +111,7 @@ The association kept its data of Season 2026-27 in Google Drive files. A develop
 - When a row has no clear match, the script stops before it writes anything.
 - Adherents file: the Adherents are the rows of the 5-a-side, 7-a-side and simple membership tabs. One email is one person. A row gives the person fields, one Membership with "registered at", Player Level, Régularité, Team Preference and "Medical Certificate needed", and one unconfirmed Payment. For this load only, the Formats come from the price name. The gender comes from the file, else from the price name; an Admin corrects it when needed.
 - A row of the two waiting list tabs gives a person record with no Membership, as for an Adherent of a past Season. It gives no Membership Wait List entry.
-- Teams file: the script makes the Teams and their players. For a Team player, the Player Level and the Régularité of this file replace those of the Adherents file. Admins set the Captains by hand.
+- Teams file: the script makes the Teams and their players. For a Team player, the Player Level and the Régularité of this file replace those of the Adherents file; an empty cell changes nothing. Admins set the Captains by hand.
 - Championnat Interne calendar file: every Wednesday becomes published Fixtures, with the Slots of the file. The app does not generate Fixtures for this Season. The script creates a Field that the app does not have, and puts the access notes of the file in the Field description.
 - Sunday Tournament file: each mark of September, October and November 2026 becomes a Tournament Participation with no Payment and no level. A person who is not an Adherent becomes a Tournament Guest.
 
