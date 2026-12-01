@@ -117,7 +117,7 @@ function Players({ editing, members, circle }: { editing: boolean; members: Pers
                 <>
                   <button
                     type="button"
-                    className={`captain-mark${mark(p.id) ? "" : " off"}`}
+                    className="secondary icon-button captain-toggle"
                     aria-pressed={mark(p.id)}
                     aria-label={t("teams.captain")}
                     title={t("teams.captain")}
