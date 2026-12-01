@@ -5358,3 +5358,17 @@ button.danger.filled {
   gap: var(--space-3);
   margin-left: auto;
 }
+
+/* Edit mode of a Team: the jersey is the colour editor; each zone is an invisible colour input over it. */
+.jersey-picker {
+  position: relative;
+  display: inline-block;
+}
+
+.jersey-zone {
+  position: absolute;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  cursor: pointer;
+}

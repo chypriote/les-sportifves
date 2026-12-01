@@ -1,7 +1,7 @@
 import { env } from "cloudflare:workers";
 import { useState } from "react";
 import { Form, Link, redirect, useActionData, useLoaderData } from "react-router";
-import { KitFields } from "../components/ColourRow";
+import { KitPickers } from "../components/ColourRow";
 import { CopyLinkButton } from "../components/CopyLinkButton";
 import { Heading } from "../components/Heading";
 import { Jerseys, kitBar } from "../components/Jersey";
@@ -176,7 +176,7 @@ export default function AdminTeam() {
         <input type="hidden" name="intent" value="save" />
         <header className="card at-head">
           <span className="kit-bar" style={kitBar(team.kitHome)} />
-          {!editing && <Jerseys format={team.format} home={team.kitHome} away={team.kitAway} size={64} />}
+          {editing ? <KitPickers format={team.format} home={team.kitHome} away={team.kitAway} size={64} /> : <Jerseys format={team.format} home={team.kitHome} away={team.kitAway} size={64} />}
           <div className="at-head-main">
             {editing ? (
               <>
@@ -184,7 +184,6 @@ export default function AdminTeam() {
                   {t("teams.name")}
                   <input name="name" defaultValue={team.name} required />
                 </label>
-                <KitFields format={team.format} home={team.kitHome} away={team.kitAway} />
               </>
             ) : (
               <>
