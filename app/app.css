@@ -1918,7 +1918,10 @@ input[type="radio"] {
 }
 
 .missing-licence {
-  margin-left: var(--space-2);
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+  margin-right: var(--space-2);
   color: var(--warn-ink);
 }
 
