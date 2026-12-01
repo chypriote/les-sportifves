@@ -1,7 +1,7 @@
 import { env } from "cloudflare:workers";
 import { useState } from "react";
 import { Form, Link, useActionData, useFetcher, useLoaderData } from "react-router";
-import { GenderMark, LevelPill, type Level } from "../components/Marks";
+import { GenderMark, LevelPill, SideMark, type Level } from "../components/Marks";
 import { Layout } from "../components/Layout";
 import { PitchBanner } from "../components/PitchBanner";
 import { Tabs } from "../components/Tabs";
@@ -337,7 +337,7 @@ function Teams({ data }: { data: Data }) {
         <header>
           <h3>{title}</h3>
           <span className="tally">
-            {women} <span className="gender-mark female">♀</span> {men} <span className="gender-mark male">♂</span>
+            {women} <SideMark side="women" /> {men} <SideMark side="men" />
           </span>
         </header>
         <ul className="drop-zone">

@@ -3736,7 +3736,10 @@ button.captain-mark.unset {
 }
 
 .gender-mark {
+  font-size: 1.4em;
   font-weight: 700;
+  line-height: 1;
+  -webkit-text-stroke: 0.8px currentColor;
 }
 
 .gender-mark.female {
@@ -3850,19 +3853,7 @@ button.captain-mark.unset {
 
 /* Back link: "‹ Parent" above the banner. */
 
-/* Gender mark, name chips and people count */
-.gender {
-  font-weight: 700;
-}
-
-.gender-f {
-  color: var(--gender-f);
-}
-
-.gender-m {
-  color: var(--gender-m);
-}
-
+/* Name chips and people count */
 .chips {
   display: flex;
   flex-wrap: wrap;
@@ -4580,12 +4571,6 @@ button.danger-fill {
   gap: var(--space-3);
   padding: var(--space-2) 0;
   border-bottom: 1px solid var(--line);
-}
-
-.at-rows .gender-mark {
-  font-size: 22px;
-  line-height: 1;
-  -webkit-text-stroke: 0.8px currentColor;
 }
 
 .at-rows .initials {

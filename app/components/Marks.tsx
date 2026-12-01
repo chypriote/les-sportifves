@@ -9,14 +9,19 @@ export function genderSign(gender: Gender | null): "♀" | "♂" | null {
   return gender === "woman" || gender === "non_binary_woman" ? "♀" : "♂";
 }
 
-export function GenderMark({ gender }: { gender: Gender | null }) {
-  const sign = genderSign(gender);
-  if (!sign) return null;
+// The one gender mark of the app: ♀ or ♂, bold, in the gender colour. Give `label` to name it for screen readers.
+export function SideMark({ side, label }: { side: "women" | "men" | null; label?: string }) {
+  if (!side) return null;
   return (
-    <span className={`gender-mark ${sign === "♀" ? "female" : "male"}`} aria-hidden="true">
-      {sign}
+    <span className={`gender-mark ${side === "women" ? "female" : "male"}`} {...(label ? { role: "img", "aria-label": label } : { "aria-hidden": true })}>
+      {side === "women" ? "♀" : "♂"}
     </span>
   );
+}
+
+export function GenderMark({ gender }: { gender: Gender | null }) {
+  const sign = genderSign(gender);
+  return <SideMark side={sign === "♀" ? "women" : sign === "♂" ? "men" : null} />;
 }
 
 const SHORT = { beginner: "level.beginner.short", intermediate: "level.intermediate.short", advanced: "level.advanced.short" } as const;
