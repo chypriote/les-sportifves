@@ -125,7 +125,7 @@ Admins also see every Adherent page. `/sessions` shows them the default Invitati
   - Pitch lines in the background, same navbar, strip and sidebar as #125 and #126.
   - 404: tag "Hors-jeu", big code, "Page introuvable", button back to the homepage.
   - 403: red card, big code, "Carton rouge", "Cette page est réservée aux admins", buttons "Retour à Ma fiche" and "Contacter le bureau". Needs a new `danger` colour, `#D64545`.
-  - Empty list: table header kept, an empty goal, "Cage vide", one sentence and a button for the first action.
+  - Empty list: table header kept, an empty goal, one sentence as main text and a button for the first action.
   - Sign-in required: tag "Entrée adhérents", notice "Connecte-toi pour voir cette page.", email field, button "Envoyer le lien de connexion".
 
 ## Page designs

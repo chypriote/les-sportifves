@@ -924,7 +924,6 @@ export const fr = {
   "state.forbidden.text": "Cette page est réservée aux admins",
   "state.forbidden.me": "Retour à Ma fiche",
   "state.forbidden.contact": "Contacter le bureau",
-  "state.empty.title": "Cage vide",
   "state.signIn.tag": "Entrée adhérents",
   "state.signIn.title": "Connexion",
   "state.signIn.notice": "Connecte-toi pour voir cette page.",
