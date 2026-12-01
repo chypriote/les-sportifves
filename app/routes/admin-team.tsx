@@ -274,16 +274,17 @@ export default function AdminTeam() {
                 {t("admin.teams.remove")}
               </button>
             ))}
+          {/* Keys: without them React reuses the "Modifier" button node as "Enregistrer" (type submit) during the click, which then submits the form and closes the edit mode. */}
           <div className="at-bar-right">
             {editing ? (
               <>
-                <button type="submit">{t("save")}</button>
-                <button type="button" className="secondary" onClick={() => { setOpenedAt(null); setConfirming(false); }}>
+                <button key="save" type="submit">{t("save")}</button>
+                <button key="cancel" type="button" className="secondary" onClick={() => { setOpenedAt(null); setConfirming(false); }}>
                   {t("admin.team.cancel")}
                 </button>
               </>
             ) : (
-              <button type="button" className="secondary" onClick={() => setOpenedAt({ at: result })}>
+              <button key="edit" type="button" className="secondary" onClick={() => setOpenedAt({ at: result })}>
                 {t("admin.team.edit")}
               </button>
             )}
