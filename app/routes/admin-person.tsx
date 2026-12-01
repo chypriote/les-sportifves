@@ -109,7 +109,7 @@ function bySeason<T extends { seasonId: string }>(rows: T[], seasons: Data["seas
     .filter((group) => group.rows.length > 0);
 }
 
-function Switch({ intent, name, checked, label, fields, disabled }: { intent: string; name: string; checked: boolean; label: string; fields?: Record<string, string>; disabled?: boolean }) {
+function Switch({ intent, name, checked, label, fields }: { intent: string; name: string; checked: boolean; label: string; fields?: Record<string, string> }) {
   return (
     <Form method="post" className="switch-line">
       <input type="hidden" name="intent" value={intent} />
@@ -117,7 +117,7 @@ function Switch({ intent, name, checked, label, fields, disabled }: { intent: st
         <input key={key} type="hidden" name={key} value={value} />
       ))}
       <label>
-        <input type="checkbox" role="switch" className="switch" name={name} defaultChecked={checked} disabled={disabled} onChange={(e) => e.currentTarget.form?.requestSubmit()} />
+        <input type="checkbox" role="switch" className="switch" name={name} defaultChecked={checked} onChange={(e) => e.currentTarget.form?.requestSubmit()} />
         {label}
       </label>
     </Form>
@@ -368,13 +368,14 @@ export default function AdminPerson() {
       <section className="card header-card">
         {person.photoKey ? <img className="avatar" src={`/person-files/photo/${person.id}`} alt="" /> : <span className="avatar">{person.firstName[0]}{person.surname[0]}</span>}
         <div>
-          <RoleIcons isAdmin={person.isAdmin} isCaptain={status.isCaptain} isFormer={status.isFormer} />
-          <Heading>
-            {person.firstName} {person.surname}
-          </Heading>
-          <p className="mute">
-            {person.email ?? "-"} · {status.teams.length ? status.teams.join(", ") : t("person.noTeam")}
-          </p>
+          <div className="name-line">
+            <Heading>
+              {person.firstName} {person.surname}
+            </Heading>
+            <RoleIcons isAdmin={person.isAdmin} isCaptain={status.isCaptain} isFormer={status.isFormer} />
+          </div>
+          <p className="mute">{person.email ?? "-"}</p>
+          <p className="mute">{status.teams.length ? status.teams.join(", ") : t("person.noTeam")}</p>
         </div>
         {!editing && (
           <button type="button" className="secondary" onClick={() => setEditing(true)}>
@@ -386,10 +387,12 @@ export default function AdminPerson() {
       <div className="detail-columns">
         <div className="detail-column">
           <InfoCard person={person} editing={editing} setEditing={setEditing} />
-          <section className="card">
-            <h2>{t("admin.role")}</h2>
-            <Switch intent="setAdmin" name="isAdmin" checked={person.isAdmin} label={t("admin.role")} disabled={isSelf} />
-          </section>
+          {!isSelf && (
+            <section className="card">
+              <h2>{t("admin.role")}</h2>
+              <Switch intent="setAdmin" name="isAdmin" checked={person.isAdmin} label={t("admin.role")} />
+            </section>
+          )}
         </div>
 
         <div className="detail-column">

@@ -3065,6 +3065,12 @@ details.accordion summary::-webkit-details-marker {
 
 .switch {
   appearance: none;
+  display: inline-block;
+  box-sizing: border-box;
+  flex: none;
+  padding: 0;
+  border: 0;
+  vertical-align: middle;
   position: relative;
   width: 30px;
   height: 18px;
@@ -3104,8 +3110,42 @@ details.accordion summary::-webkit-details-marker {
 }
 
 .card details {
+  margin: 0;
+  background: none;
+  border: 0;
+  border-radius: 0;
   border-top: 1px solid var(--line);
   padding: var(--space-2) 0;
+}
+
+.card .payment-rows,
+.card .document-rows,
+.card .notes {
+  display: block;
+}
+
+.card .payment-rows li,
+.card .document-rows li {
+  background: none;
+  border: 0;
+  border-radius: 0;
+  border-bottom: 1px solid var(--line);
+  padding: var(--space-2) 0;
+}
+
+.name-line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.name-line .role-icons {
+  margin-right: 0;
+}
+
+.card form.switch-line label {
+  display: inline-flex;
+  align-items: center;
 }
 
 .card details > summary {
