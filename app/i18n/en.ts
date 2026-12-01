@@ -201,7 +201,7 @@ export const en: Partial<Record<MessageKey, string>> = {
   "admin.people.email": "Email",
   "admin.people.showFormer": "Show former members",
   "admin.people.hideFormer": "Hide former members",
-  "admin.people.noCertificate": "Medical Certificate missing",
+  "admin.people.noLicence": "No valid Licence",
   "admin.people.empty": "No person matches.",
   "role.admin": "Admin",
   "role.captain": "Captain",

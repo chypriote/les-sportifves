@@ -55,7 +55,7 @@ export const fr = {
   "admin.people.email": "E-mail",
   "admin.people.showFormer": "Afficher les anciens",
   "admin.people.hideFormer": "Masquer les anciens",
-  "admin.people.noCertificate": "Certificat médical manquant",
+  "admin.people.noLicence": "Aucune licence valide",
   "admin.people.empty": "Aucune personne ne correspond.",
   "role.admin": "Admin",
   "role.captain": "Capitaine",
