@@ -19,7 +19,9 @@ export async function loader({ request }: Route.LoaderArgs) {
   const url = new URL(request.url);
   const seasonId = url.searchParams.get("season") || undefined;
   const showPast = url.searchParams.get("past") === "1";
-  return { seasonId: seasonId ?? "", showPast, teams: await listAdminTeams(env.DB, seasonId, showPast) };
+  const all = await listAdminTeams(env.DB, seasonId, true);
+  // The archive icon only shows when there is a past Team to see.
+  return { seasonId: seasonId ?? "", showPast, hasPast: all.some((t) => t.past), teams: showPast ? all : all.filter((t) => !t.past) };
 }
 
 // Creates a Team. The form is on /admin/teams/new; typed values come back with an error.
@@ -71,7 +73,7 @@ function Captains({ team }: { team: AdminTeam }) {
 export default function AdminTeams() {
   const t = useT();
   const prefix = useLang() === "en" ? "/en" : "";
-  const { teams, seasonId, showPast } = useLoaderData<typeof loader>();
+  const { teams, seasonId, showPast, hasPast } = useLoaderData<typeof loader>();
   const selectedId = useParams().id;
   const [search, setSearch] = useState("");
   const shown = teams.filter((team) => plain(team.name).includes(plain(search.trim())));
@@ -95,9 +97,11 @@ export default function AdminTeams() {
         <div className="teams-list">
           <div className="tool-line">
             <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t("admin.teams.search")} aria-label={t("admin.teams.search")} />
-            <Link className="icon-button" to={togglePath} aria-label={toggleLabel} data-tip={toggleLabel} aria-current={showPast ? "true" : undefined}>
-              <ArchiveIcon />
-            </Link>
+            {(hasPast || showPast) && (
+              <Link className="icon-button" to={togglePath} aria-label={toggleLabel} data-tip={toggleLabel} aria-current={showPast ? "true" : undefined}>
+                <ArchiveIcon />
+              </Link>
+            )}
           </div>
           {shown.length === 0 && <EmptyList columns={[t("teams.name"), t("teams.captain")]} text={t("teams.empty")} action={{ to: newPath, label: t("admin.teams.new") }} />}
           {FORMATS.map((format) => {
@@ -131,7 +135,7 @@ export default function AdminTeams() {
             );
           })}
         </div>
-        <div className="teams-detail">{selectedId ? <Outlet /> : <p className="at-muted teams-empty">{t("admin.teams.select")}</p>}</div>
+        <div className="teams-detail">{selectedId ? <Outlet key={selectedId} /> : <p className="at-muted teams-empty">{t("admin.teams.select")}</p>}</div>
       </div>
     </Layout>
   );
