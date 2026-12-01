@@ -17,8 +17,8 @@ const TEAMS: Record<Format, Record<string, string>> = {
   seven: {
     "DEPORTIVO SAGRADES": "DEPORTIVO SAGRADES",
     "RACING SPORTIF.VE.S": "RACING SPORTIF.VE.S",
-    PHOENIX: "PHOENIX",
-    "SPV FC": "SPV FC",
+    PHOENIX: "Team Phoenix",
+    "SPV FC": "SPV",
   },
   five: {
     "CARVA FMC": "Carva FMC",

@@ -3,7 +3,7 @@
 import { playerLevelFromAnswer, regularityFromAnswer, type PlayerLevel, type Regularity } from "../../app/memberships.ts";
 import type { Gender } from "../../app/people.ts";
 import { EMAIL } from "../../app/sections.ts";
-import { DriveLoadStop, fillEmpty, insert, SEASON_ID, table, update, type Load, type Row } from "./load.ts";
+import { DriveLoadStop, fillEmpty, insert, PERSON_FIELDS, SEASON_ID, table, update, type Load, type Row } from "./load.ts";
 
 export const ADHERENT_FILES = {
   all: "adherents-tous.csv",
@@ -215,13 +215,18 @@ function person(load: Load, rows: Order[], genre: string, fill: boolean): string
   };
   const known = load.state.people.find((p) => p.email === first.email);
   if (known) {
-    const update = fill && fillEmpty("people", known.id, fields);
-    if (update) load.statements.push(update);
+    // Only the columns that are empty in the database and have a value in the file.
+    const empty = Object.fromEntries(PERSON_FIELDS.map((key) => [key, known[key] == null ? fields[key] : null]));
+    const update = fill && fillEmpty("people", known.id, empty);
+    if (update) {
+      load.statements.push(update);
+      for (const key of PERSON_FIELDS) if (known[key] == null) known[key] = fields[key];
+    }
     return known.id;
   }
   const id = crypto.randomUUID();
   load.statements.push(insert("people", { id, first_name: first.firstName, surname: first.surname, email: first.email, ...fields }));
-  load.state.people.push({ id, email: first.email });
+  load.state.people.push({ id, email: first.email, ...fields });
   return id;
 }
 

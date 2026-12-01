@@ -111,9 +111,9 @@ describe("Drive load: Equipes file", () => {
     for (const id of ["ada", "grace"]) await addAdherent(id);
     const rows = [side(title("DEPORTIVO SAGRADES", 0), title("RACING SPORTIF.VE.S", 0)), side(player(1, "ada")), side(title("PHOENIX"), title("SPV FC", 0)), side(none, player(1, "grace"))];
     await load({ "equipes-foot-7.csv": csv(rows) });
-    expect((await db.select().from(teams)).map((t) => [t.name, t.format]).sort()).toEqual(SEVEN_TITLES.map((name) => [name, "seven"]).sort());
+    expect((await db.select().from(teams)).map((t) => [t.name, t.format]).sort()).toEqual(["DEPORTIVO SAGRADES", "RACING SPORTIF.VE.S", "Team Phoenix", "SPV"].map((name) => [name, "seven"]).sort());
     expect(await playersOf("DEPORTIVO SAGRADES")).toEqual(["ada"]);
-    expect(await playersOf("SPV FC")).toEqual(["grace"]);
+    expect(await playersOf("SPV")).toEqual(["grace"]);
   });
 
   it("uses a Team that has the name and the Format in the Season", async () => {
