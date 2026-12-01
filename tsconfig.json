@@ -5,7 +5,7 @@
     ".react-router/types/**/*",
     "worker-configuration.d.ts"
   ],
-  "exclude": ["node_modules", "legacy", "build"],
+  "exclude": ["node_modules", "build"],
   "compilerOptions": {
     "target": "ES2022",
     "lib": ["ES2022", "DOM", "DOM.Iterable"],

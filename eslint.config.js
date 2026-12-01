@@ -4,7 +4,6 @@ import tseslint from "typescript-eslint";
 export default tseslint.config(
   {
     ignores: [
-      "legacy/**",
       "build/**",
       "node_modules/**",
       ".react-router/**",
