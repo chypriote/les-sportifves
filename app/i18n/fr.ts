@@ -614,6 +614,7 @@ export const fr = {
   "tournament.form2": "Lien du formulaire 2 · paiement des hommes",
   "tournament.season": "Saison",
   "tournament.show": "Afficher",
+  "tournament.pasteLink": "Coller le lien HelloAsso",
   "tournament.hideLater": "Masquer les suivants",
   "tournament.time": "Heure",
   "tournament.forms": "Formulaires",

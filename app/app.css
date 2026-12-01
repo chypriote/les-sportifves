@@ -4093,32 +4093,63 @@ span.tick:not(:empty) {
   box-shadow: inset 4px 0 0 var(--accent);
 }
 
+.tournament-table tr.past {
+  opacity: 0.75;
+}
+
 .tournament-table tr.cancelled td {
   color: var(--mute);
+}
+
+.tournament-table td:first-child a {
+  font-weight: 600;
 }
 
 .tournament-table .pill {
   margin-left: var(--space-2);
 }
 
-.form-link {
+.tournament-table .row-end {
+  text-align: right;
+}
+
+.icon-row {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.tool-line .hide-later {
+  margin-left: auto;
+}
+
+.tool-line .hide-later input {
+  flex: none;
   margin-right: var(--space-2);
-}
-
-.form-link.set {
-  color: var(--pill-ink);
-}
-
-.form-link.missing {
-  color: var(--warn-ink);
 }
 
 .edit-card {
   display: grid;
   gap: var(--space-3);
-  padding: var(--space-4);
-  border: 2px solid var(--ink);
-  border-radius: 8px;
+  background: var(--surface);
+}
+
+.edit-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+}
+
+.edit-card label {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.edit-card .form-actions .danger {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  white-space: nowrap;
 }
 
 .button-row {
@@ -4201,17 +4232,51 @@ span.tick:not(:empty) {
   }
 
   .tournament-table,
-  .tournament-table tbody,
-  .tournament-table tr,
-  .tournament-table td {
+  .tournament-table tbody {
     display: block;
   }
 
-  .tournament-table tr {
+  .tournament-table tr:not(.edit-row) {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: var(--space-1) var(--space-3);
     margin-bottom: var(--space-3);
     padding: var(--space-3);
     border: 1px solid var(--line);
     border-radius: 8px;
+    background: var(--surface);
+  }
+
+  .tournament-table tr.next {
+    background: var(--selected);
+    border-color: var(--accent);
+    box-shadow: none;
+  }
+
+  .tournament-table tr:not(.edit-row) td {
+    display: block;
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+
+  .tournament-table td:empty {
+    display: none;
+  }
+
+  .tournament-table .row-end {
+    grid-column: 2;
+    grid-row: 1 / span 3;
+    align-self: start;
+  }
+
+  .tournament-table .edit-row,
+  .tournament-table .edit-row td {
+    display: block;
+  }
+
+  .edit-pair {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
