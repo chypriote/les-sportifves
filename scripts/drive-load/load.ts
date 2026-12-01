@@ -6,10 +6,14 @@ import { parseCsv } from "./csv.ts";
 
 export const SEASON_ID = "2026-27";
 
+export const PERSON_FIELDS = ["phone", "gender", "birth_date", "nationality", "address", "postal_code", "city"] as const;
+export type PersonField = (typeof PERSON_FIELDS)[number];
+
 // The rows that the load reads from the database before it plans anything.
 export type DriveState = {
   seasons: { id: string }[];
-  people: { id: string; email: string | null }[];
+  // The person fields that the Adherents file fills when they are empty (null here).
+  people: ({ id: string; email: string | null } & Partial<Record<PersonField, string | null>>)[];
   // A Membership that this load makes has no Player Level and no Régularité here.
   memberships: { personId: string; playerLevel?: PlayerLevel | null; regularity?: Regularity | null }[];
   payments: { personId: string | null; priceName: string | null; amountCents: number }[];
@@ -27,7 +31,7 @@ export type DriveState = {
 
 export const STATE_SQL: Record<keyof DriveState, string> = {
   seasons: "SELECT id FROM seasons",
-  people: "SELECT id, lower(email) AS email FROM people",
+  people: `SELECT id, lower(email) AS email, ${PERSON_FIELDS.join(", ")} FROM people`,
   memberships: `SELECT person_id AS personId, player_level AS playerLevel, regularity FROM memberships WHERE season_id = '${SEASON_ID}'`,
   payments: `SELECT person_id AS personId, price_name AS priceName, amount_cents AS amountCents FROM payments WHERE season_id = '${SEASON_ID}'`,
   prices: `SELECT name, five_a_side AS fiveASide, seven_a_side AS sevenASide FROM season_prices WHERE season_id = '${SEASON_ID}'`,
