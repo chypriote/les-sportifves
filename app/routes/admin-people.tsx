@@ -76,15 +76,15 @@ export default function AdminPeople() {
             {people.map((p) => (
               <tr key={p.id}>
                 <td className="person-name">
-                  <RoleIcons isAdmin={p.isAdmin} isCaptain={p.isCaptain} isFormer={p.isFormer} />
-                  <Link to={`${prefix}/admin/people/${p.id}`}>
-                    {p.firstName} {p.surname}
-                  </Link>
                   {p.missingLicence && (
                     <span className="missing-licence" title={t("admin.people.noLicence")} role="img" aria-label={t("admin.people.noLicence")}>
                       <WarnIcon />
                     </span>
                   )}
+                  <RoleIcons isAdmin={p.isAdmin} isCaptain={p.isCaptain} isFormer={p.isFormer} />
+                  <Link to={`${prefix}/admin/people/${p.id}`}>
+                    {p.firstName} {p.surname}
+                  </Link>
                 </td>
                 <td>{p.teamNames.join(", ")}</td>
                 <td>{p.email}</td>
