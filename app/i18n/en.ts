@@ -491,6 +491,7 @@ export const en: Partial<Record<MessageKey, string>> = {
   "tournament.form2": "Form 2 link · men's payment",
   "tournament.season": "Season",
   "tournament.show": "Show",
+  "tournament.pasteLink": "Paste the HelloAsso link",
   "tournament.hideLater": "Hide later ones",
   "tournament.time": "Time",
   "tournament.forms": "Forms",
