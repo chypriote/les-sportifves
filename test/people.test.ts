@@ -1,7 +1,7 @@
 import { env } from "cloudflare:workers";
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
-import { memberships, people, teamPlayers, teams } from "../app/db/schema";
+import { licences, memberships, people, teamPlayers, teams } from "../app/db/schema";
 import {
   addMembership,
   createPerson,
@@ -244,6 +244,7 @@ describe("Admin people list", () => {
     await seedMembership("p1", "2026-27", { id: "m1" });
     await seedMembership("p2", "2026-27");
     await seedMembership("old", "2026-27", { endDate: "2026-10-01" });
+    await db.insert(licences).values({ number: "L1", personId: "p1", firstName: "Ada", surname: "Zed", state: "Active", validFrom: "2000-01-01", validUntil: "2999-12-31" });
     await db.insert(teams).values({ id: "t1", seasonId: "2026-27", name: "Reds", format: "five", captainId: "p2" });
     await db.insert(teams).values({ id: "t2", seasonId: "2026-27", name: "Blues", format: "seven", captainId: "boss", captain2Id: "p1" });
     await db.insert(teamPlayers).values([{ teamId: "t1", personId: "p1" }]);
@@ -254,11 +255,14 @@ describe("Admin people list", () => {
     expect((await rows({ former: true })).map((p) => p.id)).toEqual(["boss", "p2", "old", "p1"]);
   });
 
-  it("marks roles, Team and the missing Medical Certificate", async () => {
+  it("marks roles, Team and the missing Licence", async () => {
     const all = await rows({ former: true });
     const by = Object.fromEntries(all.map((p) => [p.id, p]));
     expect(by.boss).toMatchObject({ isAdmin: true, isCaptain: true, isFormer: false, teamNames: ["Blues"] });
-    expect(by.p2).toMatchObject({ isCaptain: true, teamNames: ["Reds"], missingCertificate: true });
+    expect(by.p2).toMatchObject({ isCaptain: true, teamNames: ["Reds"], missingLicence: true });
+    expect(by.p1.missingLicence).toBe(false);
+    expect(by.old.missingLicence).toBe(false);
+    expect(by.boss.missingLicence).toBe(false);
     expect(by.p1).toMatchObject({ isCaptain: true, teamNames: ["Blues", "Reds"] });
     expect(by.old.isFormer).toBe(true);
   });

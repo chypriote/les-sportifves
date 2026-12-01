@@ -1917,7 +1917,7 @@ input[type="radio"] {
   text-decoration: none;
 }
 
-.missing-certificate {
+.missing-licence {
   margin-left: var(--space-2);
   color: var(--warn-ink);
 }

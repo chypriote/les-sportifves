@@ -1,10 +1,10 @@
 import { and, asc, eq, ne, or, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
-import { listMissingCertificates } from "./documents.server";
-import { memberships, people, seasons, sessionLeads, teams } from "./db/schema";
+import { licences, memberships, people, seasons, sessionLeads, teams } from "./db/schema";
 import { formText, orNull } from "./form";
 import { PLAYER_LEVELS, REGULARITIES, type PlayerLevel, type Regularity } from "./memberships";
 import { activeMembership } from "./memberships.server";
+import { isValidLicence } from "./licences";
 import { GENDERS, type Gender } from "./people";
 import { teamNamesByPerson } from "./teams.server";
 import { isCurrentSeason, isDate, seasonExists } from "./seasons.server";
@@ -131,7 +131,7 @@ export type AdminPerson = {
   isCaptain: boolean;
   isFormer: boolean;
   teamNames: string[];
-  missingCertificate: boolean;
+  missingLicence: boolean;
 };
 
 const plain = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
@@ -163,7 +163,11 @@ export async function listAdminPeople(
         .where(isCurrentSeason)
     ).flatMap((t) => [t.captainId, t.captain2Id]),
   );
-  const missing = new Set((await listMissingCertificates(d1, "admin", today)).map((p) => p.id));
+  const withLicence = new Set(
+    (await db.select().from(licences))
+      .filter((l) => l.personId && isValidLicence(l, today))
+      .map((l) => l.personId),
+  );
   const teamNames = await teamNamesByPerson(d1, today);
   const query = plain(filter.query.trim());
   return all
@@ -176,7 +180,7 @@ export async function listAdminPeople(
       isCaptain: captains.has(p.id),
       isFormer: !active.has(p.id) && !p.isAdmin,
       teamNames: teamNames.get(p.id) ?? [],
-      missingCertificate: missing.has(p.id),
+      missingLicence: active.has(p.id) && !withLicence.has(p.id),
     }))
     .filter((p) => filter.former || !p.isFormer)
     .filter((p) => !filter.team || p.teamNames.includes(filter.team))

@@ -80,8 +80,8 @@ export default function AdminPeople() {
                   <Link to={`${prefix}/admin/people/${p.id}`}>
                     {p.firstName} {p.surname}
                   </Link>
-                  {p.missingCertificate && (
-                    <span className="missing-certificate" title={t("admin.people.noCertificate")} role="img" aria-label={t("admin.people.noCertificate")}>
+                  {p.missingLicence && (
+                    <span className="missing-licence" title={t("admin.people.noLicence")} role="img" aria-label={t("admin.people.noLicence")}>
                       <WarnIcon />
                     </span>
                   )}

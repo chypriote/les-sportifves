@@ -246,7 +246,7 @@ Admins also see every Adherent page. `/sessions` shows them the default Invitati
 - `/admin/people` Admin people list (#146). **Chosen by Nico: option A, table with creation on its own page.** Mockup: https://claude.ai/artifact/VaKfrfQpxDnqxV3xY5DDyT
   - First Admin list: it sets the pattern for the other Admin lists. Header: pitch banner with the title "Personnes"; the button "Nouvelle personne" sits on the right.
   - One tool line: search by name or e-mail, an "Équipe" filter, and an archive icon that shows the Anciens. Anciens are not in the list by default.
-  - Table sorted by surname: name, Team, e-mail, and a warning icon when the Medical Certificate is missing. On phone, one card per person.
+  - Table sorted by surname: name, Team, e-mail, and a warning icon when a current Adherent has no valid Licence. On phone, one card per person.
   - Roles and status are icons left of the name, no text, in this order: shield (Admin), yellow "C" armband (Capitaine), archive (Ancien.ne). Each icon has a tooltip with the role name only, not what the role does. A Référent.e séance has no icon (Nico, 2026-11-29).
   - "Nouvelle personne" opens a form page with a "‹ Personnes" link: first name, surname, e-mail, phone, birth date, gender, payer e-mails. One e-mail belongs to one person (spec part 1): a duplicate shows a red-bar banner naming the person who has it, and the typed values stay. After creating, the Admin lands on the person page (#147).
 
