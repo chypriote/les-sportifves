@@ -1,33 +1,45 @@
-# Football Admin
+# Les Sportif.ve.s
 
-Frontend-only admin app for a mixed football association (Les Sportif.ve.s). It replaces ad-hoc Google Sheets and Drive use with a login-protected UI. Setup and limits: README.md. Decisions, status and next steps: HANDOFF.md (read it first).
+The app of a mixed football association (Les Sportif.ve.s): its public website and the place where the association keeps its Adherents, Teams and games.
+
+Read first: `README.md` (commands, setup, deploy), `docs/spec.md` (what the app does), `GLOSSARY.md` (the terms to use in code and texts).
 
 ## Stack
 
-React 19, Vite, TypeScript (strict), plain CSS, npm. No backend, no database, no UI or test library yet.
+React Router (framework mode) on Cloudflare Workers, React 19, TypeScript (strict), plain CSS, npm. Drizzle ORM on D1, R2 for files, Better Auth (magic link). Vitest in the Workers runtime. Reasons: `docs/adr/0001-web-framework.md`.
 
 ## Commands
 
 ```bash
-npm install
-npm run dev        # http://localhost:5173
+npm ci
+npm run dev        # applies local migrations, http://localhost:5173
 npm run typecheck
-npm run build      # tsc -b + vite build
+npm run lint       # ESLint + scripts/check-css.ts
+npm run build
+npm test
 ```
 
-No lint or test scripts exist yet. Run `npm run typecheck` and `npm run build` before reporting work as done, and say what you ran.
+CI (`.github/workflows/ci.yml`) runs typecheck, lint, build and test on each pull request. Run them before reporting work as done, and say what you ran.
 
-## Architecture
+## Layout
 
-- Login is Google Identity Services (`src/auth.tsx`). The access token stays in memory only. Never persist it.
-- Access control is delegated to Google: the app calls the Sheets and Drive APIs as the signed-in member, so sheet and folder sharing is the allowlist and role system. Do not add a separate user list.
-- `src/sheets.ts`: load a tab (headers in row 1), append, update, delete row. `src/drive.ts`: browse, upload, create folder, trash (never permanent delete).
-- `src/config.ts`: tab names (placeholders) and env-driven IDs. Env vars are in `.env.example`; `.env` is git-ignored.
+- `app/routes.ts` and `app/routes/`: pages. `app/components/`: shared components.
+- `app/<name>.server.ts`: server modules (database access, rules). `app/<name>.ts`: code shared with the browser.
+- `app/db/schema.ts`: database schema. After a change, run `npm run db:generate`; it writes a SQL file in `migrations/`.
+- `app/i18n/fr.ts` and `app/i18n/en.ts`: app texts. French is at `/`, English at `/en`.
+- `app/app.css`: all styles and the design tokens.
+- `test/*.test.ts(x)`: tests. `test/harness.ts`: shared sign-in, reset, seed data and route calls.
+- `scripts/`: seed, Drive load, CSS check. `workers/app.ts`: Worker entry. `wrangler.jsonc`: bindings.
+
+## Design
+
+Direction "Terrain". Tokens: `DESIGN.md`. Rules and component notes: `docs/design.md`. Page decisions: `docs/pages.md`. Use semantic tokens only, never a primitive.
 
 ## Rules
 
-- Writing rows by index is unsafe under concurrent edits; do not add new index-based writes without a row-identity check.
-- Keep cell values as strings unless a column config says otherwise.
-- Don't commit `.env`, tokens or client secrets. The OAuth client ID is public by design.
-- Nothing has run against real Google yet. Say so when reporting on auth, Sheets or Drive behavior you couldn't test.
+- Use the terms of `GLOSSARY.md`; do not use the terms it lists under "Avoid".
+- Do not commit `.dev.vars`, `.env`, secrets or the `drive-csv/` folder (Adherent data). The repository is public: no Adherent data in code, tests, issues or pull requests.
+- Do not edit a SQL file in `migrations/` that is on `master`; add a new one.
+- Pin exact dependency versions.
+- Cloudflare deploys `master` on each push (migrations, then deploy).
 - Commit messages use Conventional Commits (`feat:`, `fix:`, `docs:`...), matching the existing history.
