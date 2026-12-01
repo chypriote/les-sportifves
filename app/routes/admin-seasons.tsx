@@ -153,7 +153,7 @@ function SeasonCard({ season, organization, children }: { season: Overview; orga
               <input type="hidden" name="intent" value="setPriceFormats" />
               <input type="hidden" name="seasonId" value={season.id} />
               <h3>{t("seasons.prices")}</h3>
-              <ul className="payment-rows">
+              <ul className="payment-rows price-rows">
                 {season.prices.map((p) => (
                   <li key={p.name}>
                     <input type="hidden" name="price" value={p.name} />

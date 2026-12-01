@@ -5372,3 +5372,14 @@ button.danger.filled {
   opacity: 0;
   cursor: pointer;
 }
+
+.price-rows li {
+  display: grid;
+  grid-template-columns: 1fr 7rem 7rem;
+  gap: var(--space-2);
+}
+
+.price-rows .chip {
+  justify-content: center;
+  box-sizing: border-box;
+}
