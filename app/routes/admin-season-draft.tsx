@@ -8,6 +8,7 @@ import { PitchBanner } from "../components/PitchBanner";
 import { formText } from "../form";
 import { useLang, useT } from "../i18n";
 import { draftPool, getDraftSeason, seasonTeams } from "../seasons.server";
+import { SideMark } from "../components/Marks";
 import { sideOf } from "../sessions";
 import { requireRight } from "../session.server";
 import { assignPlayer, toggleCaptain } from "../teams.server";
@@ -67,9 +68,7 @@ function PlayerLevelPill({ value }: { value: Person["playerLevel"] }) {
 }
 
 function Gender({ gender }: { gender: Person["gender"] }) {
-  const side = sideOf(gender);
-  if (!side) return null;
-  return side === "women" ? <span className="gender-f">♀</span> : <span className="gender-m">♂</span>;
+  return <SideMark side={sideOf(gender)} />;
 }
 
 const hasFormat = (p: Person, format: Format) => (format === "five" ? p.fiveASide : p.sevenASide);
@@ -133,7 +132,7 @@ function FormatStep({ n, format, people, teams, open }: { n: number; format: For
   );
   const tally = (list: Person[]) => (
     <>
-      <span className="gender-f">♀ {list.filter((p) => sideOf(p.gender) === "women").length}</span> <span className="gender-m">♂ {list.filter((p) => sideOf(p.gender) === "men").length}</span>
+      <span className="gender-mark female">♀ {list.filter((p) => sideOf(p.gender) === "women").length}</span> <span className="gender-mark male">♂ {list.filter((p) => sideOf(p.gender) === "men").length}</span>
     </>
   );
   // A player with no Player Level does not count.

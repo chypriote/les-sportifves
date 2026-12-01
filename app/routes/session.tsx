@@ -1,5 +1,6 @@
 import { env } from "cloudflare:workers";
 import { Form, Link, useActionData, useLoaderData } from "react-router";
+import { SideMark } from "../components/Marks";
 import { PeopleCount } from "../components/PeopleCount";
 import { PitchBanner } from "../components/PitchBanner";
 import { Layout } from "../components/Layout";
@@ -60,12 +61,7 @@ type Side = "women" | "men" | null;
 
 function Gender({ side }: { side: Side }) {
   const t = useT();
-  if (!side) return null;
-  return (
-    <span className={`gender gender-${side === "women" ? "f" : "m"}`} role="img" aria-label={t(side === "women" ? "sessions.woman" : "sessions.man")}>
-      {side === "women" ? "♀" : "♂"}
-    </span>
-  );
+  return side ? <SideMark side={side} label={t(side === "women" ? "sessions.woman" : "sessions.man")} /> : null;
 }
 
 export default function Session() {
