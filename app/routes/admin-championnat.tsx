@@ -364,8 +364,10 @@ function Balance({ plan }: { plan: Plan }) {
   const fieldName = (id: string) => plan.fieldNames[id] ?? id;
   const mark = (kind: "byes" | "opponents" | "fields" | "slots") => (plan.warnings.includes(kind) ? <span className="warn-mark" role="img" aria-label={t(`admin.championnat.warning.${kind}`)} data-tip={t(`admin.championnat.warning.${kind}`)} /> : null);
   return (
-    <div className="card">
-      <h2>{t("admin.championnat.counts")}</h2>
+    <details className="card accordion">
+      <summary>
+        <h2>{t("admin.championnat.counts")}</h2>
+      </summary>
       <table className="balance">
         <thead>
           <tr>
@@ -387,29 +389,46 @@ function Balance({ plan }: { plan: Plan }) {
         <tbody>
           {plan.counts.map((c) => (
             <tr key={c.team.id}>
-              <td>{c.team.name}</td>
               <td>
-                {plan.fiveTeams
-                  .filter((o) => o.id !== c.team.id)
-                  .map((o) => `${o.name} ${c.opponents[o.id] ?? 0}`)
-                  .join(", ")}
+                <span className="balance-team">
+                  <Jersey kit={plan.kits[c.team.id] ?? null} size={16} />
+                  {c.team.name}
+                </span>
               </td>
               <td>
-                {Object.entries(c.fields)
-                  .map(([f, n]) => `${fieldName(f)} ${n}`)
-                  .join(", ")}
+                <CountList
+                  rows={plan.fiveTeams
+                    .filter((o) => o.id !== c.team.id)
+                    .map((o) => [o.name, c.opponents[o.id] ?? 0])}
+                />
               </td>
               <td>
-                {Object.entries(c.slots)
-                  .map(([k, n]) => `${k.split("@")[1]} ${fieldName(k.split("@")[0])} ${n}`)
-                  .join(", ")}
+                <CountList rows={Object.entries(c.fields).map(([f, n]) => [fieldName(f), n])} />
+              </td>
+              <td>
+                <CountList rows={Object.entries(c.slots).map(([k, n]) => [`${k.split("@")[1]} ${fieldName(k.split("@")[0])}`, n])} />
               </td>
               <td>{c.byes}</td>
             </tr>
           ))}
         </tbody>
       </table>
-    </div>
+    </details>
+  );
+}
+
+// One line per name with its count, the most frequent first.
+function CountList({ rows }: { rows: [string, number][] }) {
+  const sorted = [...rows].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "fr"));
+  return (
+    <ul className="count-list">
+      {sorted.map(([name, n]) => (
+        <li key={name}>
+          <span>{name}</span>
+          <span className="count">{n}</span>
+        </li>
+      ))}
+    </ul>
   );
 }
 
