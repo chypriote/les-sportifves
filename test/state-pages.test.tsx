@@ -51,10 +51,11 @@ describe("access errors", () => {
 });
 
 describe("the empty list", () => {
-  it("keeps the table header, says Cage vide and offers the first action", () => {
+  it("keeps the table header, shows the sentence and offers the first action", () => {
     const html = render(<EmptyList columns={["Nom", "Équipes"]} text="Personne." action={{ to: "/admin/people", label: "Ajouter" }} />);
     expect(html).toContain("<th>Nom</th>");
-    expect(html).toContain("Cage vide");
+    expect(html).toContain("<h2>Personne.</h2>");
+    expect(html).not.toContain("Cage vide");
     expect(html).toContain('href="/admin/people"');
   });
 

@@ -292,7 +292,7 @@ One breakpoint in code: `max-width: 760px`.
 | Terrain | Field in French copy |
 | Calendrier foot à 5 | Championnat (menu label only) |
 | Séance du lundi, Tournoi du dimanche | Session, Tournament in French copy |
-| Hors-jeu, Carton rouge, Cage vide (state pages) | "Error 404", "Forbidden", "No data" |
+| Hors-jeu, Carton rouge (state pages) | "Error 404", "Forbidden", "No data" |
 
 Buttons are verbs ("Envoyer le lien de connexion"). Counts are an icon and a number, never the word. Sentence case in body; titles are uppercase by CSS.
 
@@ -347,7 +347,7 @@ Buttons are verbs ("Envoyer le lien de connexion"). Counts are an icon and a num
 Chosen by Nico in #146-#163 and #248. Per-page detail: `docs/pages.md`.
 
 - Header: pitch banner with the title only. A Season select or a summary line goes under it. Detail and form pages have a "‹ Parent" link above.
-- Lists: one tool line (search, filter, archive icon), also on phone. Table on desktop, cards on phone. Empty state "Cage vide". Admin lists show the full name, surname in capitals ("BERNARD Inès").
+- Lists: one tool line (search, filter, archive icon), also on phone. Table on desktop, cards on phone. Empty state: empty goal and one sentence, no title. Admin lists show the full name, surname in capitals ("BERNARD Inès").
 - Detail: header card, two columns. "Modifier" turns the card into a form with "Enregistrer" and "Annuler". Admin Notes are append-only; only the author edits or deletes a note.
 - Row actions: icon buttons with a tooltip. A destructive action is red and asks for a confirm step.
 - Forms: Form field style, errors in a red-bar banner and on the field, typed values kept. Buttons on one line. Order (Nico, 2026-11-30): a destructive action on the left; "Annuler", then the save button, on the right, so the save button is bottom right. Use the `.form-actions` class: write the save button first in the JSX (Enter then saves); the CSS shows the row from right to left. Confirm steps and one-line forms inside a row keep their order.

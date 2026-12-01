@@ -821,7 +821,6 @@ export const en: Partial<Record<MessageKey, string>> = {
   "state.forbidden.text": "This page is for Admins only",
   "state.forbidden.me": "Back to My record",
   "state.forbidden.contact": "Contact the board",
-  "state.empty.title": "Empty net",
   "state.signIn.tag": "Members' entrance",
   "state.signIn.title": "Sign in",
   "state.signIn.notice": "Sign in to see this page.",
