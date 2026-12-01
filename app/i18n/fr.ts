@@ -745,6 +745,7 @@ export const fr = {
   "admin.teams.add": "Ajouter une équipe",
   "admin.teams.remove": "Supprimer l'équipe",
   "admin.teams.new": "Nouvelle équipe",
+  "admin.teams.select": "Choisissez une équipe dans la liste.",
   "admin.teams.search": "Chercher une équipe",
   "admin.teams.showPast": "Voir les saisons passées",
   "admin.teams.hidePast": "Masquer les saisons passées",

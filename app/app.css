@@ -4685,27 +4685,74 @@ button.danger-fill {
   color: var(--mute);
 }
 
-.team-cell {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
 .team-captain-line {
   display: block;
 }
 
-.team-table + .team-cards {
+/* Admin Teams: list on the left, selected Team on the right; phones show one at a time. */
+.teams-split {
+  display: grid;
+  grid-template-columns: minmax(280px, 1fr) minmax(0, 2fr);
+  gap: var(--space-5);
+  align-items: start;
+}
+
+.team-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.team-rows li + li {
+  border-top: 1px solid var(--line);
+}
+
+.team-rows li[aria-selected="true"] {
+  background: var(--selected);
+}
+
+.team-rows a {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  text-decoration: none;
+}
+
+.team-row-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.team-row-main .team-captain {
+  margin: 0;
+}
+
+.teams-detail .at-columns {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.teams-back {
   display: none;
 }
 
 @media (max-width: 760px) {
-  .team-table {
+  .teams-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .teams-split[data-detail] .teams-list,
+  .teams-split:not([data-detail]) .teams-detail {
     display: none;
   }
 
-  .team-table + .team-cards {
-    display: grid;
+  .teams-back {
+    display: block;
   }
 }
 
