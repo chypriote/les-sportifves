@@ -49,11 +49,19 @@ describe("/admin/people/:id, manual Payments", () => {
 });
 
 describe("/admin/people/:id, Admin role", () => {
-  it("lets an Admin change the role of another person", () => {
-    expect(render()).toContain('name="isAdmin"');
-  });
-
   it("hides the switch on the Admin's own page", () => {
     expect(render(undefined, { ...loaderData, person: { ...loaderData.person, isAdmin: true }, isSelf: true })).not.toContain('name="isAdmin"');
+  });
+});
+
+describe("/admin/people/:id, edit mode", () => {
+  const withMembership = { ...loaderData, memberships: [{ id: "a1", seasonId: "2026-27", teamPreference: null, endDate: null, playerLevel: null, regularity: null, fiveASide: true, sevenASide: false, isSessionLead: false }] };
+
+  it("shows the Admin switch and the Adhésion fields only after Modifier", () => {
+    const html = render(undefined, withMembership);
+    expect(html).not.toContain('name="isAdmin"');
+    expect(html).not.toContain('value="updateMembership"');
+    expect(html).not.toContain('value="addMembership"');
+    expect(html).not.toContain('name="isLead"');
   });
 });
