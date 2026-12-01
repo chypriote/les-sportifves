@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { useT } from "../i18n";
+import { Jersey } from "./Jersey";
 
-// 1 to `max` colour squares and a "+" tile. A click on a square opens the browser colour picker.
+// 1 to `max` jerseys, one per colour, and a "+" tile. A click on a jersey opens the browser colour picker.
 export function ColourRow({ name, label, initial, max }: { name: string; label: string; initial: string[]; max: number }) {
   const t = useT();
   const [colours, setColours] = useState(initial);
@@ -10,6 +11,7 @@ export function ColourRow({ name, label, initial, max }: { name: string; label: 
       <legend>{label}</legend>
       {colours.map((c, i) => (
         <span key={i} className="colour-square">
+          <Jersey kit={[c]} size={40} />
           <input type="color" name={name} value={c} aria-label={label} onChange={(e) => setColours(colours.map((x, j) => (j === i ? e.target.value : x)))} />
           <button type="button" aria-label={t("colours.remove")} onClick={() => setColours(colours.filter((_, j) => j !== i))}>
             ×

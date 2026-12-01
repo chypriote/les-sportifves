@@ -5,6 +5,7 @@ import { KitFields } from "../components/ColourRow";
 import { CopyLinkButton } from "../components/CopyLinkButton";
 import { Heading } from "../components/Heading";
 import { Jerseys, kitBar } from "../components/Jersey";
+import { GenderMark, type Gender } from "../components/Marks";
 import { useDates } from "../dates";
 import { inkOn } from "../kits";
 import { langFromPath, useLang, useT } from "../i18n";
@@ -42,7 +43,7 @@ export async function action({ request, params }: Route.ActionArgs) {
   });
 }
 
-type Person = { id: string; firstName: string; surname: string; phone: string | null; otherTeams: string[] };
+type Person = { id: string; firstName: string; surname: string; phone: string | null; gender: Gender | null; otherTeams: string[] };
 
 const display = (p: Person) => `${p.surname.toUpperCase()} ${p.firstName}`;
 const initials = (p: Person) => `${p.firstName[0] ?? ""}${p.surname[0] ?? ""}`.toUpperCase();
@@ -71,7 +72,10 @@ function Players({ editing, members, circle }: { editing: boolean; members: Pers
   const [captains, setCaptains] = useState(captainIds);
   const [search, setSearch] = useState("");
   const shown = editing ? ids : playerIds;
-  const people = shown.map((id) => members.find((m) => m.id === id)).filter((p): p is Person => !!p);
+  const people = shown
+    .map((id) => members.find((m) => m.id === id))
+    .filter((p): p is Person => !!p)
+    .sort((a, b) => display(a).localeCompare(display(b), "fr"));
   const max = team.format === "five" ? 1 : 2;
   const query = search.trim().toLowerCase();
   const found = query
@@ -138,6 +142,7 @@ function Players({ editing, members, circle }: { editing: boolean; members: Pers
               ) : (
                 mark(p.id) && <span className="captain-mark" title={t("teams.captain")} role="img" aria-label={t("teams.captain")}>C</span>
               )}
+              <GenderMark gender={p.gender} />
             </li>
           ))}
         </ul>
@@ -171,7 +176,7 @@ export default function AdminTeam() {
         <input type="hidden" name="intent" value="save" />
         <header className="card at-head">
           <span className="kit-bar" style={kitBar(team.kitHome)} />
-          <Jerseys format={team.format} home={team.kitHome} away={team.kitAway} />
+          {!editing && <Jerseys format={team.format} home={team.kitHome} away={team.kitAway} />}
           <div className="at-head-main">
             {editing ? (
               <>
@@ -197,24 +202,11 @@ export default function AdminTeam() {
               </>
             )}
           </div>
-          {!editing && (
-            <button type="button" className="secondary" onClick={() => setOpenedAt({ at: result })}>
-              {t("admin.team.edit")}
-            </button>
-          )}
         </header>
 
         <div className="at-columns">
           <div>
             <Players key={String(editing)} editing={editing} members={members} circle={circle} />
-            {editing && (
-              <p className="form-actions at-actions">
-                <button type="submit">{t("save")}</button>
-                <button type="button" className="secondary" onClick={() => setOpenedAt(null)}>
-                  {t("admin.team.cancel")}
-                </button>
-              </p>
-            )}
           </div>
           <div>
             {seven && (
@@ -263,23 +255,38 @@ export default function AdminTeam() {
                 </div>
               </section>
             )}
-            <section className="card">
-              {confirming ? (
-                <p className="at-confirm">
-                  <span>{t("admin.team.removeConfirm")}</span>
-                  <button type="submit" form="remove-team" className="danger-fill">
-                    {t("admin.team.removeYes")}
-                  </button>
-                  <button type="button" className="secondary" onClick={() => setConfirming(false)}>
-                    {t("admin.team.cancel")}
-                  </button>
-                </p>
-              ) : (
-                <button type="button" className="secondary danger-outline" onClick={() => setConfirming(true)}>
-                  {t("admin.teams.remove")}
+          </div>
+        </div>
+        <div className="at-bar">
+          {editing &&
+            (confirming ? (
+              <p className="at-confirm">
+                <span>{t("admin.team.removeConfirm")}</span>
+                <button type="submit" form="remove-team" className="danger-fill">
+                  {t("admin.team.removeYes")}
                 </button>
-              )}
-            </section>
+                <button type="button" className="secondary" onClick={() => setConfirming(false)}>
+                  {t("admin.team.cancel")}
+                </button>
+              </p>
+            ) : (
+              <button type="button" className="secondary danger-outline" onClick={() => setConfirming(true)}>
+                {t("admin.teams.remove")}
+              </button>
+            ))}
+          <div className="at-bar-right">
+            {editing ? (
+              <>
+                <button type="submit">{t("save")}</button>
+                <button type="button" className="secondary" onClick={() => { setOpenedAt(null); setConfirming(false); }}>
+                  {t("admin.team.cancel")}
+                </button>
+              </>
+            ) : (
+              <button type="button" className="secondary" onClick={() => setOpenedAt({ at: result })}>
+                {t("admin.team.edit")}
+              </button>
+            )}
           </div>
         </div>
       </Form>
