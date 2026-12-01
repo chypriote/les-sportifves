@@ -80,9 +80,9 @@ export default function AdminTournaments() {
   const submit = useSubmit();
   const { seasons, seasonId, tournaments, today: todayDate, nextId, editId, organization } = useLoaderData<typeof loader>();
   const result = useActionData<typeof action>();
-  const [hideLater, setHideLater] = useState(false);
+  const [showLater, setShowLater] = useState(false);
   const next = tournaments.find((x) => x.id === nextId);
-  const shown = tournaments.filter((x) => !(hideLater && next && x.date > next.date));
+  const shown = tournaments.filter((x) => showLater || !next || x.date <= next.date);
   const seasonQuery = seasonId ? `season=${encodeURIComponent(seasonId)}` : "";
   const page = `${prefix}/admin/tournaments`;
   return (
@@ -102,8 +102,8 @@ export default function AdminTournaments() {
           </noscript>
         </Form>
         <label className="switch-label hide-later">
-          <input type="checkbox" checked={hideLater} onChange={(e) => setHideLater(e.target.checked)} />
-          {t("tournament.hideLater")}
+          <input type="checkbox" role="switch" className="switch" checked={showLater} onChange={(e) => setShowLater(e.target.checked)} />
+          {t("tournament.showLater")}
         </label>
       </div>
       <table className="tournament-table">
@@ -147,6 +147,12 @@ export default function AdminTournaments() {
                   )}
                 </td>
                 <td className="row-end">
+                  <Link className="icon-button" to={`${page}/${x.id}`} aria-label={t("tournament.view")} data-tip={t("tournament.view")}>
+                    <svg {...stroke} width={16} height={16}>
+                      <path d="M2 12s3.600-7 10-7 10 7 10 7-3.600 7-10 7S2 12 2 12z" />
+                      <circle cx="12" cy="12" r="3" />
+                    </svg>
+                  </Link>{" "}
                   <Link
                     className="icon-button"
                     to={`${page}?${seasonQuery}${seasonQuery ? "&" : ""}edit=${x.id}`}
