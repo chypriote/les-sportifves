@@ -387,7 +387,55 @@ export default function AdminPerson() {
       <div className="detail-columns">
         <div className="detail-column">
           <InfoCard person={person} editing={editing} setEditing={setEditing} />
-          {!isSelf && (
+          <section className="card">
+            <h2>{t("docs.title")}</h2>
+            <ul className="document-rows">
+              <li>
+                <span>{t("docs.photo")}</span>
+                <span className="mute">{person.photoKey ? <a href={`/person-files/photo/${person.id}`}>{t("docs.open")}</a> : t("docs.noPhoto")}</span>
+                <photo.Form method="post" encType="multipart/form-data">
+                  <input type="hidden" name="intent" value="uploadPhoto" />
+                  <label className="button secondary">
+                    {t("docs.photoReplace")}
+                    <input type="file" name="file" accept="image/*" className="sr-only" onChange={(e) => photo.submit(e.currentTarget.form)} />
+                  </label>
+                </photo.Form>
+              </li>
+              {certificates.map((c) => (
+                <li key={c.id}>
+                  <span>
+                    {t("docs.certificate")} {c.seasonName}
+                  </span>
+                  <span className="mute">
+                    <a href={`/person-files/certificate/${c.id}`}>{t("docs.open")}</a> · {t("docs.validUntil")} {fmt.date(c.validUntil)}
+                  </span>
+                </li>
+              ))}
+              <li>
+                <span>{t("docs.licence")}</span>
+                <span className="mute">{licences.length ? licences.map((l) => l.number).join(", ") : t("docs.noLicence")}</span>
+              </li>
+            </ul>
+            <details>
+              <summary>{t("docs.certificateAdd")}</summary>
+              <Form method="post" encType="multipart/form-data">
+                <input type="hidden" name="intent" value="uploadCertificate" />
+                <label>
+                  {t("membership.season")} {seasonSelect}
+                </label>
+                <label>
+                  {t("docs.validUntil")} <input type="date" name="validUntil" required />
+                </label>
+                <label>
+                  {t("docs.certificateFile")} <input type="file" name="file" accept="image/*,application/pdf" required />
+                </label>
+                <div className="form-actions buttons">
+                  <button type="submit">{t("docs.upload")}</button>
+                </div>
+              </Form>
+            </details>
+          </section>
+          {editing && !isSelf && (
             <section className="card">
               <h2>{t("admin.role")}</h2>
               <Switch intent="setAdmin" name="isAdmin" checked={person.isAdmin} label={t("admin.role")} />
@@ -405,60 +453,75 @@ export default function AdminPerson() {
                 "",
                 group.rows.map((m) => (
                   <div key={m.id} className="membership">
-                    <Form method="post">
-                      <input type="hidden" name="intent" value="updateMembership" />
-                      <input type="hidden" name="membershipId" value={m.id} />
-                      <label>
-                        {t("membership.teamPreference")} <input name="teamPreference" defaultValue={m.teamPreference ?? ""} />
-                      </label>
-                      <label>
-                        {t("membership.endDate")} <input type="date" name="endDate" defaultValue={m.endDate ?? ""} />
-                      </label>
-                      <label>
-                        {t("membership.playerLevel")}{" "}
-                        <select name="playerLevel" defaultValue={m.playerLevel ?? ""}>
-                          <option value="">{t("membership.noAnswer")}</option>
-                          {PLAYER_LEVELS.map((l) => (
-                            <option key={l} value={l}>
-                              {t(`playerLevel.${l}`)}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                      <label>
-                        {t("membership.regularity")}{" "}
-                        <select name="regularity" defaultValue={m.regularity ?? ""}>
-                          <option value="">{t("membership.noAnswer")}</option>
-                          {REGULARITIES.map((r) => (
-                            <option key={r} value={r}>
-                              {t(`regularity.${r}.answer`)}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                      <fieldset className="chips">
-                        <legend>{t("membership.formats")}</legend>
-                        <label className="chip">
-                          <input type="checkbox" name="formats" value="five" defaultChecked={m.fiveASide} /> {t("teams.five")}
+                    {editing ? (
+                      <>
+                      <Form method="post">
+                        <input type="hidden" name="intent" value="updateMembership" />
+                        <input type="hidden" name="membershipId" value={m.id} />
+                        <label>
+                          {t("membership.teamPreference")} <input name="teamPreference" defaultValue={m.teamPreference ?? ""} />
                         </label>
-                        <label className="chip">
-                          <input type="checkbox" name="formats" value="seven" defaultChecked={m.sevenASide} /> {t("teams.seven")}
+                        <label>
+                          {t("membership.endDate")} <input type="date" name="endDate" defaultValue={m.endDate ?? ""} />
                         </label>
-                      </fieldset>
-                      <div className="form-actions buttons">
-                        <button type="submit">{t("save")}</button>
-                      </div>
-                    </Form>
+                        <label>
+                          {t("membership.playerLevel")}{" "}
+                          <select name="playerLevel" defaultValue={m.playerLevel ?? ""}>
+                            <option value="">{t("membership.noAnswer")}</option>
+                            {PLAYER_LEVELS.map((l) => (
+                              <option key={l} value={l}>
+                                {t(`playerLevel.${l}`)}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                        <label>
+                          {t("membership.regularity")}{" "}
+                          <select name="regularity" defaultValue={m.regularity ?? ""}>
+                            <option value="">{t("membership.noAnswer")}</option>
+                            {REGULARITIES.map((r) => (
+                              <option key={r} value={r}>
+                                {t(`regularity.${r}.answer`)}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                        <fieldset className="chips">
+                          <legend>{t("membership.formats")}</legend>
+                          <label className="chip">
+                            <input type="checkbox" name="formats" value="five" defaultChecked={m.fiveASide} /> {t("teams.five")}
+                          </label>
+                          <label className="chip">
+                            <input type="checkbox" name="formats" value="seven" defaultChecked={m.sevenASide} /> {t("teams.seven")}
+                          </label>
+                        </fieldset>
+                        <div className="form-actions buttons">
+                          <button type="submit">{t("save")}</button>
+                        </div>
+                      </Form>
+                      </>
+                    ) : (
+                    <dl className="definition-rows">
+                      <Row label={t("membership.teamPreference")}>{m.teamPreference || "-"}</Row>
+                      <Row label={t("membership.endDate")}>{m.endDate ? fmt.date(m.endDate) : "-"}</Row>
+                      <Row label={t("membership.playerLevel")}>{m.playerLevel ? t(`playerLevel.${m.playerLevel}`) : "-"}</Row>
+                      <Row label={t("membership.regularity")}>{m.regularity ? t(`regularity.${m.regularity}.answer`) : "-"}</Row>
+                      <Row label={t("membership.formats")}>{[m.fiveASide && t("teams.five"), m.sevenASide && t("teams.seven")].filter(Boolean).join(", ") || "-"}</Row>
+                    </dl>
+                    )}
                     {m.endDate && proRata[m.seasonId] !== undefined && (
                       <p className="mute">
                         {t("payment.proRata")}: {euros(proRata[m.seasonId])} €
                       </p>
                     )}
-                    <Switch intent="setSessionLead" name="isLead" checked={m.isSessionLead} label={t("sessions.lead")} fields={{ seasonId: m.seasonId }} />
+                    {editing && (
+                      <Switch intent="setSessionLead" name="isLead" checked={m.isSessionLead} label={t("sessions.lead")} fields={{ seasonId: m.seasonId }} />
+                    )}
                   </div>
                 )),
               ),
             )}
+            {editing && (
             <details>
               <summary>{t("membership.add")}</summary>
               <Form method="post">
@@ -474,6 +537,7 @@ export default function AdminPerson() {
                 </div>
               </Form>
             </details>
+            )}
           </section>
 
           <section className="card">
@@ -503,55 +567,6 @@ export default function AdminPerson() {
           </section>
         </div>
       </div>
-
-      <section className="card">
-        <h2>{t("docs.title")}</h2>
-        <ul className="document-rows">
-          <li>
-            <span>{t("docs.photo")}</span>
-            <span className="mute">{person.photoKey ? <a href={`/person-files/photo/${person.id}`}>{t("docs.open")}</a> : t("docs.noPhoto")}</span>
-            <photo.Form method="post" encType="multipart/form-data">
-              <input type="hidden" name="intent" value="uploadPhoto" />
-              <label className="button secondary">
-                {t("docs.photoReplace")}
-                <input type="file" name="file" accept="image/*" className="sr-only" onChange={(e) => photo.submit(e.currentTarget.form)} />
-              </label>
-            </photo.Form>
-          </li>
-          {certificates.map((c) => (
-            <li key={c.id}>
-              <span>
-                {t("docs.certificate")} {c.seasonName}
-              </span>
-              <span className="mute">
-                <a href={`/person-files/certificate/${c.id}`}>{t("docs.open")}</a> · {t("docs.validUntil")} {fmt.date(c.validUntil)}
-              </span>
-            </li>
-          ))}
-          <li>
-            <span>{t("docs.licence")}</span>
-            <span className="mute">{licences.length ? licences.map((l) => l.number).join(", ") : t("docs.noLicence")}</span>
-          </li>
-        </ul>
-        <details>
-          <summary>{t("docs.certificateAdd")}</summary>
-          <Form method="post" encType="multipart/form-data">
-            <input type="hidden" name="intent" value="uploadCertificate" />
-            <label>
-              {t("membership.season")} {seasonSelect}
-            </label>
-            <label>
-              {t("docs.validUntil")} <input type="date" name="validUntil" required />
-            </label>
-            <label>
-              {t("docs.certificateFile")} <input type="file" name="file" accept="image/*,application/pdf" required />
-            </label>
-            <div className="form-actions buttons">
-              <button type="submit">{t("docs.upload")}</button>
-            </div>
-          </Form>
-        </details>
-      </section>
 
       <section className="card">
         <h2>{t("notes.title")}</h2>

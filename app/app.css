@@ -3185,6 +3185,13 @@ details.accordion summary::-webkit-details-marker {
   border-bottom: 1px solid var(--line);
 }
 
+.definition-row:last-child,
+.payment-rows li:last-child,
+.document-rows li:last-child,
+.admin-note:last-child {
+  border-bottom: 0;
+}
+
 .document-rows li > :first-child {
   font-weight: 700;
 }
