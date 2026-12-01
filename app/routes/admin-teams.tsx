@@ -112,7 +112,7 @@ export default function AdminTeams() {
                   {group.map((team) => (
                     <li key={team.id} aria-selected={team.id === selectedId ? "true" : undefined}>
                       <Link to={`${prefix}/admin/teams/${team.id}${keep}`}>
-                        <Jersey kit={team.kitHome} size={24} />
+                        <Jersey kit={team.kitHome} size={40} />
                         <span className="team-row-main">
                           <span className="team-row-name">
                             {team.past && <PastSeasonMark label={t("admin.teams.pastSeason")} />}
