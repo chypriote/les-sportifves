@@ -1588,7 +1588,13 @@ input[type="radio"] {
   align-items: center;
   gap: var(--space-1);
   color: var(--mute);
-  font-size: 12px;
+  font-size: 13px;
+}
+
+.team-count-number {
+  min-width: 2ch;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 
 @media (max-width: 760px) {
@@ -5500,7 +5506,12 @@ button.danger.filled {
   margin: 0;
 }
 
-.at-players-head select {
+.at-players-head input[type="search"] {
   width: auto;
   max-width: 60%;
+}
+
+.at-name .at-sub {
+  display: block;
+  font-size: 13px;
 }

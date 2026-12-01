@@ -4,6 +4,7 @@ import { Form, Link, redirect, useActionData, useLoaderData } from "react-router
 import { KitPickers } from "../components/ColourRow";
 import { CopyLinkButton } from "../components/CopyLinkButton";
 import { Heading } from "../components/Heading";
+import { PlayerCount } from "../components/PlayerCount";
 import { Jerseys, kitBar } from "../components/Jersey";
 import { GenderMark, type Gender } from "../components/Marks";
 import { useDates } from "../dates";
@@ -45,6 +46,7 @@ export async function action({ request, params }: Route.ActionArgs) {
 
 type Person = { id: string; firstName: string; surname: string; phone: string | null; gender: Gender | null; otherTeams: string[] };
 
+const optionLabel = (p: Person) => `${p.surname.toUpperCase()} ${p.firstName}${p.otherTeams.length > 0 ? ` · ${p.otherTeams.join(", ")}` : ""}`;
 const display = (p: Person) => `${p.surname.toUpperCase()} ${p.firstName}`;
 const initials = (p: Person) => `${p.firstName[0] ?? ""}${p.surname[0] ?? ""}`.toUpperCase();
 
@@ -70,6 +72,7 @@ function Players({ editing, members, circle }: { editing: boolean; members: Pers
   const { team, playerIds, captainIds } = useLoaderData<typeof loader>();
   const [ids, setIds] = useState(playerIds);
   const [captains, setCaptains] = useState(captainIds);
+  const [search, setSearch] = useState("");
   const shown = editing ? ids : playerIds;
   const people = shown
     .map((id) => members.find((m) => m.id === id))
@@ -86,15 +89,28 @@ function Players({ editing, members, circle }: { editing: boolean; members: Pers
           <>
             {ids.map((id) => <input key={`p${id}`} type="hidden" name="playerId" value={id} />)}
             {captains.filter((c) => ids.includes(c)).map((id) => <input key={`c${id}`} type="hidden" name="captainId" value={id} />)}
-            <select value="" disabled={available.length === 0} aria-label={t("admin.team.addPlayer")} onChange={(e) => e.target.value && setIds([...ids, e.target.value])}>
-              <option value="">{available.length === 0 ? t("admin.team.noResult") : t("admin.team.addPlayer")}</option>
+            <input
+              type="search"
+              list="add-player-list"
+              value={search}
+              disabled={available.length === 0}
+              placeholder={available.length === 0 ? t("admin.team.noResult") : t("admin.team.addPlayer")}
+              aria-label={t("admin.team.addPlayer")}
+              onKeyDown={(e) => e.key === "Enter" && e.preventDefault()}
+              onChange={(e) => {
+                // The browser fills the field with the label of the option that was picked.
+                const match = available.find((m) => optionLabel(m) === e.target.value);
+                if (match) {
+                  setIds([...ids, match.id]);
+                  setSearch("");
+                } else setSearch(e.target.value);
+              }}
+            />
+            <datalist id="add-player-list">
               {available.map((m) => (
-                <option key={m.id} value={m.id}>
-                  {display(m)}
-                  {m.otherTeams.length > 0 ? ` · ${m.otherTeams.join(", ")}` : ""}
-                </option>
+                <option key={m.id} value={optionLabel(m)} />
               ))}
-            </select>
+            </datalist>
           </>
         )}
       </div>
@@ -107,7 +123,7 @@ function Players({ editing, members, circle }: { editing: boolean; members: Pers
               <span className="initials" style={circle} aria-hidden="true">{initials(p)}</span>
               <span className="at-name">
                 {display(p)}
-                {p.phone && <span className="at-muted"> · {p.phone}</span>}
+                {p.phone && <span className="at-muted at-sub">{p.phone}</span>}
               </span>
               {editing ? (
                 <>
@@ -183,13 +199,7 @@ export default function AdminTeam() {
                 <Heading>{team.name}</Heading>
                 <p className="at-meta">
                   <span className="pill neutral">{t(`format.${team.format}`)}</span> <span>{seasonName}</span>
-                  <span className="team-count" aria-label={`${t("teams.players")} : ${playerIds.length}`}>
-                    <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.4">
-                      <circle cx="8" cy="8" r="6.5" />
-                      <path d="m8 4.8 2.6 1.9-1 3H6.4l-1-3z" fill="currentColor" />
-                    </svg>
-                    {playerIds.length}
-                  </span>
+                  <PlayerCount count={playerIds.length} />
                 </p>
               </>
             )}

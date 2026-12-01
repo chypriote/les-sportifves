@@ -3,6 +3,7 @@ import { Link, useLoaderData } from "react-router";
 import { FORMATS } from "../db/schema";
 import { Jerseys, kitBar } from "../components/Jersey";
 import { Layout } from "../components/Layout";
+import { PlayerCount } from "../components/PlayerCount";
 import { PitchBanner } from "../components/PitchBanner";
 import { useLang, useT } from "../i18n";
 import { requireRight } from "../session.server";
@@ -53,13 +54,7 @@ export default function Teams() {
                         ),
                     )}
                   </div>
-                  <span className="team-count" aria-label={`${t("teams.players")} : ${team.players.length}`}>
-                    <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.4">
-                      <circle cx="8" cy="8" r="6.5" />
-                      <path d="m8 4.8 2.6 1.9-1 3H6.4l-1-3z" fill="currentColor" />
-                    </svg>
-                    {team.players.length}
-                  </span>
+                  <PlayerCount count={team.players.length} />
                 </li>
               ))}
             </ul>
