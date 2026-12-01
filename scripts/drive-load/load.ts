@@ -7,15 +7,32 @@ export const SEASON_ID = "2026-27";
 export type DriveState = {
   seasons: { id: string }[];
   people: { id: string; email: string | null }[];
-  memberships: { personId: string }[];
+  // A Membership that this load makes has no level and no Régularité here.
+  memberships: { personId: string; playerLevel?: number | null; regularity?: string | null }[];
   payments: { personId: string | null; priceName: string | null; amountCents: number; paidAt: string }[];
+  teams: { id: string; name: string; format: string }[];
+  teamPlayers: { teamId: string; personId: string }[];
+  fields: { id: string; name: string; position: number }[];
+  slots: { fieldId: string; startTime: string }[];
+  plans: { publishedAt: string | null }[];
+  fixtures: { date: string; fieldId: string; startTime: string; teamAId: string; teamBId: string }[];
+  tournaments: { id: string; month: string }[];
+  participations: { tournamentId: string; personId: string }[];
 };
 
 export const STATE_SQL: Record<keyof DriveState, string> = {
   seasons: "SELECT id FROM seasons",
   people: "SELECT id, lower(email) AS email FROM people",
-  memberships: `SELECT person_id AS personId FROM memberships WHERE season_id = '${SEASON_ID}'`,
+  memberships: `SELECT person_id AS personId, player_level AS playerLevel, regularity FROM memberships WHERE season_id = '${SEASON_ID}'`,
   payments: `SELECT person_id AS personId, price_name AS priceName, amount_cents AS amountCents, paid_at AS paidAt FROM payments WHERE season_id = '${SEASON_ID}'`,
+  teams: `SELECT id, name, format FROM teams WHERE season_id = '${SEASON_ID}' AND archived = 0`,
+  teamPlayers: `SELECT team_id AS teamId, person_id AS personId FROM team_players WHERE team_id IN (SELECT id FROM teams WHERE season_id = '${SEASON_ID}')`,
+  fields: "SELECT id, name, position FROM fields",
+  slots: `SELECT field_id AS fieldId, start_time AS startTime FROM championnat_slots WHERE season_id = '${SEASON_ID}'`,
+  plans: `SELECT published_at AS publishedAt FROM championnat_plans WHERE season_id = '${SEASON_ID}'`,
+  fixtures: `SELECT date, field_id AS fieldId, start_time AS startTime, team_a_id AS teamAId, team_b_id AS teamBId FROM championnat_fixtures WHERE season_id = '${SEASON_ID}'`,
+  tournaments: `SELECT id, month FROM sunday_tournaments WHERE season_id = '${SEASON_ID}'`,
+  participations: `SELECT tournament_id AS tournamentId, person_id AS personId FROM tournament_participations WHERE tournament_id IN (SELECT id FROM sunday_tournaments WHERE season_id = '${SEASON_ID}')`,
 };
 
 // Each part reads its files, adds to the state what it makes (so that the next part finds it) and adds its statements.
@@ -53,6 +70,12 @@ const sqlValue = (value: Value) =>
 
 export function insert(table: string, values: Record<string, Value>, orIgnore = false): string {
   return `INSERT${orIgnore ? " OR IGNORE" : ""} INTO ${table} (${Object.keys(values).join(", ")}) VALUES (${Object.values(values).map(sqlValue).join(", ")});`;
+}
+
+// Replaces the columns of the rows that have the values of "where".
+export function update(table: string, values: Record<string, Value>, where: Record<string, Value>): string {
+  const pairs = (of: Record<string, Value>) => Object.entries(of).map(([column, value]) => `${column} = ${sqlValue(value)}`);
+  return `UPDATE ${table} SET ${pairs(values).join(", ")} WHERE ${pairs(where).join(" AND ")};`;
 }
 
 // Fills the columns that are empty; a column with a value keeps it.
