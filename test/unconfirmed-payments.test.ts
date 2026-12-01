@@ -2,7 +2,7 @@ import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { payments } from "../app/db/schema";
 import type { HelloAssoClient, HelloAssoPayment } from "../app/helloasso.server";
-import { importPayments, listAllPayments, paymentsOfPerson, proRataFor } from "../app/payments.server";
+import { createPersonFromPayment, importPayments, linkPayment, listAllPayments, paymentsOfPerson, proRataFor } from "../app/payments.server";
 import { addCurrentSeason, addMembership, addPerson, db, resetDb } from "./harness";
 
 const FIVE = "Early Bird foot à 5";
@@ -82,5 +82,39 @@ describe("an Unconfirmed Payment counts as the Membership Fee Payment", () => {
   it("is marked unconfirmed in the Admin Payments list and on the person record", async () => {
     expect((await listAllPayments(env.DB, "2026-27")).payments).toMatchObject([{ id: "u1", unconfirmed: true }]);
     expect(await paymentsOfPerson(env.DB, "ada")).toMatchObject([{ id: "u1", unconfirmed: true }]);
+  });
+});
+
+describe("a HelloAsso Payment that waits for an Admin and gets its person", () => {
+  const stranger = { firstName: "Ada", lastName: "Lovelace", email: "other@example.org" };
+  const waiting = async () => (await db.select().from(payments)).find((p) => p.helloassoId === "5001")!;
+
+  it("completes the Unconfirmed Payment of the same person, Season, price name and amount when an Admin links it", async () => {
+    await importPayments(env.DB, clientWith([fromHelloAsso({ payer: stranger })]), "2026-27");
+    expect((await waiting()).personId).toBeNull();
+    expect(await linkPayment(env.DB, (await waiting()).id, "ada")).toEqual({});
+    expect(await db.select().from(payments)).toMatchObject([
+      { id: "u1", personId: "ada", helloassoId: "5001", unconfirmed: false, amountCents: 3000, paidAt: "2026-09-03", payerEmail: "other@example.org" },
+    ]);
+    await addMembership("ada", "2026-27", { endDate: "2027-01-01" });
+    expect(await proRataFor(env.DB, "ada")).toEqual({ "2026-27": 1792 });
+  });
+
+  it("links a Payment of a different amount as a second Payment and leaves the Unconfirmed Payment unconfirmed", async () => {
+    await importPayments(env.DB, clientWith([fromHelloAsso({ payer: stranger, amountCents: 2500 })]), "2026-27");
+    expect(await linkPayment(env.DB, (await waiting()).id, "ada")).toEqual({});
+    const all = await db.select().from(payments);
+    expect(all).toHaveLength(2);
+    expect(all.find((p) => p.id === "u1")).toMatchObject({ helloassoId: "unconfirmed:u1", unconfirmed: true });
+    expect(await waiting()).toMatchObject({ personId: "ada", unconfirmed: false });
+  });
+
+  it("leaves the Unconfirmed Payment of another person when an Admin makes a new person from the payer", async () => {
+    await importPayments(env.DB, clientWith([fromHelloAsso({ payer: stranger })]), "2026-27");
+    expect(await createPersonFromPayment(env.DB, (await waiting()).id)).toEqual({});
+    const all = await db.select().from(payments);
+    expect(all).toHaveLength(2);
+    expect(all.find((p) => p.id === "u1")).toMatchObject({ personId: "ada", unconfirmed: true });
+    expect((await waiting()).personId).not.toBeNull();
   });
 });

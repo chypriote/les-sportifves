@@ -108,19 +108,22 @@ async function recordPayment(d1: D1Database, seasonId: string, p: HelloAssoPayme
   const [known] = await db.select({ id: payments.id }).from(payments).where(eq(payments.helloassoId, p.id));
   if (known) return "skipped";
   const personId = await matchPerson(d1, p.payer.email);
-  if (personId && (await confirmPayment(d1, seasonId, personId, p))) return "created";
-  await db.insert(payments).values({
-    id: crypto.randomUUID(),
+  const paid = {
     helloassoId: p.id,
     seasonId,
-    personId,
     amountCents: p.amountCents,
     paidAt: p.date,
     payerEmail: p.payer.email,
     payerFirstName: p.payer.firstName,
     payerSurname: p.payer.lastName,
-    teamPreference: p.teamPreference,
     priceName: p.priceName,
+  };
+  if (personId && (await confirmPayment(d1, personId, paid))) return "created";
+  await db.insert(payments).values({
+    ...paid,
+    id: crypto.randomUUID(),
+    personId,
+    teamPreference: p.teamPreference,
     playerLevel: p.playerLevel,
     regularity: p.regularity,
   });
@@ -130,40 +133,49 @@ async function recordPayment(d1: D1Database, seasonId: string, p: HelloAssoPayme
   return "created";
 }
 
+type HelloAssoPaid = Pick<
+  typeof payments.$inferSelect,
+  "helloassoId" | "seasonId" | "amountCents" | "paidAt" | "payerEmail" | "payerFirstName" | "payerSurname" | "priceName"
+>;
+
 // The HelloAsso Payment of an Unconfirmed Payment (same person, Season, price name and amount) completes it
-// and makes it valid, and adds no second Payment.
-async function confirmPayment(d1: D1Database, seasonId: string, personId: string, p: HelloAssoPayment): Promise<boolean> {
+// and makes it valid, and adds no second Payment. waitingId is the row of the HelloAsso Payment when it waited
+// for an Admin: that row goes, so that one Payment stays.
+async function confirmPayment(d1: D1Database, personId: string, p: HelloAssoPaid, waitingId?: string): Promise<boolean> {
   if (!p.priceName) return false;
   const db = drizzle(d1);
-  const [match] = await db
+  const [unconfirmed] = await db
     .select({ id: payments.id })
     .from(payments)
     .where(
       and(
         eq(payments.unconfirmed, true),
         eq(payments.personId, personId),
-        eq(payments.seasonId, seasonId),
+        eq(payments.seasonId, p.seasonId),
         eq(payments.priceName, p.priceName),
         eq(payments.amountCents, p.amountCents),
       ),
     )
     .limit(1);
-  if (!match) return false;
-  await db
+  if (!unconfirmed) return false;
+  const complete = db
     .update(payments)
     .set({
-      helloassoId: p.id,
+      helloassoId: p.helloassoId,
       unconfirmed: false,
-      paidAt: p.date,
-      payerEmail: p.payer.email,
-      payerFirstName: p.payer.firstName,
-      payerSurname: p.payer.lastName,
+      paidAt: p.paidAt,
+      payerEmail: p.payerEmail,
+      payerFirstName: p.payerFirstName,
+      payerSurname: p.payerSurname,
     })
-    .where(eq(payments.id, match.id));
+    .where(eq(payments.id, unconfirmed.id));
+  // The HelloAsso number is unique: the waiting row goes first.
+  if (waitingId) await db.batch([db.delete(payments).where(eq(payments.id, waitingId)), complete]);
+  else await complete;
   return true;
 }
 
-export type FirstLoadResult =ImportResult & { failed: { line: number; reason: string }[] };
+export type FirstLoadResult = ImportResult & { failed: { line: number; reason: string }[] };
 
 export async function firstLoad(
   d1: D1Database,
@@ -197,6 +209,8 @@ export async function linkPayment(d1: D1Database, paymentId: string, personId: s
   if (payment.personId) return { error: "alreadyLinked" };
   const [person] = await drizzle(d1).select({ id: people.id }).from(people).where(eq(people.id, personId));
   if (!person) return { error: "person" };
+  // The same rule as at import time, now that the Payment has its person.
+  if (payment.tournamentId === null && (await confirmPayment(d1, personId, payment, paymentId))) return {};
   await drizzle(d1).update(payments).set({ personId }).where(eq(payments.id, paymentId));
   await giveMembership(d1, personId, payment);
   return {};

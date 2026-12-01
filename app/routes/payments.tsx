@@ -48,7 +48,6 @@ function SeasonCard({ season, open }: { season: SeasonPayments; open: boolean })
               <span className="pay-label">
                 {p.manualType ?? t(tournament ? "payments.tournament" : "payments.membership")}
                 {p.manualType !== null && <span className="pill neutral">{t("payment.manual")}</span>}
-                {p.unconfirmed && <span className="pill neutral">{t("payment.unconfirmed")}</span>}
               </span>
               <span className="pay-date">{fmt.date(p.paidAt)}</span>
               <span className="pay-amount">
