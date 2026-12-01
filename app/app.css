@@ -2373,8 +2373,23 @@ summary .summary-state {
 }
 
 .certificates td .icon-button {
-  margin-left: var(--space-2);
+  margin-right: var(--space-2);
   vertical-align: middle;
+}
+
+/* The copy button is small, so the emails line up. */
+.certificates td:nth-child(2) .icon-button {
+  padding: 4px;
+}
+
+.certificates td form {
+  display: inline-block;
+  margin-right: var(--space-2);
+  vertical-align: middle;
+}
+
+.certificates td select {
+  margin: 0;
 }
 
 .certificate-form {
