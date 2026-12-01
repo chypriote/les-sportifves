@@ -26,6 +26,7 @@ export function Layout({ children, public: isPublic = false }: { children: React
         ? [t("nav.free")]
         : identity.role.teams.map((x) => `${t(x.format === "five" ? "nav.captain5" : "nav.captain7")} · ${x.name}`)
     : [];
+  const inPanel = hasPanel && !isPublic;
   const [open, setOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const space = spaceFor(useLocation().pathname);
@@ -55,19 +56,24 @@ export function Layout({ children, public: isPublic = false }: { children: React
       <a className="skip-link" href="#main">
         {t("skip")}
       </a>
-      <div className="strip">
-        {outside.map((link, i) => (
-          <a key={i} href={link.url}>
-            {pick(lang, link.label)}
-          </a>
-        ))}
-        <LanguageSwitcher />
-      </div>
+      {!inPanel && (
+        <div className="strip">
+          {outside.map((link, i) => (
+            <a key={i} href={link.url}>
+              {pick(lang, link.label)}
+            </a>
+          ))}
+          <LanguageSwitcher />
+        </div>
+      )}
       <header className="navbar">
-        <Link className="brand" to={localePath(lang)}>
-          <img src="/logo.png" alt="" width={36} height={36} />
-          <span>Les Sportif.ve.s</span>
-        </Link>
+        <div className="brand-block">
+          <Link className="brand" to={localePath(lang)}>
+            <img src="/logo.png" alt="" width={36} height={36} />
+            <span>Les Sportif.ve.s</span>
+          </Link>
+          {inPanel && <LanguageSwitcher />}
+        </div>
         {isPublic && buttons.length > 0 && (
           <>
             <button type="button" className="nav-toggle" aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}>
