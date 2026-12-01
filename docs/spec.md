@@ -68,11 +68,11 @@ Detail: [Which platform and sign-in method do we choose?](https://github.com/chy
 
 - Adherents send the three by email. An Admin uploads them.
 - A person has one photo; a new one replaces the old one.
-- A Health Questionnaire is a document. A person has one per Season; a new one replaces the old one.
-- A Medical Certificate belongs to one Season. The Admin types its validity date at upload. An Admin can upload it before the Health Questionnaire.
+- A Health Questionnaire belongs to a Membership. An Admin marks it received or not received. An Admin can also upload its file, which marks it received; a new file replaces the old one. Marking it not received keeps the file.
+- A Medical Certificate belongs to one Season. The Admin types its validity date at upload. An Admin can upload it before the Health Questionnaire. The app does not use its validity date to tell whether it is received.
 - Admins see all of them. An Adherent sees their own and can ask for deletion with a Change Request. No other Adherent and no Captain sees them.
 - On their own record, an Adherent with no Health Questionnaire for the Season sees one line: "Health questionnaire: not received". With one, they see the Health Questionnaire, "Medical Certificate needed: yes / no / not known" and the Medical Certificate.
-- Admins have one health list of the current Adherents, with three columns: Health Questionnaire received, Medical Certificate needed, valid Medical Certificate. A "to follow up" filter keeps the Adherents with no Health Questionnaire, or with a needed Medical Certificate that is missing or not valid. "Not known" counts as needed.
+- Admins have one page "Questionnaire de santé" with a list of the current Adherents. Columns: name, email (copy button on its left), Team, Health Questionnaire, Medical Certificate. The Health Questionnaire column has a received / not received switch and an upload button. The Medical Certificate column has a needed / not needed choice and, when needed, an upload button; once a certificate is uploaded it shows "received". A "to follow up" filter, on by default, keeps the Adherents with no Health Questionnaire received, or with a needed Medical Certificate that is not received. "Not known" counts as needed.
 
 ### What an Adherent sees of other Adherents
 

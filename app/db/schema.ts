@@ -71,6 +71,9 @@ export const memberships = sqliteTable(
     registeredAt: text("registered_at"),
     // From the health questionnaire answer; null is "not known".
     medicalCertificateNeeded: integer("medical_certificate_needed", { mode: "boolean" }),
+    // The Health Questionnaire: an Admin marks it received, with or without a file.
+    questionnaireReceived: integer("questionnaire_received", { mode: "boolean" }).notNull().default(false),
+    questionnaireKey: text("questionnaire_key"),
   },
   (t) => [uniqueIndex("memberships_person_season").on(t.personId, t.seasonId)],
 );
