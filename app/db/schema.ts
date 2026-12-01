@@ -32,6 +32,11 @@ export const people = sqliteTable(
     phone: text("phone"),
     gender: text("gender", { enum: ["woman", "man", "non_binary_woman", "non_binary_man"] }),
     birthDate: text("birth_date"),
+    // One free text, and the postal address; all optional.
+    nationality: text("nationality"),
+    address: text("address"),
+    postalCode: text("postal_code"),
+    city: text("city"),
     // Only used to match HelloAsso Payments; never gives sign-in.
     payerEmails: text("payer_emails", { mode: "json" }).$type<string[]>().notNull().default(sql`'[]'`),
     isAdmin: integer("is_admin", { mode: "boolean" }).notNull().default(false),
@@ -62,6 +67,10 @@ export const memberships = sqliteTable(
     // The Membership Formats: both false is a simple membership.
     fiveASide: integer("five_a_side", { mode: "boolean" }).notNull().default(false),
     sevenASide: integer("seven_a_side", { mode: "boolean" }).notNull().default(false),
+    // The date and time of the order, as a UTC ISO string.
+    registeredAt: text("registered_at"),
+    // From the health questionnaire answer; null is "not known".
+    medicalCertificateNeeded: integer("medical_certificate_needed", { mode: "boolean" }),
   },
   (t) => [uniqueIndex("memberships_person_season").on(t.personId, t.seasonId)],
 );

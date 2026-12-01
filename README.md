@@ -21,6 +21,8 @@ npm run build       # production build
 
 Database: the schema is `app/db/schema.ts`. After changing it, run `npm run db:generate` to write a new SQL file in `migrations/`; `npm run dev` applies it to the local database.
 
+Drive load (one time, Season 2026-27; docs/spec.md part 3): export each tab of the Drive files as CSV into the folder `drive-csv/` (git-ignored: it holds member data), then run `npm run drive:load` on the local database and `npm run drive:load -- --remote` on production. The Season must exist. The script reads every file first; on a row it cannot read it stops with the file and the line, and writes nothing: correct the CSV file and run again. A second run adds nothing. Files of "Adhérents": `adherents-tous.csv` (tab "Tous.tes adhérent.e.s"), `adherents-foot-5.csv`, `adherents-foot-7.csv`, `adherents-simples.csv`, `attente-foot-5.csv`, `attente-foot-7.csv`.
+
 Photos go to R2 (binding `FILES`); `npm run dev` and the tests use a local copy, so no Cloudflare account is needed.
 
 French is at `/`, English at `/en`. App texts are in `app/i18n/fr.ts` and `app/i18n/en.ts`; a missing English text shows the French one.
