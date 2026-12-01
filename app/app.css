@@ -4557,6 +4557,16 @@ button.danger-fill {
   border-bottom: 1px solid var(--line);
 }
 
+.at-rows .initials {
+  width: 40px;
+  height: 40px;
+  font-size: 16px;
+}
+
+.at-rows li {
+  padding: var(--space-2) var(--space-3);
+}
+
 .at-matches li {
   flex-wrap: wrap;
 }
@@ -4591,25 +4601,27 @@ button.danger-fill {
   font: 700 12px var(--body);
 }
 
-.captain-mark.off {
+/* Captain toggle in the Team edit form: same size as the remove button (.icon-button). */
+.captain-toggle {
+  width: 34px;
+  height: 34px;
   padding: 0;
-  border: 1px dashed var(--placeholder);
-  background: transparent;
+  font: 700 13px var(--body);
+}
+
+.captain-toggle[aria-pressed="true"] {
+  background: var(--captain);
+  border-color: var(--captain);
+  color: var(--captain-ink);
+}
+
+.captain-toggle[aria-pressed="false"] {
+  border-style: dashed;
+  border-color: var(--placeholder);
   color: var(--placeholder);
 }
 
-button.captain-mark {
-  padding: 0;
-  border: 0;
-  cursor: pointer;
-  min-width: 16px;
-}
-
-button.captain-mark.off {
-  border: 1px dashed var(--placeholder);
-}
-
-button.captain-mark:disabled {
+.captain-toggle:disabled {
   cursor: not-allowed;
   opacity: 0.4;
 }
