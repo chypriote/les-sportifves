@@ -21,7 +21,7 @@ type Link = readonly [path: string, key: MessageKey];
 export type LinkGroup = { title: MessageKey; links: readonly Link[] };
 
 // What the signed-in person may open.
-export type NavAccess = { licences: boolean; calendarFive: boolean; calendarSeven: boolean };
+export type NavAccess = { licences: boolean; calendarFive: boolean; calendarSeven: boolean; sessions: boolean };
 
 // Order and groups follow #126.
 export function memberGroups(access: NavAccess | null): readonly LinkGroup[] {
@@ -41,6 +41,7 @@ export function memberGroups(access: NavAccess | null): readonly LinkGroup[] {
         ...(access?.calendarSeven ? ([["/calendrier-foot-7", "calendar7.link"]] as const) : []),
         ["/adherents", "adherents.title"],
         ["/teams", "teams.title"],
+        ...(access?.sessions ? ([["/admin/lundi", "sessions.link"]] as const) : []),
         ["/tournaments", "tournaments.title"],
         ["/open-events", "openEvents.title"],
         ["/fields", "fields.link"],

@@ -61,12 +61,14 @@ describe("panel navigation", () => {
 
   it("shows only the links the person has access to", () => {
     const at = (nav: unknown) => render("adherent", false, "/me", { name: "Ana", role: null, nav });
-    const none = at({ licences: false, calendarFive: false, calendarSeven: false });
+    const none = at({ licences: false, calendarFive: false, calendarSeven: false, sessions: false });
     expect(none).not.toContain('href="/licences"');
+    expect(none).not.toContain('href="/admin/lundi"');
     expect(none).not.toContain('href="/calendrier-foot-5"');
     expect(none).not.toContain("foot à 7");
     expect(none).not.toContain('href="/calendrier-foot-7"');
-    const both = at({ licences: true, calendarFive: true, calendarSeven: true });
+    const both = at({ licences: true, calendarFive: true, calendarSeven: true, sessions: true });
+    expect(both).toContain('href="/admin/lundi"');
     expect(both).toContain('href="/licences"');
     expect(both).toContain('href="/calendrier-foot-5"');
     expect(both).toContain("Calendrier foot à 5");

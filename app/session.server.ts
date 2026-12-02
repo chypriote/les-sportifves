@@ -152,7 +152,7 @@ export async function roleLabel(d1: D1Database, personId: string, isAdmin: boole
 }
 
 // Which sidebar links a person gets. Admins see every calendar; Licences are for 7-a-side Captains.
-export async function navAccess(d1: D1Database, personId: string, isAdmin: boolean): Promise<NavAccess> {
+export async function navAccess(d1: D1Database, personId: string, isAdmin: boolean): Promise<Omit<NavAccess, "sessions">> {
   const db = drizzle(d1);
   const captained = await db
     .select({ format: teams.format })
@@ -182,6 +182,6 @@ export async function currentIdentity(request: Request): Promise<{ name: string;
   return {
     name: `${person.firstName} ${person.surname}`,
     role: await roleLabel(env.DB, viewer.personId, isAdmin),
-    nav: await navAccess(env.DB, viewer.personId, isAdmin),
+    nav: { ...(await navAccess(env.DB, viewer.personId, isAdmin)), sessions: viewer.isSessionLead },
   };
 }
