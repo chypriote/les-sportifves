@@ -41,7 +41,6 @@ export function memberGroups(access: NavAccess | null): readonly LinkGroup[] {
         ...(access?.calendarSeven ? ([["/calendrier-foot-7", "calendar7.link"]] as const) : []),
         ["/adherents", "adherents.title"],
         ["/teams", "teams.title"],
-        ["/admin/lundi", "sessions.link"],
         ["/tournaments", "tournaments.title"],
         ["/open-events", "openEvents.title"],
         ["/fields", "fields.link"],
