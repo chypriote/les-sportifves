@@ -1,4 +1,5 @@
 import { env } from "cloudflare:workers";
+import { IconButton } from "../components/IconButton";
 import { useEffect, useState, type ReactNode } from "react";
 import { Form, Link, redirect, useActionData, useLoaderData } from "react-router";
 import { Jersey } from "../components/Jersey";
@@ -190,13 +191,13 @@ export default function CalendarSeven() {
             </Form>
           )}
           {selected && (
-            <Link className="button secondary icon-button tip" to={`${base}?t=${selected.id}&edit=${selected.id}`} aria-label={t("calendar7.edit")} data-tip={t("calendar7.edit")}>
+            <IconButton label={t("calendar7.edit")} to={`${base}?t=${selected.id}&edit=${selected.id}`}>
               <Glyph name="pen" />
-            </Link>
+            </IconButton>
           )}
-          <Link className="button secondary icon-button tip" to={`${base}?edit=`} aria-label={t("calendar7.add")} data-tip={t("calendar7.add")}>
+          <IconButton label={t("calendar7.add")} to={`${base}?edit=`}>
             <Glyph name="plus" />
-          </Link>
+          </IconButton>
           {selected && (
             <Form method="post">
               <input type="hidden" name="intent" value="publish" />
@@ -382,9 +383,9 @@ export default function CalendarSeven() {
                           )}
                         </select>
                         <button type="submit">{t("save")}</button>
-                        <button type="button" className="secondary icon-button tip" aria-label={t("cancel")} data-tip={t("cancel")} onClick={() => setEditedAlias(null)}>
+                        <IconButton label={t("cancel")} onClick={() => setEditedAlias(null)}>
                           <Glyph name="cross" />
-                        </button>
+                        </IconButton>
                       </Form>
                     </td>
                   </tr>
@@ -395,9 +396,9 @@ export default function CalendarSeven() {
                       <span className={ALIAS_PILL[a.kind]}>{t(`calendar7.alias.${a.kind}`)}</span> {a.recordName}
                     </td>
                     <td className="alias-edit">
-                      <button type="button" className="secondary icon-button tip" aria-label={t("calendar7.alias.edit")} data-tip={t("calendar7.alias.edit")} onClick={() => setEditedAlias(a.alias)}>
+                      <IconButton label={t("calendar7.alias.edit")} onClick={() => setEditedAlias(a.alias)}>
                         <Glyph name="pen" />
-                      </button>
+                      </IconButton>
                     </td>
                   </tr>
                 ),

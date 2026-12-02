@@ -1,4 +1,5 @@
 import { env } from "cloudflare:workers";
+import { IconButton } from "../components/IconButton";
 import { useState } from "react";
 import { Link, Outlet, redirect, useLoaderData, useParams } from "react-router";
 import { EmptyList } from "../components/EmptyList";
@@ -98,9 +99,9 @@ export default function AdminTeams() {
           <div className="tool-line">
             <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t("admin.teams.search")} aria-label={t("admin.teams.search")} />
             {(hasPast || showPast) && (
-              <Link className="icon-button" to={togglePath} aria-label={toggleLabel} data-tip={toggleLabel} aria-current={showPast ? "true" : undefined}>
+              <IconButton label={toggleLabel} to={togglePath} aria-current={showPast ? "true" : undefined}>
                 <ArchiveIcon />
-              </Link>
+              </IconButton>
             )}
           </div>
           {shown.length === 0 && <EmptyList columns={[t("teams.name"), t("teams.captain")]} text={t("teams.empty")} action={{ to: newPath, label: t("admin.teams.new") }} />}

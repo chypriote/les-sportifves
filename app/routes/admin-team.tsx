@@ -1,4 +1,5 @@
 import { env } from "cloudflare:workers";
+import { IconButton } from "../components/IconButton";
 import { useState } from "react";
 import { Form, Link, redirect, useActionData, useLoaderData } from "react-router";
 import { KitPickers } from "../components/ColourRow";
@@ -179,26 +180,12 @@ function Players({ editing, members, circle }: { editing: boolean; members: Pers
               </span>
               {editing ? (
                 <>
-                  <button
-                    type="button"
-                    className="secondary icon-button captain-toggle"
-                    aria-pressed={mark(p.id)}
-                    aria-label={t("teams.captain")}
-                    title={t("teams.captain")}
-                    disabled={!mark(p.id) && captains.length >= max}
-                    onClick={() => setCaptains(mark(p.id) ? captains.filter((c) => c !== p.id) : [...captains, p.id])}
-                  >
+                  <IconButton label={t("teams.captain")} className="captain-toggle" aria-pressed={mark(p.id)} disabled={!mark(p.id) && captains.length >= max} onClick={() => setCaptains(mark(p.id) ? captains.filter((c) => c !== p.id) : [...captains, p.id])}>
                     C
-                  </button>
-                  <button
-                    type="button"
-                    className="secondary icon-button"
-                    aria-label={`${t("admin.team.removePlayer")} : ${display(p)}`}
-                    title={t("admin.team.removePlayer")}
-                    onClick={() => { setIds(ids.filter((i) => i !== p.id)); setCaptains(captains.filter((c) => c !== p.id)); }}
-                  >
+                  </IconButton>
+                  <IconButton label={t("admin.team.removePlayer")} name={`${t("admin.team.removePlayer")} : ${display(p)}`} onClick={() => { setIds(ids.filter((i) => i !== p.id)); setCaptains(captains.filter((c) => c !== p.id)); }}>
                     <Minus />
-                  </button>
+                  </IconButton>
                 </>
               ) : (
                 mark(p.id) && <span className="captain-mark" title={t("teams.captain")} role="img" aria-label={t("teams.captain")}>C</span>
@@ -289,9 +276,9 @@ export default function AdminTeam() {
                           {f.ourScore} - {f.theirScore}
                         </span>
                       )}
-                      <Link className="secondary icon-button button" to={`${prefix}/admin/fixtures/${f.id}`} aria-label={t("fixtures.edit")} title={t("fixtures.edit")}>
+                      <IconButton label={t("fixtures.edit")} to={`${prefix}/admin/fixtures/${f.id}`}>
                         <Pencil />
-                      </Link>
+                      </IconButton>
                     </li>
                   ))}
                 </ul>

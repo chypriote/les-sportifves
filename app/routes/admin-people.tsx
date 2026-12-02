@@ -1,4 +1,5 @@
 import { env } from "cloudflare:workers";
+import { IconButton } from "../components/IconButton";
 import { Form, Link, useLoaderData } from "react-router";
 import { EmptyList } from "../components/EmptyList";
 import { Layout } from "../components/Layout";
@@ -59,15 +60,9 @@ export default function AdminPeople() {
           <option value="no">{t("admin.people.adherentNo")}</option>
         </select>
         {filter.former && <input type="hidden" name="former" value="1" />}
-        <Link
-          className="button secondary icon-button"
-          to={`?${toggle}`}
-          aria-current={filter.former ? "true" : undefined}
-          aria-label={toggleLabel}
-          title={toggleLabel}
-        >
+        <IconButton label={toggleLabel} to={`?${toggle}`} aria-current={filter.former ? "true" : undefined}>
           <ArchiveIcon />
-        </Link>
+        </IconButton>
       </Form>
       {people.length === 0 ? (
         <EmptyList columns={columns} text={t("admin.people.empty")} action={{ to: `${prefix}/admin/people/new`, label: t("admin.people.new") }} />

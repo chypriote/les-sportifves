@@ -1,4 +1,5 @@
 import { env } from "cloudflare:workers";
+import { IconButton } from "../components/IconButton";
 import { Fragment, useState } from "react";
 import { Link, useFetcher, useLoaderData } from "react-router";
 import { CopyButton } from "../components/CopyButton";
@@ -101,7 +102,7 @@ function QuestionnaireCell({ row, prefix }: { row: Row; prefix: string }) {
         <input type="hidden" name="intent" value="uploadQuestionnaire" />
         <input type="hidden" name="membershipId" value={row.membershipId} />
         {upload.data?.error && <span role="alert">{errorText(upload.data.error)}</span>}
-        <label className="button secondary icon-button" title={t("certs.uploadQuestionnaire")}>
+        <label className="button secondary icon-button" data-tip={t("certs.uploadQuestionnaire")}>
           {uploadIcon}
           <span className="sr-only">{t("certs.uploadQuestionnaire")}</span>
           <input type="file" name="file" accept="image/*,application/pdf" className="sr-only" onChange={(e) => upload.submit(e.currentTarget.form)} />
@@ -128,9 +129,9 @@ function CertificateCell({ row, open, onToggle, prefix }: { row: Row; open: bool
         </select>
       </needed.Form>
       {row.certificateNeeded && (
-        <button type="button" className="secondary icon-button" aria-label={t("certs.upload")} aria-expanded={open} title={t("certs.upload")} onClick={onToggle}>
+        <IconButton label={t("certs.upload")} aria-expanded={open} onClick={onToggle}>
           {uploadIcon}
-        </button>
+        </IconButton>
       )}
     </>
   );

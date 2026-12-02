@@ -1,4 +1,5 @@
 import { env } from "cloudflare:workers";
+import { IconButton } from "../components/IconButton";
 import { useState } from "react";
 import { Form, Link, redirect, useActionData, useLoaderData, useSubmit } from "react-router";
 import { Layout } from "../components/Layout";
@@ -147,22 +148,17 @@ export default function AdminTournaments() {
                   )}
                 </td>
                 <td className="row-end">
-                  <Link className="icon-button" to={`${page}/${x.id}`} aria-label={t("tournament.view")} data-tip={t("tournament.view")}>
+                  <IconButton label={t("tournament.view")} to={`${page}/${x.id}`}>
                     <svg {...stroke} width={16} height={16}>
                       <path d="M2 12s3.600-7 10-7 10 7 10 7-3.600 7-10 7S2 12 2 12z" />
                       <circle cx="12" cy="12" r="3" />
                     </svg>
-                  </Link>{" "}
-                  <Link
-                    className="icon-button"
-                    to={`${page}?${seasonQuery}${seasonQuery ? "&" : ""}edit=${x.id}`}
-                    aria-label={t("tournament.edit")}
-                    data-tip={t("tournament.edit")}
-                  >
+                  </IconButton>{" "}
+                  <IconButton label={t("tournament.edit")} to={`${page}?${seasonQuery}${seasonQuery ? "&" : ""}edit=${x.id}`}>
                     <svg {...stroke} width={16} height={16}>
                       <path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4" />
                     </svg>
-                  </Link>
+                  </IconButton>
                 </td>
               </tr>,
               editing && (

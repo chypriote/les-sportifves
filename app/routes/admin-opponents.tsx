@@ -1,4 +1,5 @@
 import { env } from "cloudflare:workers";
+import { IconButton } from "../components/IconButton";
 import { useState, type ReactNode } from "react";
 import { Form, Link, useActionData, useLoaderData } from "react-router";
 import { KitFields } from "../components/ColourRow";
@@ -86,15 +87,14 @@ export default function AdminOpponents() {
         <section className="card opponent-admin-list">
           <div className="opponent-admin-tools">
             <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t("admin.opponents.search")} aria-label={t("admin.opponents.search")} />
-            <Link
-              className={`icon-button${showArchived ? " active" : ""}`}
+            <IconButton
+              label={t(showArchived ? "admin.opponents.hideArchived" : "admin.opponents.showArchived")}
+              className={showArchived ? "active" : undefined}
               to={showArchived ? (selectedId ? `${base}?id=${selectedId}` : base) : `${base}?archived=1${selectedId ? `&id=${selectedId}` : ""}`}
-              title={t(showArchived ? "admin.opponents.hideArchived" : "admin.opponents.showArchived")}
-              aria-label={t(showArchived ? "admin.opponents.hideArchived" : "admin.opponents.showArchived")}
               aria-current={showArchived ? "true" : undefined}
             >
               <ArchiveIcon />
-            </Link>
+            </IconButton>
           </div>
           {shown.length === 0 && <p>{t("admin.opponents.empty")}</p>}
           <ul>

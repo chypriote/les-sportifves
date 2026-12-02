@@ -1,4 +1,5 @@
 import { env } from "cloudflare:workers";
+import { IconButton } from "../components/IconButton";
 import { useState } from "react";
 import { Form, Link, useActionData, useFetcher, useLoaderData } from "react-router";
 import { GenderMark, LevelPill, SideMark, type Level } from "../components/Marks";
@@ -155,9 +156,9 @@ function Participations({ data }: { data: Data }) {
                 <td>
                   <Form method="post">
                     <input type="hidden" name="participationId" value={p.id} />
-                    <button type="submit" name="intent" value="remove" className="secondary icon-button danger" aria-label={t("tournament.remove")}>
+                    <IconButton label={t("tournament.remove")} danger type="submit" name="intent" value="remove">
                       {icon(ICON.cross)}
-                    </button>
+                    </IconButton>
                   </Form>
                 </td>
               </tr>
@@ -209,9 +210,9 @@ function WaitList({ data }: { data: Data }) {
                 return (
                   <li key={id}>
                     {e.firstName} {e.surname} <span className="mute">{t(`waitList.reason.${e.reason}`)} · {e.sundays} {t("waitList.sundays")} · {fmt.date(e.registeredAt)}</span>
-                    <button type="button" className="secondary icon-button danger" aria-label={t("waitList.removeMan")} onClick={() => setPicked(proposal.filter((x) => x !== id))}>
+                    <IconButton label={t("waitList.removeMan")} danger onClick={() => setPicked(proposal.filter((x) => x !== id))}>
                       {icon(ICON.cross)}
-                    </button>
+                    </IconButton>
                   </li>
                 );
               })}
@@ -224,9 +225,9 @@ function WaitList({ data }: { data: Data }) {
                 .map((e) => (
                   <li key={e.id}>
                     {e.firstName} {e.surname}
-                    <button type="button" className="secondary icon-button" aria-label={t("waitList.addMan")} onClick={() => setPicked([...proposal, e.id])}>
+                    <IconButton label={t("waitList.addMan")} onClick={() => setPicked([...proposal, e.id])}>
                       {icon(ICON.plus)}
-                    </button>
+                    </IconButton>
                   </li>
                 ))}
             </ul>
@@ -264,9 +265,9 @@ function WaitList({ data }: { data: Data }) {
                 {!e.paid && (
                   <Form method="post">
                     <input type="hidden" name="entryId" value={e.id} />
-                    <button type="submit" name="intent" value="replace" className="secondary icon-button danger" aria-label={t("waitList.replace")}>
+                    <IconButton label={t("waitList.replace")} danger type="submit" name="intent" value="replace">
                       {icon(ICON.cross)}
-                    </button>
+                    </IconButton>
                   </Form>
                 )}
               </li>
@@ -276,9 +277,9 @@ function WaitList({ data }: { data: Data }) {
                 {waiting[0].firstName} {waiting[0].surname}
                 <Form method="post">
                   <input type="hidden" name="entryId" value={waiting[0].id} />
-                  <button type="submit" name="intent" value="invite" className="secondary icon-button" aria-label={t("waitList.inviteNext")}>
+                  <IconButton label={t("waitList.inviteNext")} type="submit" name="intent" value="invite">
                     {icon(ICON.mail)}
-                  </button>
+                  </IconButton>
                 </Form>
               </li>
             )}

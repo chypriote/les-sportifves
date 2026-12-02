@@ -1,5 +1,6 @@
 import { env } from "cloudflare:workers";
-import { Form, Link, useLoaderData, useSearchParams } from "react-router";
+import { IconButton } from "../components/IconButton";
+import { Form, useLoaderData, useSearchParams } from "react-router";
 import { filterChangeRequests, listAllChangeRequests, markDone } from "../change-requests.server";
 import { EmptyList } from "../components/EmptyList";
 import { Layout } from "../components/Layout";
@@ -52,11 +53,11 @@ export default function AdminChangeRequests() {
           <input type="search" name="q" defaultValue={params.get("q") ?? ""} placeholder={t("changeRequests.search")} aria-label={t("changeRequests.search")} />
           {showDone && <input type="hidden" name="done" value="1" />}
         </Form>
-        <Link className="button secondary icon-button tip" to={`?${toggled}`} aria-current={showDone ? "true" : undefined} aria-label={t("changeRequests.showDone")} data-tip={t("changeRequests.showDone")}>
+        <IconButton label={t("changeRequests.showDone")} to={`?${toggled}`} aria-current={showDone ? "true" : undefined}>
           <svg {...iconProps}>
             <path d="m5 12 5 5L20 7" />
           </svg>
-        </Link>
+        </IconButton>
       </div>
       <p>{t("changeRequests.toHandle").replace("{n}", String(openCount))}</p>
       {requests.length === 0 ? (
@@ -89,11 +90,11 @@ export default function AdminChangeRequests() {
                   ) : (
                     <span className="pill neutral">{t("changeRequests.doneOn").replace("{date}", fmt.date(r.doneAt ?? r.createdAt))}</span>
                   )}
-                  <Link className="button secondary icon-button tip" to={`${prefix}/admin/people/${r.personId}`} aria-label={t("changeRequests.openRecord")} data-tip={t("changeRequests.openRecord")}>
+                  <IconButton label={t("changeRequests.openRecord")} to={`${prefix}/admin/people/${r.personId}`}>
                     <svg {...iconProps}>
                       <path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" />
                     </svg>
-                  </Link>
+                  </IconButton>
                 </td>
               </tr>
             ))}
