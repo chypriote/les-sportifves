@@ -14,8 +14,8 @@ import { today } from "../seasons.server";
 import { dispatch, useErrorText } from "../action";
 
 export async function loader({ request }: Route.LoaderArgs) {
-  await requireRight(request, "admin");
-  const isAdmin = true;
+  const { view } = await requireRight(request, "sessions");
+  const isAdmin = view === "admin";
   const url = new URL(request.url);
   await ensureSessions(env.DB);
   const now = today();
