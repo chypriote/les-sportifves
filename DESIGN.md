@@ -63,6 +63,8 @@ Tiers: primitive (raw value) → semantic (role, switches with the theme) → co
 | `nav-ink` | `ice` | `ice` |
 | `nav-strip` | `#061C28` | `#061C28` |
 | `nav-mute` | `fog` | `fog` |
+| `nav-active` | `mint.300` | `mint.300` |
+| `bg-public` | `navy.800` | `navy.800` |
 | `danger` | `#D64545` | `#D64545` |
 | `danger-soft` | `#F6D6D6` | not set |
 | `danger-ink` | `#8A2222` | not set |
@@ -234,7 +236,7 @@ Extracted from the 40 chosen mockups in the last pass before the page build (#26
 | Component | Build it as | Used by |
 |---|---|---|
 | Button (built) | Primary `accent`; secondary 1.5px `ink` outline; danger 1.5px `danger` outline and text. A small size for rows. A text button becomes icon only on phone. | All |
-| Icon button | 32px square, 1px `field-line`, 6px corners. On: `selected` with an `accent` border. Danger: `danger`. Always with an accessible name. Copy and Google Maps icons are icon buttons. | All |
+| Icon button | The control for any action shown as an icon only: open a page, edit, add, upload, copy, remove, toggle. 32px square, 1px `field-line`, 6px corners, class `icon-button secondary tip`. On: `selected` with an `accent` border. Danger: `danger`. Always an accessible name and the tooltip component (`data-tip`), never a native `title`. It is a `<button>` for an action and a link (`<Link>` or `<a>`) when it only goes to a page; both look the same. Copy and Google Maps icons are icon buttons. Not icon buttons: role, status, count, archive-mark and link-status icons, which are not clickable. | All |
 | Form field (built) | Label 11px uppercase above; `danger` border and a 12px message on error. | All forms |
 | Banner | Form errors, above the form, typed values kept: `danger-soft` with `danger-ink` text and a 4px `danger` left bar. | All forms |
 | Segmented control | Outlined box of 2 or 3 choices, the chosen one filled with `ink`. Fixture status: "Prévu", "Reporté" on `warn`, "Annulé" on `danger`. Also Format, "Domicile" / "Extérieur", 4 or 5 teams, the space switch (built). | Admin forms |
@@ -307,6 +309,7 @@ Buttons are verbs ("Envoyer le lien de connexion"). Counts are an icon and a num
 - In Admin, keep old records hidden behind the archive icon, and put the buttons of a form on one line.
 - Put the result first when the data rarely changes (Fixture: result, then details).
 - Mark the next item green with "Prochain".
+- An icon that can be clicked (open a page, edit, add, copy, remove, toggle) is an icon button, whatever it does. An icon that cannot be clicked (role, status, count) is not.
 - Use icons for toggles, counts and links, with an accessible name. A toggle that is a link takes `aria-current="true"` when on (`aria-pressed` is for buttons only).
 - Write the page title with `Heading` (or `PitchBanner`, `StateFrame`): it also sets the browser tab title. First link of every page: "Aller au contenu".
 - Keep letters and numbers that people cite (rules).
