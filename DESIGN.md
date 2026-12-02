@@ -63,6 +63,8 @@ Tiers: primitive (raw value) → semantic (role, switches with the theme) → co
 | `nav-ink` | `ice` | `ice` |
 | `nav-strip` | `#061C28` | `#061C28` |
 | `nav-mute` | `fog` | `fog` |
+| `nav-active` | `mint.300` | `mint.300` |
+| `bg-public` | `navy.800` | `navy.800` |
 | `danger` | `#D64545` | `#D64545` |
 | `danger-soft` | `#F6D6D6` | not set |
 | `danger-ink` | `#8A2222` | not set |
@@ -219,14 +221,15 @@ Extracted from the 40 chosen mockups in the last pass before the page build (#26
 |---|---|---|
 | Jersey | One drawing: body in colour 1, sleeves in colour 2, chest band in colour 3. Sizes 16, 24 and 40px. The away jersey is smaller and overlaps the home one. Neutral grey when no colour is set. Allowed next to a Team name in a table. Built: `app/components/Jersey.tsx` (`Jersey`, `Jerseys`, `kitBar`). | Team, calendar and Opponent pages |
 | Captain "C" | 16px square, 3px corners, `captain` / `captain-ink`. Left of the name in people lists, right of the name in a Team's player list. Not set (edit mode): dashed outline. | Teams, people, Draft Season |
-| Role icons | Left of the name, 15px, no text, in this order: shield (Admin), "C" (Capitaine), archive (Ancien.ne). Tooltip = role name only. No icon for Référent.e séance. | `/admin/people`, `/admin/people/:id` |
+| Role icons | Left of the name, 18px, no text, in this order: shield (Admin), "C" (Capitaine), archive (Ancien.ne). Tooltip = role name only. No icon for Référent.e séance. | `/admin/people`, `/admin/people/:id` |
 | Archive icon | Tool line toggle that shows old records, hidden by default. On a record, the same icon left of the name, tooltip "Ancien.ne", "Saison passée", "Archivé". | Admin lists, `/opponents/:id` |
 | Gender mark | Coloured sign, no background: ♀ `gender-f`, ♂ `gender-m` (non-binary women ♀, non-binary men ♂). | `/sessions/:id`, Admin Tournament, Draft Season |
 | Level pill | "Déb." neutral, "Inter." warning, "Conf." positive; tooltip gives the full word. | Admin Tournament |
 | Player Level pill | The Player Level, a number from 1 to 5, neutral; nothing when not answered. The tooltip gives the number, with its meaning for 1 and 5. A Team card shows the average with one decimal ("moy. 3,2"). | Draft Season |
 | Régularité pill | Foot à 5 only. The HelloAsso answer, short, 5 pills: "Tjs" (Tout le temps) positive, "Svt" (Régulièrement) positive, "1/2" (Une fois sur deux) warning, "Parf" (De temps en temps) warning, "Rare" (Rarement) neutral, "–" when not answered. The full HelloAsso text where the space is wide (a Team card from 400px, the pool table on desktop) and in the tooltip. | Draft Season |
-| Link icon | 15px, `pill-ink` when set, `warn-ink` when missing, `mute` when optional and empty; tooltip says which. | Admin Tournaments, Open Events, Seasons |
+| Link icon | 18px, `pill-ink` when set, `warn-ink` when missing, `mute` when optional and empty; tooltip says which. | Admin Tournaments, Open Events, Seasons |
 | Initials circle | Round, initials. In the Team colour on a Team page, with a text colour that stays readable; navy with mint text elsewhere. | Navbar, `/me`, Team pages |
+| Icon size | Sizes are set on the `svg` by one class, never a literal `width`. Count: 22px, the number stays 12px and is centred on the icon (`align-items: center`, `line-height: 1`). Mark (role, archive, link status): 18px, left of or beside a name. Glyph in an icon button: 18px, in the 32px box. Jersey: 16px in a fixture line, 24px (away jersey), 40px in a list or card, 64px on a Team page and in the colour editor; the away jersey of a Foot à 7 Team is the next size down. Gender mark: text ♀ or ♂, 1.4em of the line it sits in, bold, in `gender-f` or `gender-m`. Section icons (112px) are illustrations, not UI icons. | Every icon |
 | Tooltip | `nav` box, `nav-ink` text, 11px, 6px corners. One component; no native `title`. | Every icon |
 
 ### Controls
@@ -234,7 +237,7 @@ Extracted from the 40 chosen mockups in the last pass before the page build (#26
 | Component | Build it as | Used by |
 |---|---|---|
 | Button (built) | Primary `accent`; secondary 1.5px `ink` outline; danger 1.5px `danger` outline and text. A small size for rows. A text button becomes icon only on phone. | All |
-| Icon button | 32px square, 1px `field-line`, 6px corners. On: `selected` with an `accent` border. Danger: `danger`. Always with an accessible name. Copy and Google Maps icons are icon buttons. | All |
+| Icon button | The control for any action shown as an icon only: open a page, edit, add, upload, copy, remove, toggle. 32px square, 1px `field-line`, 6px corners, class `icon-button secondary tip`. On: `selected` with an `accent` border. Danger: `danger`. Always an accessible name and the tooltip component (`data-tip`), never a native `title`. It is a `<button>` for an action and a link (`<Link>` or `<a>`) when it only goes to a page; both look the same. Copy and Google Maps icons are icon buttons. Not icon buttons: role, status, count, archive-mark and link-status icons, which are not clickable. | All |
 | Form field (built) | Label 11px uppercase above; `danger` border and a 12px message on error. | All forms |
 | Banner | Form errors, above the form, typed values kept: `danger-soft` with `danger-ink` text and a 4px `danger` left bar. | All forms |
 | Segmented control | Outlined box of 2 or 3 choices, the chosen one filled with `ink`. Fixture status: "Prévu", "Reporté" on `warn`, "Annulé" on `danger`. Also Format, "Domicile" / "Extérieur", 4 or 5 teams, the space switch (built). | Admin forms |
@@ -307,6 +310,7 @@ Buttons are verbs ("Envoyer le lien de connexion"). Counts are an icon and a num
 - In Admin, keep old records hidden behind the archive icon, and put the buttons of a form on one line.
 - Put the result first when the data rarely changes (Fixture: result, then details).
 - Mark the next item green with "Prochain".
+- An icon that can be clicked (open a page, edit, add, copy, remove, toggle) is an icon button, whatever it does. An icon that cannot be clicked (role, status, count) is not.
 - Use icons for toggles, counts and links, with an accessible name. A toggle that is a link takes `aria-current="true"` when on (`aria-pressed` is for buttons only).
 - Write the page title with `Heading` (or `PitchBanner`, `StateFrame`): it also sets the browser tab title. First link of every page: "Aller au contenu".
 - Keep letters and numbers that people cite (rules).
