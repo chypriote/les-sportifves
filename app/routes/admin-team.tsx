@@ -46,7 +46,6 @@ export async function action({ request, params }: Route.ActionArgs) {
 
 type Person = { id: string; firstName: string; surname: string; phone: string | null; gender: Gender | null; otherTeams: string[] };
 
-const optionLabel = (p: Person) => `${p.surname.toUpperCase()} ${p.firstName}${p.otherTeams.length > 0 ? ` · ${p.otherTeams.join(", ")}` : ""}`;
 const display = (p: Person) => `${p.surname.toUpperCase()} ${p.firstName}`;
 const initials = (p: Person) => `${p.firstName[0] ?? ""}${p.surname[0] ?? ""}`.toUpperCase();
 
@@ -66,13 +65,86 @@ function Pencil() {
   );
 }
 
+const plain = (v: string) => v.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase();
+
+// A typeahead: the list is our own, so its width, border and height stay the same while the person types.
+function PlayerPicker({ available, onPick }: { available: Person[]; onPick: (id: string) => void }) {
+  const t = useT();
+  const [query, setQuery] = useState("");
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(0);
+  const found = available.filter((m) => plain(`${m.surname} ${m.firstName} ${m.firstName} ${m.surname}`).includes(plain(query.trim())));
+  const current = Math.min(active, Math.max(found.length - 1, 0));
+  const pick = (id: string) => {
+    onPick(id);
+    setQuery("");
+    setActive(0);
+  };
+  return (
+    <div className="at-picker">
+      <input
+        type="search"
+        role="combobox"
+        aria-expanded={open}
+        aria-controls="at-picker-list"
+        aria-activedescendant={open && found[current] ? `at-picker-${found[current].id}` : undefined}
+        value={query}
+        disabled={available.length === 0}
+        placeholder={available.length === 0 ? t("admin.team.noResult") : t("admin.team.addPlayer")}
+        aria-label={t("admin.team.addPlayer")}
+        autoComplete="off"
+        onFocus={() => setOpen(true)}
+        onBlur={() => setOpen(false)}
+        onChange={(e) => {
+          setQuery(e.target.value);
+          setActive(0);
+          setOpen(true);
+        }}
+        onKeyDown={(e) => {
+          if (e.key === "ArrowDown") {
+            e.preventDefault();
+            setOpen(true);
+            setActive(Math.min(current + 1, found.length - 1));
+          } else if (e.key === "ArrowUp") {
+            e.preventDefault();
+            setActive(Math.max(current - 1, 0));
+          } else if (e.key === "Enter") {
+            e.preventDefault();
+            if (open && found[current]) pick(found[current].id);
+          } else if (e.key === "Escape") setOpen(false);
+        }}
+      />
+      {open && available.length > 0 && (
+        <ul id="at-picker-list" role="listbox" className="at-picker-list">
+          {found.length === 0 && <li className="at-muted">{t("admin.team.noResult")}</li>}
+          {found.map((m, i) => (
+            <li
+              key={m.id}
+              id={`at-picker-${m.id}`}
+              role="option"
+              aria-selected={i === current}
+              // mousedown, not click: the click would come after the field lost its focus and closed the list.
+              onMouseDown={(e) => {
+                e.preventDefault();
+                pick(m.id);
+              }}
+            >
+              <span>{display(m)}</span>
+              {m.otherTeams.length > 0 && <span className="at-muted">{m.otherTeams.join(", ")}</span>}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 // Mounted again on every switch of the edit mode, so each edit starts from the saved Team.
 function Players({ editing, members, circle }: { editing: boolean; members: Person[]; circle: { background: string; color: string } }) {
   const t = useT();
   const { team, playerIds, captainIds } = useLoaderData<typeof loader>();
   const [ids, setIds] = useState(playerIds);
   const [captains, setCaptains] = useState(captainIds);
-  const [search, setSearch] = useState("");
   const shown = editing ? ids : playerIds;
   const people = shown
     .map((id) => members.find((m) => m.id === id))
@@ -89,28 +161,7 @@ function Players({ editing, members, circle }: { editing: boolean; members: Pers
           <>
             {ids.map((id) => <input key={`p${id}`} type="hidden" name="playerId" value={id} />)}
             {captains.filter((c) => ids.includes(c)).map((id) => <input key={`c${id}`} type="hidden" name="captainId" value={id} />)}
-            <input
-              type="search"
-              list="add-player-list"
-              value={search}
-              disabled={available.length === 0}
-              placeholder={available.length === 0 ? t("admin.team.noResult") : t("admin.team.addPlayer")}
-              aria-label={t("admin.team.addPlayer")}
-              onKeyDown={(e) => e.key === "Enter" && e.preventDefault()}
-              onChange={(e) => {
-                // The browser fills the field with the label of the option that was picked.
-                const match = available.find((m) => optionLabel(m) === e.target.value);
-                if (match) {
-                  setIds([...ids, match.id]);
-                  setSearch("");
-                } else setSearch(e.target.value);
-              }}
-            />
-            <datalist id="add-player-list">
-              {available.map((m) => (
-                <option key={m.id} value={optionLabel(m)} />
-              ))}
-            </datalist>
+            <PlayerPicker available={available} onPick={(id) => setIds([...ids, id])} />
           </>
         )}
       </div>

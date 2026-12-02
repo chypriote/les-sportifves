@@ -5538,11 +5538,49 @@ button.danger.filled {
   margin: 0;
 }
 
-.at-players-head input[type="search"] {
+.at-picker {
+  position: relative;
   flex: none;
   width: 280px;
+}
+
+.at-picker input {
+  width: 100%;
   margin-top: 0;
   border-color: var(--mute);
+}
+
+.at-picker-list {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  z-index: 5;
+  width: 360px;
+  max-width: 90vw;
+  max-height: 280px;
+  margin: 4px 0 0;
+  padding: 4px 0;
+  overflow-y: auto;
+  display: block;
+  list-style: none;
+  background: var(--surface);
+  border: 1px solid var(--mute);
+  border-radius: 6px;
+  box-shadow: var(--shadow-bar);
+}
+
+.at-picker-list li {
+  display: flex;
+  flex-direction: column;
+  padding: 6px 12px;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  cursor: pointer;
+}
+
+.at-picker-list li[aria-selected="true"] {
+  background: var(--selected);
 }
 
 @media (max-width: 760px) {
@@ -5550,8 +5588,13 @@ button.danger.filled {
     flex-wrap: wrap;
   }
 
-  .at-players-head input[type="search"] {
+  .at-picker {
     width: 100%;
+  }
+
+  .at-picker-list {
+    left: 0;
+    width: auto;
   }
 }
 
