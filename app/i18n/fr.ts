@@ -358,6 +358,8 @@ export const fr = {
   "admin.text.fr": "Texte (français)",
   "admin.text.en": "Texte (anglais, facultatif)",
   "admin.image": "Image (remplace l'actuelle)",
+  "admin.image.drop": "Déposer ou coller une image ici, ou cliquer pour choisir un fichier",
+  "admin.image.url": "Ou l'adresse d'une image",
   "admin.button": "Bouton {n}",
   "admin.button.labelFr": "Libellé (français)",
   "admin.button.labelEn": "Libellé (anglais, facultatif)",
@@ -390,6 +392,7 @@ export const fr = {
   "admin.error.buttonUrl": "Le lien doit commencer par https://, http://, mailto: ou /.",
   "admin.error.buttons": "Ajoutez au moins un bouton.",
   "admin.error.imageType": "Le fichier doit être une image (pas de SVG).",
+  "admin.error.imageUrl": "Cette adresse ne donne pas d'image.",
   "admin.error.imageSize": "L'image dépasse 5 Mo.",
 
   "seasons.title": "Saisons",

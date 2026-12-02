@@ -1,8 +1,8 @@
 import { env } from "cloudflare:workers";
 import { renderToString } from "react-dom/server";
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SectionView } from "../app/components/SectionView";
-import { addSection, getSection, listSections, moveSection, removeSection, saveSection } from "../app/sections.server";
+import { addSection, getSection, readImage, listSections, moveSection, removeSection, saveSection } from "../app/sections.server";
 import { emptyContent, imagesOf, itemRows, parseContent, videoId, type Content, type Kind } from "../app/sections";
 import { resetDb } from "./harness";
 
@@ -193,5 +193,37 @@ describe("showing the four kinds", () => {
     expect(html).toContain('src="https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ"');
     expect(html).toContain('title="Notre esprit"');
     expect(show("video", { video: "https://evil.example/x" })).not.toContain("<iframe");
+  });
+});
+
+describe("readImage", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("takes the chosen file before the address", async () => {
+    const form = new FormData();
+    form.set("image", new File(["x"], "a.png", { type: "image/png" }));
+    form.set("imageUrl", "https://example.org/b.png");
+    expect(await readImage(form, "image")).toMatchObject({ name: "a.png" });
+  });
+
+  it("downloads the picture at the address", async () => {
+    vi.stubGlobal("fetch", async () => new Response("x", { headers: { "content-type": "image/png" } }));
+    const form = new FormData();
+    form.set("imageUrl", "https://example.org/b.png");
+    expect(await readImage(form, "image")).toMatchObject({ type: "image/png" });
+  });
+
+  it("refuses an address that is not an image or not http", async () => {
+    vi.stubGlobal("fetch", async () => new Response("<html>", { headers: { "content-type": "text/html" } }));
+    const page = new FormData();
+    page.set("imageUrl", "https://example.org/");
+    expect(await readImage(page, "image")).toBe("imageType");
+    const local = new FormData();
+    local.set("imageUrl", "file:///etc/passwd");
+    expect(await readImage(local, "image")).toBe("imageUrl");
+  });
+
+  it("returns null when the field is empty", async () => {
+    expect(await readImage(new FormData(), "image")).toBeNull();
   });
 });

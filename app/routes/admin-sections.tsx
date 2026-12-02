@@ -1,5 +1,6 @@
 import { env } from "cloudflare:workers";
 import { IconButton } from "../components/IconButton";
+import { ImageField } from "../components/ImageField";
 import { useEffect, useState, type DragEvent } from "react";
 import { useFetcher, useLoaderData } from "react-router";
 import { Layout } from "../components/Layout";
@@ -24,7 +25,7 @@ import {
 } from "../sections";
 import {
   addSection,
-  checkImage,
+  readImage,
   getSection,
   listSections,
   moveSection,
@@ -50,21 +51,17 @@ export async function loader({ request, params }: Route.LoaderArgs) {
 
 // Stores the pictures of the form. The k-th kept form row became the k-th item.
 async function storeUploads(kind: Kind, form: FormData, content: Content): Promise<string | null> {
-  const upload = form.get("image");
-  if (upload instanceof File && upload.size > 0 && (kind === "hero" || kind === "text_image")) {
-    const error = checkImage(upload);
-    if (error) return error;
-    content.image = await storeImage(env.FILES, upload);
+  if (kind === "hero" || kind === "text_image") {
+    const upload = await readImage(form, "image");
+    if (typeof upload === "string") return upload;
+    if (upload) content.image = await storeImage(env.FILES, upload);
   }
   if (kind === "blocks" || kind === "press") {
     const uploads = new Map<number, File>();
     for (const [k, row] of itemRows(form).entries()) {
-      const file = form.get(`itemImage${row}`);
-      if (file instanceof File && file.size > 0) uploads.set(k, file);
-    }
-    for (const file of uploads.values()) {
-      const error = checkImage(file);
-      if (error) return error;
+      const file = await readImage(form, `itemImage${row}`);
+      if (typeof file === "string") return file;
+      if (file) uploads.set(k, file);
     }
     for (const [k, file] of uploads) content.items![k].image = await storeImage(env.FILES, file);
   }
@@ -227,11 +224,8 @@ function SectionForm({ section, adding, onClose }: { section: Section; adding: b
                       <input type="hidden" name={`itemImageKey${i}`} value={item.image} />
                     </>
                   )}
-                  <label>
-                    {t("admin.image")}
-                    <br />
-                    <input type="file" name={`itemImage${i}`} accept="image/*" />
-                  </label>
+                  {t("admin.image")}
+                  <ImageField name={`itemImage${i}`} />
                 </p>
               )}
             </fieldset>
@@ -257,11 +251,8 @@ function SectionForm({ section, adding, onClose }: { section: Section; adding: b
         {(kind === "hero" || kind === "text_image") && (
           <p>
             {content.image && <img src={`/section-images/${content.image}`} alt="" width={120} />}
-            <label>
-              {t("admin.image")}
-              <br />
-              <input type="file" name="image" accept="image/*" />
-            </label>
+            {t("admin.image")}
+            <ImageField name="image" />
           </p>
         )}
         {(kind === "buttons" || kind === "hero") &&
@@ -351,7 +342,7 @@ export default function AdminSections() {
     reorder(next);
   }
 
-  const tab = (code: Page, label: MessageKey) => ({ to: `/admin/sections/${code}`, label: t(label), active: page === code });
+  const tab = (code: Page, label: MessageKey) => ({ to: `/admin/site/${code}`, label: t(label), active: page === code });
   return (
     <Layout>
       <PitchBanner

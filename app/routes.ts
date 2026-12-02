@@ -5,7 +5,7 @@ export default [
   route("en", "routes/home.tsx", { id: "home-en" }),
   route("adherent", "routes/adherent.tsx"),
   route("en/adherent", "routes/adherent.tsx", { id: "adherent-en" }),
-  route("admin/sections/:page", "routes/admin-sections.tsx"),
+  route("admin/site/:page", "routes/admin-sections.tsx"),
   ...["", "en/"].flatMap((p) => {
     const id = p ? "-en" : "";
     return [

@@ -24,7 +24,7 @@ export default function Adherent() {
         title={t("adherent.title")}
         actions={
           admin && (
-            <Link className="button secondary" to="/admin/sections/adherent" title={t("admin.edit")}>
+            <Link className="button secondary" to="/admin/site/adherent" title={t("admin.edit")}>
               <span aria-hidden="true">✎</span> <span className="label">{t("admin.edit")}</span>
             </Link>
           )

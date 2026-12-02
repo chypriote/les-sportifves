@@ -94,3 +94,25 @@ export async function listLinkedSections(d1: D1Database, page: Page, organizatio
   const url = joinFormUrl(organization, (await getCurrentSeason(d1))?.helloassoFormSlug ?? null);
   return (await listSections(d1, page)).map((section) => withJoinLinks(section, url));
 }
+
+// The picture of a form field: the chosen file, else the picture at the address given. Returns an error code, a File, or null when the field is empty.
+export async function readImage(form: FormData, name: string): Promise<File | "imageType" | "imageSize" | "imageUrl" | null> {
+  let file = form.get(name);
+  if (!(file instanceof File) || file.size === 0) {
+    file = null;
+    const address = String(form.get(`${name}Url`) ?? "").trim();
+    if (address) {
+      if (!/^https?:\/\//i.test(address)) return "imageUrl";
+      try {
+        const response = await fetch(address);
+        if (!response.ok) return "imageUrl";
+        const blob = await response.blob();
+        file = new File([blob], "image", { type: blob.type });
+      } catch {
+        return "imageUrl";
+      }
+    }
+  }
+  if (!file) return null;
+  return checkImage(file) ?? file;
+}
