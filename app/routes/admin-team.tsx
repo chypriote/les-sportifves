@@ -123,6 +123,7 @@ function PlayerPicker({ available, onPick }: { available: Person[]; onPick: (id:
               id={`at-picker-${m.id}`}
               role="option"
               aria-selected={i === current}
+              onMouseEnter={() => setActive(i)}
               // mousedown, not click: the click would come after the field lost its focus and closed the list.
               onMouseDown={(e) => {
                 e.preventDefault();
