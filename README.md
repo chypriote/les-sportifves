@@ -59,10 +59,10 @@ A 7-a-side Captain sees the names and numbers of all Licences at `/licences`, fo
 
 Wait List: on a Sunday Tournament's page (`/admin/tournaments/:id`) an Admin imports form 1, which also puts the men who registered for free on the Wait List, then types how many men to invite, edits the proposal and confirms. The invitation email is printed in the `npm run dev` terminal unless `MAIL_FROM` is set.
 
-Monday Sessions: Session Leads and Admins use `/sessions` to register people, invite the first n of the ordered list (15 unless an Admin changes the default on `/sessions`), edit the Invitation list and write the note. Adherents see the Invitation list and the note.
+Monday Sessions: Session Leads and Admins use `/admin/lundi` to register people, invite the first n of the ordered list (15 unless an Admin changes the default on `/admin/lundi`), edit the Invitation list and write the note. Adherents see the Invitation list and the note.
 
 New Season: at `/admin/seasons` an Admin creates the Draft Season (dates; the Team names are copied, no players or roles), prepares it at `/admin/seasons/draft` (pool, Teams, Championnat Interne) and publishes it. Past Seasons are listed on the same page.
 
 Opponents: Adherents open an Opponent page (`/opponents/:id`, linked from every Fixture) with all its Fixtures across Seasons. An Admin merges two Opponents at `/admin/opponents`. Each 7-a-side Team page shows its iCal link (`/calendar/team/<token>`) to its Captain and to Admins; the token is made on first view and cannot be reset.
 
-Championnat Interne: an Admin generates, then publishes the Fixtures at `/admin/championnat`; after that the page edits them by hand (Field, Slots, cancelled Wednesdays) and warns about imbalances. Adherents see them at `/championnat` with the one iCal link (its random part is created on first view and never reset).
+Championnat Interne: an Admin generates, then publishes the Fixtures at `/admin/calendrier-foot-5`; after that the page edits them by hand (Field, Slots, cancelled Wednesdays) and warns about imbalances. Adherents see them at `/calendrier-foot-5` with the one iCal link (its random part is created on first view and never reset).

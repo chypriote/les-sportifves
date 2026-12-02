@@ -29,10 +29,13 @@ import type { Route } from "./+types/calendar-seven";
 import { today } from "../seasons.server";
 import { dispatch, useErrorText } from "../action";
 
+// /admin/calendrier-foot-7 is the Admin page; /calendrier-foot-7 is the page Adherents see, Admins included.
+const isAdminPath = (pathname: string) => pathname.replace(/^\/en(?=\/)/, "").startsWith("/admin/");
+
 export async function loader({ request }: Route.LoaderArgs) {
-  const { view, personId } = await requireRight(request, "adherent");
   const url = new URL(request.url);
-  const isAdmin = view === "admin";
+  const isAdmin = isAdminPath(url.pathname);
+  const { personId } = await requireRight(request, isAdmin ? "admin" : "adherent");
   const data = await getFsgtCalendar(env.DB, { personId, isAdmin, tournamentId: url.searchParams.get("t"), teamId: url.searchParams.get("team") || null });
   const editing = isAdmin && url.searchParams.has("edit");
   const edited = editing && url.searchParams.get("edit") ? await fsgtTournament(env.DB, url.searchParams.get("edit")!) : null;
@@ -63,7 +66,7 @@ export async function action({ request }: Route.ActionArgs) {
   const form = await request.formData();
   const id = formText(form, "id");
   const prefix = new URL(request.url).pathname.startsWith("/en") ? "/en" : "";
-  const page = (t: string) => `${prefix}/calendrier-foot-7?t=${t}`;
+  const page = (t: string) => `${prefix}/admin/calendrier-foot-7?t=${t}`;
   return dispatch(form, {
     save: async () => {
       const input = {
@@ -129,7 +132,7 @@ export default function CalendarSeven() {
     document.getElementById("next-journee")?.scrollIntoView({ block: "start" });
   }, [selected?.id]);
   const own = (teamId: string) => ownTeamIds.includes(teamId);
-  const base = `${prefix}/calendrier-foot-7`;
+  const base = `${prefix}${data.isAdmin ? "/admin" : ""}/calendrier-foot-7`;
   const score = (home: number, away: number) => `${home} – ${away}`;
   const otherDay = (date: string, usual: string) => date !== usual && <span className="pill warn">{fmt.date(date)}</span>;
   return (

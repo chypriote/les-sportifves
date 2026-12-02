@@ -69,14 +69,14 @@ export default function Sessions() {
   const { tab, next, past, upcoming, isAdmin, editing, defaultInvitations } = useLoaderData<typeof loader>();
   const result = useActionData<typeof action>();
   const rows = tab === "past" ? past : upcoming;
-  const href = (id: string) => `${prefix}/sessions/${id}`;
+  const href = (id: string) => `${prefix}/admin/lundi/${id}`;
   return (
     <Layout>
       <PitchBanner title={t("sessions.title")} />
       {isAdmin && (
         <div className="status-bar">
           {editing ? (
-            <Form method="post" action={`${prefix}/sessions`}>
+            <Form method="post" action={`${prefix}/admin/lundi`}>
               <input type="hidden" name="intent" value="setDefault" />
               <label>
                 {t("sessions.default")} <input type="number" name="count" min={1} defaultValue={defaultInvitations ?? undefined} />
@@ -88,7 +88,7 @@ export default function Sessions() {
               <span>
                 {t("sessions.default")}: <strong>{defaultInvitations}</strong>
               </span>
-              <Link to={`${prefix}/sessions?edit=1`}>{t("sessions.edit")}</Link>
+              <Link to={`${prefix}/admin/lundi?edit=1`}>{t("sessions.edit")}</Link>
             </>
           )}
         </div>
@@ -107,7 +107,7 @@ export default function Sessions() {
       <Tabs
         label={t("sessions.title")}
         tabs={(["past", "upcoming"] as const).map((name) => ({
-          to: `${prefix}/sessions?tab=${name}`,
+          to: `${prefix}/admin/lundi?tab=${name}`,
           label: t(`sessions.tab.${name}`),
           active: name === tab,
         }))}

@@ -148,26 +148,26 @@ describe("Monday Session pages", () => {
   });
 
   it("show the registered list to Session Leads and Admins only, and the Sessions to every Adherent", async () => {
-    const out = (await call(sessionLoader, "/sessions/x", "", { id: sessionId })) as Response;
+    const out = (await call(sessionLoader, "/admin/lundi/x", "", { id: sessionId })) as Response;
     expect(out.status).toBe(401);
     for (const email of ["nobody@example.org", "gone@example.org"]) {
       const cookie = await cookieFor(email);
-      expect(((await call(sessionLoader, "/sessions/x", cookie, { id: sessionId })) as Response).status).toBe(403);
-      expect(((await call(sessionsLoader, "/sessions", cookie, {})) as Response).status).toBe(403);
+      expect(((await call(sessionLoader, "/admin/lundi/x", cookie, { id: sessionId })) as Response).status).toBe(403);
+      expect(((await call(sessionsLoader, "/admin/lundi", cookie, {})) as Response).status).toBe(403);
     }
     const adaCookie = await cookieFor("ada@example.org");
-    expect(await call(sessionLoader, "/sessions/x", adaCookie, { id: sessionId })).toMatchObject({ registered: [], canEdit: false });
+    expect(await call(sessionLoader, "/admin/lundi/x", adaCookie, { id: sessionId })).toMatchObject({ registered: [], canEdit: false });
     for (const email of ["nobody@example.org", "ada@example.org", "gone@example.org"]) {
       const cookie = await cookieFor(email);
       const add = form({ intent: "add", personId: "bob" });
-      expect(((await call(sessionAction, "/sessions/x", cookie, { id: sessionId }, add)) as Response).status).toBe(403);
+      expect(((await call(sessionAction, "/admin/lundi/x", cookie, { id: sessionId }, add)) as Response).status).toBe(403);
     }
     expect(await db.select().from(mondayRegistrations)).toHaveLength(1);
     for (const email of ["lead@example.org", "boss@example.org"]) {
       const cookie = await cookieFor(email);
-      const page = (await call(sessionLoader, "/sessions/x", cookie, { id: sessionId })) as { registered: { personId: string }[] };
+      const page = (await call(sessionLoader, "/admin/lundi/x", cookie, { id: sessionId })) as { registered: { personId: string }[] };
       expect(page.registered.map((r) => r.personId)).toEqual(["ada"]);
-      expect(await call(sessionsLoader, "/sessions", cookie, {})).toMatchObject({ sessions: expect.any(Array) });
+      expect(await call(sessionsLoader, "/admin/lundi", cookie, {})).toMatchObject({ sessions: expect.any(Array) });
     }
   });
 
@@ -175,31 +175,31 @@ describe("Monday Session pages", () => {
     await db.delete(sessionLeads);
     await db.insert(sessionLeads).values({ personId: "bob", seasonId: "s2" });
     const cookie = await cookieFor("bob@example.org");
-    expect(await call(sessionLoader, "/sessions/x", cookie, { id: sessionId })).toMatchObject({ registered: [], canEdit: false });
+    expect(await call(sessionLoader, "/admin/lundi/x", cookie, { id: sessionId })).toMatchObject({ registered: [], canEdit: false });
     const add = form({ intent: "add", personId: "ada" });
-    expect(((await call(sessionAction, "/sessions/x", cookie, { id: sessionId }, add)) as Response).status).toBe(403);
+    expect(((await call(sessionAction, "/admin/lundi/x", cookie, { id: sessionId }, add)) as Response).status).toBe(403);
   });
 
   it("let a Session Lead add and remove Adherents, and offer only current Adherents", async () => {
     const cookie = await cookieFor("lead@example.org");
-    await call(sessionAction, "/sessions/x", cookie, { id: sessionId }, form({ intent: "add", personId: "bob" }));
+    await call(sessionAction, "/admin/lundi/x", cookie, { id: sessionId }, form({ intent: "add", personId: "bob" }));
     expect((await listRegistered(env.DB, sessionId)).map((r) => r.personId)).toEqual(["ada", "bob"]);
-    expect(await call(sessionAction, "/sessions/x", cookie, { id: sessionId }, form({ intent: "add", personId: "old" }))).toEqual({
+    expect(await call(sessionAction, "/admin/lundi/x", cookie, { id: sessionId }, form({ intent: "add", personId: "old" }))).toEqual({
       error: "notAdherent",
     });
-    await call(sessionAction, "/sessions/x", cookie, { id: sessionId }, form({ intent: "remove", personId: "ada" }));
+    await call(sessionAction, "/admin/lundi/x", cookie, { id: sessionId }, form({ intent: "remove", personId: "ada" }));
     expect((await listRegistered(env.DB, sessionId)).map((r) => r.personId)).toEqual(["bob"]);
-    const page = (await call(sessionLoader, "/sessions/x", cookie, { id: sessionId })) as { candidates: { id: string }[] };
+    const page = (await call(sessionLoader, "/admin/lundi/x", cookie, { id: sessionId })) as { candidates: { id: string }[] };
     expect(page.candidates.map((c) => c.id).sort()).toEqual(["ada", "lead"]);
   });
 
   it("let only an Admin cancel a Session", async () => {
     const lead = await cookieFor("lead@example.org");
-    const denied = (await call(sessionAction, "/sessions/x", lead, { id: sessionId }, form({ intent: "cancel" }))) as Response;
+    const denied = (await call(sessionAction, "/admin/lundi/x", lead, { id: sessionId }, form({ intent: "cancel" }))) as Response;
     expect(denied.status).toBe(403);
     expect((await db.select().from(mondaySessions).where(eq(mondaySessions.id, sessionId)))[0].cancelled).toBe(false);
     const boss = await cookieFor("boss@example.org");
-    await call(sessionAction, "/sessions/x", boss, { id: sessionId }, form({ intent: "cancel" }));
+    await call(sessionAction, "/admin/lundi/x", boss, { id: sessionId }, form({ intent: "cancel" }));
     expect((await db.select().from(mondaySessions).where(eq(mondaySessions.id, sessionId)))[0].cancelled).toBe(true);
   });
 
@@ -213,7 +213,7 @@ describe("Monday Session pages", () => {
       { id: "i2", sessionId: "next", personId: "bob" },
     ]);
     const cookie = await cookieFor("ada@example.org");
-    const page = (await call(sessionsLoader, "/sessions", cookie, {})) as {
+    const page = (await call(sessionsLoader, "/admin/lundi", cookie, {})) as {
       tab: string;
       next: { id: string; invited: number; state: string };
       past: { date: string; state: string }[];
@@ -226,12 +226,12 @@ describe("Monday Session pages", () => {
     expect(page.upcoming.map((s) => [s.id, s.state])).toEqual([["next", "upcoming"], ["later", "cancelled"]]);
     expect(page.past[0].date > page.past.at(-1)!.date).toBe(true);
     expect(new Set(page.past.map((s) => s.state))).toEqual(new Set(["played"]));
-    const tab = (await call(sessionsLoader, "/sessions?tab=upcoming", cookie, {})) as typeof page;
+    const tab = (await call(sessionsLoader, "/admin/lundi?tab=upcoming", cookie, {})) as typeof page;
     expect(tab.tab).toBe("upcoming");
     // Only Admins get the default Invitation count.
     expect(page.isAdmin).toBe(false);
     expect(page.defaultInvitations).toBeNull();
-    const admin = (await call(sessionsLoader, "/sessions", await cookieFor("boss@example.org"), {})) as typeof page;
+    const admin = (await call(sessionsLoader, "/admin/lundi", await cookieFor("boss@example.org"), {})) as typeof page;
     expect(admin).toMatchObject({ isAdmin: true, defaultInvitations: 15 });
     expect(sessionState({ date: "2026-11-29", cancelled: false }, "2026-11-29")).toBe("upcoming");
     expect(sessionState({ date: "2026-11-22", cancelled: false }, "2026-11-29")).toBe("played");

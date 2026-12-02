@@ -40,11 +40,11 @@ const lead = {
 const render = (data: object) => {
   const Stub = createRoutesStub([{ id: "root", path: "*", Component: Session as () => React.ReactNode }]);
   return renderToString(
-    <Stub initialEntries={["/sessions/a"]} hydrationData={{ loaderData: { root: { headerLinks: [], view: null, identity: null, ...data } } }} />,
+    <Stub initialEntries={["/admin/lundi/a"]} hydrationData={{ loaderData: { root: { headerLinks: [], view: null, identity: null, ...data } } }} />,
   );
 };
 
-describe("/sessions/:id", () => {
+describe("/admin/lundi/:id", () => {
   it("shows an Adherent the date, the note and the participants, with nothing to edit", () => {
     const html = render(base);
     expect(html).toContain('class="pitch-banner"');
