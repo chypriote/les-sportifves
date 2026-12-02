@@ -77,11 +77,6 @@ export const ADMIN_GROUPS: readonly LinkGroup[] = [
       ["/admin/championnat", "admin.championnat.title"],
       ["/calendrier-foot-7", "calendar7.link"],
       ["/admin/opponents", "admin.opponents.title"],
-    ],
-  },
-  {
-    title: "panel.group.fields",
-    links: [
       ["/fields", "fields.link"],
       ["/admin/shoe-advice", "shoeAdvice.title"],
     ],

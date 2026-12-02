@@ -454,6 +454,10 @@ main {
   margin-left: 0;
 }
 
+.admin-nav a:hover:not([aria-current="page"]) {
+  background: var(--nav-line);
+}
+
 .admin-nav a[aria-current="page"] {
   background: var(--accent);
   color: var(--accent-ink);

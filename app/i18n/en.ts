@@ -35,7 +35,6 @@ export const en: Partial<Record<MessageKey, string>> = {
   "panel.group.events": "Events",
   "panel.group.season": "Season",
   "panel.group.site": "Site",
-  "panel.group.fields": "Fields",
   "changeRequests.title": "Change Requests",
   "changeRequests.send": "Send a Change Request",
   "changeRequests.body": "What should change?",
