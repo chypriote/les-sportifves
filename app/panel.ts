@@ -39,18 +39,13 @@ export function memberGroups(access: NavAccess | null): readonly LinkGroup[] {
       links: [
         ...(access?.calendarFive ? ([["/championnat", "calendar5.link"]] as const) : []),
         ...(access?.calendarSeven ? ([["/calendrier-foot-7", "calendar7.link"]] as const) : []),
-        ["/fields", "fields.link"],
         ["/adherents", "adherents.title"],
-        ["/adherent", "adherent.link"],
-      ],
-    },
-    {
-      title: "panel.group.also",
-      links: [
         ["/teams", "teams.title"],
         ["/sessions", "sessions.link"],
         ["/tournaments", "tournaments.title"],
         ["/open-events", "openEvents.title"],
+        ["/fields", "fields.link"],
+        ["/adherent", "adherent.link"],
       ],
     },
   ];
@@ -62,14 +57,16 @@ export const ADMIN_GROUPS: readonly LinkGroup[] = [
     links: [
       ["/admin/people", "admin.people.title"],
       ["/admin/payments", "admin.payments.title"],
-      ["/admin/change-requests", "changeRequests.title"],
+      ["/admin/licences", "licences.title"],
       ["/admin/certificates", "docs.missing.link"],
+      ["/admin/change-requests", "changeRequests.title"],
     ],
   },
   {
     title: "panel.group.events",
     links: [
       ["/admin/tournaments", "admin.tournaments.title"],
+      ["/sessions", "sessions.link"],
       ["/admin/open-events", "admin.openEvents.title"],
     ],
   },
@@ -78,16 +75,22 @@ export const ADMIN_GROUPS: readonly LinkGroup[] = [
     links: [
       ["/admin/teams", "admin.teams.title"],
       ["/admin/championnat", "admin.championnat.title"],
+      ["/calendrier-foot-7", "calendar7.link"],
       ["/admin/opponents", "admin.opponents.title"],
-      ["/admin/licences", "licences.title"],
-      ["/admin/seasons", "admin.seasons.title"],
+    ],
+  },
+  {
+    title: "panel.group.fields",
+    links: [
+      ["/fields", "fields.link"],
+      ["/admin/shoe-advice", "shoeAdvice.title"],
     ],
   },
   {
     title: "panel.group.site",
     links: [
       ["/admin/sections/public", "admin.title"],
-      ["/admin/shoe-advice", "shoeAdvice.title"],
+      ["/admin/seasons", "admin.seasons.title"],
       ["/admin/vault", "vault.title"],
     ],
   },
