@@ -55,8 +55,6 @@ Every page the app has today, for the design pass. Source: `app/routes.ts`. Mock
 | `/opponents/:id` | One FSGT opponent Team and its history. |
 | `/tournaments` | Sunday Tournaments: dates, Participations, Wait List. |
 | `/open-events` | Open Events (one-off events). |
-| `/admin/lundi` | Monday Sessions: list of dates. |
-| `/admin/lundi/:id` | One Monday Session: Invitation list. Session Leads also edit the registered list and the Invitation list. |
 | `/payments` | Own Payments. |
 | `/fields` | Fields (grounds): list. |
 | `/fields/:id` | One Field: address, guide, photos. |
@@ -78,6 +76,8 @@ Every page the app has today, for the design pass. Source: `app/routes.ts`. Mock
 | `/admin/fixtures/:id` | Edit a Fixture and its score. |
 | `/admin/opponents` | FSGT opponent Teams. |
 | `/admin/calendrier-foot-7` | Same page with the Admin tools: create and edit Tournaments, publish, update from the FSGT website, link names (#262). |
+| `/admin/lundi` | Monday Sessions: list of dates (Admins only, Nico 2026-12-02). |
+| `/admin/lundi/:id` | One Monday Session: registered list, Invitation list, note. |
 | `/admin/calendrier-foot-5` | Generate and publish the Championnat Interne. |
 | `/admin/tournaments` | Sunday Tournaments: create, list. |
 | `/admin/tournaments/:id` | One Sunday Tournament: Participations, Wait List, Sunday Teams. |
@@ -95,7 +95,7 @@ Every page the app has today, for the design pass. Source: `app/routes.ts`. Mock
 | `/admin/shoe-advice`, `/admin/shoe-advice/new`, `/admin/shoe-advice/:id` | List, create and edit shoe advice records (#248). |
 | `/admin/vault` | Vault: list of Shared Logins; add, edit, Show, Copy, restore a version and delete on the same page; "Deleted" section (#104). Built after version 1. |
 
-Admins also see every Adherent page. `/admin/lundi` shows them the default Invitation count.
+Every `/admin/*` page is Admin only. `/admin/lundi` shows the default Invitation count.
 
 ## No screen (not for design)
 

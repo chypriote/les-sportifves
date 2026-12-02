@@ -24,8 +24,8 @@ import { today } from "../seasons.server";
 import { dispatch, type NoError, useErrorText } from "../action";
 
 export async function loader({ request, params }: Route.LoaderArgs) {
-  const viewer = await requireRight(request, "adherent");
-  const isAdmin = viewer.view === "admin";
+  const viewer = await requireRight(request, "admin");
+  const isAdmin = true;
   const canEdit = can(viewer, "sessions");
   const page = await getSessionPage(env.DB, params.id, today(), { canEdit, isAdmin });
   if (!page) throw new Response("Not found", { status: 404 });
@@ -33,7 +33,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
 }
 
 export async function action({ request, params }: Route.ActionArgs) {
-  const access = await requireRight(request, "sessions");
+  const access = await requireRight(request, "admin");
   const form = await request.formData();
   const text = (name: string) => formText(form, name);
   return dispatch(form, {

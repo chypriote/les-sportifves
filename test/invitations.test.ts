@@ -236,15 +236,12 @@ describe("Monday Session pages for each viewer", () => {
     await saveNote(env.DB, "a", "lead", "Bring bibs");
   });
 
-  it("show Adherents the Invitation list in short form and the note, nothing else", async () => {
-    const page = (await call(sessionLoader, await cookieFor("cy@example.org"), { id: "a" })) as Page;
-    expect(page.invited.map((i) => i.name)).toEqual(["ada X", "bob X"]);
-    expect(page.invited.every((i) => i.personId === undefined)).toBe(true);
-    expect(page.note).toMatchObject({ text: "Bring bibs", savedBy: "Lea D" });
-    expect(page.registered).toEqual([]);
-    expect(page.canEdit).toBe(false);
-    expect(page.adherentCounts).toBeUndefined();
-    expect(((await call(sessionsLoader, await cookieFor("cy@example.org"), {})) as { sessions: unknown[] }).sessions.length).toBeGreaterThan(4);
+  it("keep Adherents and Session Leads off the Monday Session pages", async () => {
+    for (const email of ["cy@example.org", "lead@example.org"]) {
+      const cookie = await cookieFor(email);
+      expect(((await call(sessionLoader, cookie, { id: "a" })) as Response).status).toBe(403);
+      expect(((await call(sessionsLoader, cookie, {})) as Response).status).toBe(403);
+    }
   });
 
   it("keep Adherents from changing anything, and Visitors out", async () => {
@@ -264,19 +261,19 @@ describe("Monday Session pages for each viewer", () => {
     expect((await db.select().from(mondayInvitations)).length).toBe(2);
   });
 
-  it("show Session Leads the order and the counts, and let them invite, drop, add and write the note", async () => {
-    const cookie = await cookieFor("lead@example.org");
+  it("show the order, and let an Admin invite, drop, add and write the note", async () => {
+    const cookie = await cookieFor("boss@example.org");
     const page = (await call(sessionLoader, cookie, { id: "a" })) as Page;
     expect(page.canEdit).toBe(true);
     expect(page.registered.map((r) => r.personId)).toEqual(names);
-    expect(page.adherentCounts).toBeUndefined();
+    
     await call(sessionAction, cookie, { id: "a" }, form({ intent: "inviteFirst", count: "3" }));
     expect((await db.select().from(mondayInvitations)).length).toBe(3);
     await call(sessionAction, cookie, { id: "a" }, form({ intent: "uninvite", personId: "ada" }));
     await call(sessionAction, cookie, { id: "a" }, form({ intent: "invite", personId: "ed" }));
     expect((await db.select().from(mondayInvitations).where(eq(mondayInvitations.sessionId, "a"))).map((r) => r.personId).sort()).toEqual(["bob", "cy", "ed"]);
     await call(sessionAction, cookie, { id: "a" }, form({ intent: "saveNote", note: "New note" }));
-    expect((await db.select().from(mondaySessions).where(eq(mondaySessions.id, "a")))[0]).toMatchObject({ note: "New note", noteSavedBy: "lead" });
+    expect((await db.select().from(mondaySessions).where(eq(mondaySessions.id, "a")))[0]).toMatchObject({ note: "New note", noteSavedBy: "boss" });
   });
 
   it("show Admins each Adherent's count, and let only them change the default", async () => {
@@ -290,9 +287,9 @@ describe("Monday Session pages for each viewer", () => {
     expect(list.defaultInvitations).toBe(4);
   });
 
-  it("use the default number when a Session Lead invites without typing one", async () => {
+  it("use the default number when an Admin invites without typing one", async () => {
     await setDefaultInvitations(env.DB, 4);
-    const cookie = await cookieFor("lead@example.org");
+    const cookie = await cookieFor("boss@example.org");
     await call(sessionAction, cookie, { id: "a" }, form({ intent: "inviteFirst", count: "" }));
     expect((await db.select().from(mondayInvitations)).length).toBe(4);
   });
