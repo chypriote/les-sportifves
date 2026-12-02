@@ -5539,8 +5539,20 @@ button.danger.filled {
 }
 
 .at-players-head input[type="search"] {
-  width: auto;
-  max-width: 60%;
+  flex: none;
+  width: 280px;
+  margin-top: 0;
+  border-color: var(--mute);
+}
+
+@media (max-width: 760px) {
+  .at-players-head {
+    flex-wrap: wrap;
+  }
+
+  .at-players-head input[type="search"] {
+    width: 100%;
+  }
 }
 
 .at-name .at-sub {
