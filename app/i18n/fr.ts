@@ -26,7 +26,6 @@ export const fr = {
   "panel.group.events": "Événements",
   "panel.group.season": "Saison",
   "panel.group.site": "Site",
-  "panel.group.fields": "Terrains",
   "view.visitor": "Vue Visiteur",
   "view.adherent": "Vue Adhérent",
   "view.admin": "Vue Admin",
