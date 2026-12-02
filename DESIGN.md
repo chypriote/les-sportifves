@@ -229,6 +229,7 @@ Extracted from the 40 chosen mockups in the last pass before the page build (#26
 | Régularité pill | Foot à 5 only. The HelloAsso answer, short, 5 pills: "Tjs" (Tout le temps) positive, "Svt" (Régulièrement) positive, "1/2" (Une fois sur deux) warning, "Parf" (De temps en temps) warning, "Rare" (Rarement) neutral, "–" when not answered. The full HelloAsso text where the space is wide (a Team card from 400px, the pool table on desktop) and in the tooltip. | Draft Season |
 | Link icon | 15px, `pill-ink` when set, `warn-ink` when missing, `mute` when optional and empty; tooltip says which. | Admin Tournaments, Open Events, Seasons |
 | Initials circle | Round, initials. In the Team colour on a Team page, with a text colour that stays readable; navy with mint text elsewhere. | Navbar, `/me`, Team pages |
+| Icon size | Three sizes, set on the `svg` by one class, never a literal `width`. Count: 14px, next to 12px text. Mark (role, archive, link status): 15px, left of or beside a name. Glyph in an icon button: 18px, in the 32px box. Section icons (112px) are illustrations, not UI icons. | Every icon |
 | Tooltip | `nav` box, `nav-ink` text, 11px, 6px corners. One component; no native `title`. | Every icon |
 
 ### Controls
