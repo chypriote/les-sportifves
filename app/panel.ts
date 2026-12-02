@@ -37,11 +37,11 @@ export function memberGroups(access: NavAccess | null): readonly LinkGroup[] {
     {
       title: "panel.group.club",
       links: [
-        ...(access?.calendarFive ? ([["/championnat", "calendar5.link"]] as const) : []),
+        ...(access?.calendarFive ? ([["/calendrier-foot-5", "calendar5.link"]] as const) : []),
         ...(access?.calendarSeven ? ([["/calendrier-foot-7", "calendar7.link"]] as const) : []),
         ["/adherents", "adherents.title"],
         ["/teams", "teams.title"],
-        ["/sessions", "sessions.link"],
+        ["/admin/lundi", "sessions.link"],
         ["/tournaments", "tournaments.title"],
         ["/open-events", "openEvents.title"],
         ["/fields", "fields.link"],
@@ -66,7 +66,7 @@ export const ADMIN_GROUPS: readonly LinkGroup[] = [
     title: "panel.group.events",
     links: [
       ["/admin/tournaments", "admin.tournaments.title"],
-      ["/sessions", "sessions.link"],
+      ["/admin/lundi", "sessions.link"],
       ["/admin/open-events", "admin.openEvents.title"],
     ],
   },
@@ -74,8 +74,8 @@ export const ADMIN_GROUPS: readonly LinkGroup[] = [
     title: "panel.group.season",
     links: [
       ["/admin/teams", "admin.teams.title"],
-      ["/admin/championnat", "admin.championnat.title"],
-      ["/calendrier-foot-7", "calendar7.link"],
+      ["/admin/calendrier-foot-5", "admin.championnat.title"],
+      ["/admin/calendrier-foot-7", "calendar7.link"],
       ["/admin/opponents", "admin.opponents.title"],
       ["/fields", "fields.link"],
       ["/admin/shoe-advice", "shoeAdvice.title"],

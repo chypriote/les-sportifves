@@ -221,7 +221,7 @@ describe("the note", () => {
 
 describe("Monday Session pages for each viewer", () => {
   const form = formData;
-  const call = (fn: unknown, cookie: string, params: Record<string, string>, body?: FormData) => callRoute(fn, { path: "/sessions/x", cookie, params }, body);
+  const call = (fn: unknown, cookie: string, params: Record<string, string>, body?: FormData) => callRoute(fn, { path: "/admin/lundi/x", cookie, params }, body);
   type Page = {
     registered: { personId: string; count: number }[];
     invited: { name: string; personId?: string }[];

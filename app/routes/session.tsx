@@ -190,7 +190,7 @@ export default function Session() {
   return (
     <Layout>
       <p>
-        <Link className="back-link" to={`${prefix}/sessions`}>
+        <Link className="back-link" to={`${prefix}/admin/lundi`}>
           ‹ {t("sessions.title")}
         </Link>
       </p>

@@ -290,7 +290,7 @@ export default function AdminSeasonDraft() {
       )}
       <FormatStep n={1} format="five" people={pool} teams={teams} open={openFive} />
       <FormatStep n={2} format="seven" people={pool} teams={teams} open={!openFive} />
-      <Link className="draft-step step-link" to={`${prefix}/admin/championnat?season=${draft.id}`}>
+      <Link className="draft-step step-link" to={`${prefix}/admin/calendrier-foot-5?season=${draft.id}`}>
         <span className="pill">3</span> <span className="step-title">{t("draft.step.championnat")}</span>
       </Link>
       <Link className="draft-step step-link" to={`${prefix}/admin/licences`}>

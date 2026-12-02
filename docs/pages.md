@@ -50,13 +50,13 @@ Every page the app has today, for the design pass. Source: `app/routes.ts`. Mock
 | `/adherents` | List of Adherents: first name, first letter of surname, Team, last 4 digits of phone. |
 | `/teams` | List of Teams of the current Season. |
 | `/teams/:id` | One Team: players, Fixtures. Captains of that Team see more (phones). |
-| `/championnat` | Championnat Interne: Fixtures and results. |
-| `/calendrier-foot-7` | Foot à 7 calendar: the FSGT Fixtures of a Tournament, by Journée, and the ranking (#272). Admins update it from the FSGT website (#262). |
+| `/calendrier-foot-5` | Championnat Interne: Fixtures and results. |
+| `/calendrier-foot-7` | Foot à 7 calendar: the published FSGT Fixtures of a Tournament, by Journée, and the ranking (#272). Read-only, for Admins too. |
 | `/opponents/:id` | One FSGT opponent Team and its history. |
 | `/tournaments` | Sunday Tournaments: dates, Participations, Wait List. |
 | `/open-events` | Open Events (one-off events). |
-| `/sessions` | Monday Sessions: list of dates. |
-| `/sessions/:id` | One Monday Session: Invitation list. Session Leads also edit the registered list and the Invitation list. |
+| `/admin/lundi` | Monday Sessions: list of dates. |
+| `/admin/lundi/:id` | One Monday Session: Invitation list. Session Leads also edit the registered list and the Invitation list. |
 | `/payments` | Own Payments. |
 | `/fields` | Fields (grounds): list. |
 | `/fields/:id` | One Field: address, guide, photos. |
@@ -77,7 +77,8 @@ Every page the app has today, for the design pass. Source: `app/routes.ts`. Mock
 | `/admin/teams/:teamId/fixtures/new` | Add a Fixture to a 7-a-side Team. |
 | `/admin/fixtures/:id` | Edit a Fixture and its score. |
 | `/admin/opponents` | FSGT opponent Teams. |
-| `/admin/championnat` | Generate and publish the Championnat Interne. |
+| `/admin/calendrier-foot-7` | Same page with the Admin tools: create and edit Tournaments, publish, update from the FSGT website, link names (#262). |
+| `/admin/calendrier-foot-5` | Generate and publish the Championnat Interne. |
 | `/admin/tournaments` | Sunday Tournaments: create, list. |
 | `/admin/tournaments/:id` | One Sunday Tournament: Participations, Wait List, Sunday Teams. |
 | `/admin/open-events` | Create and edit Open Events. |
@@ -94,7 +95,7 @@ Every page the app has today, for the design pass. Source: `app/routes.ts`. Mock
 | `/admin/shoe-advice`, `/admin/shoe-advice/new`, `/admin/shoe-advice/:id` | List, create and edit shoe advice records (#248). |
 | `/admin/vault` | Vault: list of Shared Logins; add, edit, Show, Copy, restore a version and delete on the same page; "Deleted" section (#104). Built after version 1. |
 
-Admins also see every Adherent page. `/sessions` shows them the default Invitation count.
+Admins also see every Adherent page. `/admin/lundi` shows them the default Invitation count.
 
 ## No screen (not for design)
 
@@ -157,7 +158,7 @@ Admins also see every Adherent page. `/sessions` shows them the default Invitati
   - Phones show only to Captains of that Team and Admins (spec part 3). Players without that right see names only.
   - Below, "Calendrier de l'équipe" (7-a-side Captain and Admins only): the iCal link and the button "Copier le lien" on the same line.
 
-- `/championnat` Championnat Interne, menu name "Calendrier foot à 5" (#136). **Chosen by Nico: option A, one card per Wednesday.** Mockup: https://claude.ai/artifact/XgArmQ39drL256B9ay5BTs
+- `/calendrier-foot-5` Championnat Interne, menu name "Calendrier foot à 5" (#136). **Chosen by Nico: option A, one card per Wednesday.** Mockup: https://claude.ai/artifact/XgArmQ39drL256B9ay5BTs
   - One card per Wednesday, in date order. Each card lists the Fixtures, then a "Repos" line with the resting Teams (Team jersey and name). A cancelled Wednesday shows its reason instead. The card grows if a Wednesday has more slots or other Fields.
   - Fixtures follow each other by Field, then by hour: all games at one Field are together, in time order (for example "Gymnase X" 20h and 21h, then "Stadium Y" 20h15). The Field name is a link to its Field page. It keeps the muted text colour and shows the underline only on hover.
   - Each Fixture row: time and Field on the left; the two Teams balanced on each side of "vs" (first Team right-aligned, second left-aligned). The viewer's own Team is underlined. Team names are larger on the Fixture rows than on the "Repos" line.
@@ -197,14 +198,14 @@ Admins also see every Adherent page. `/sessions` shows them the default Invitati
   - "Passés": one greyed line each.
   - Links: an event has any number of links, each with a label. They show at the bottom of its card, in the Admin's order, in the same style on every row, including the next event (spec part 11). This replaces the single "S'inscrire" link.
 
-- `/sessions` Monday Sessions (#140). **Chosen by Nico: option A, next session and list.** Mockup: https://claude.ai/artifact/9dM7VNbULack6dYyQWcS2L
+- `/admin/lundi` Monday Sessions (#140). **Chosen by Nico: option A, next session and list.** Mockup: https://claude.ai/artifact/9dM7VNbULack6dYyQWcS2L
   - Header: pitch banner with the title only.
   - Admins only: a strip "Invitations par défaut" with the default Invitation count (15) and a "Modifier" link. Other people do not see it.
   - "Prochaine séance": a card with the date, time, Field and its state.
   - Below, two tabs "Passées" and "À venir", each a list: date, time and place on the left; state pill (À venir, Joué, Annulé) and participant count on the right. The count is a people icon with the number, never the word. A cancelled session is greyed. The default tab is "Passées".
   - A row opens the Monday Session page (#141).
 
-- `/sessions/:id` Monday Session (#141). **Chosen by Nico: option A, two columns.** Mockup: https://claude.ai/artifact/RD98XNGJf9v8a2VTJM4zK4
+- `/admin/lundi/:id` Monday Session (#141). **Chosen by Nico: option A, two columns.** Mockup: https://claude.ai/artifact/RD98XNGJf9v8a2VTJM4zK4
   - Adherent view: date, place, note, and the Participant.e.s list (first name and initial). Nothing to edit.
   - Session Lead view, desktop: left column "Inscrit.e.s" in priority order, with an add field and, per person, a gender mark (♀ ♂), a people icon with the session count, and a remove button. Right column "Participant.e.s" with the count, a gender tally, a "Remplir" button, a "Changer le nombre" link, and the chips; the Note card sits under it. On phone the columns stack in the same order.
   - Every person shows a gender mark. Non-binary women show ♀ and non-binary men show ♂.
@@ -277,7 +278,7 @@ Admins also see every Adherent page. `/sessions` shows them the default Invitati
   - "Résultat": status as a three-state control, "Prévu" / "Reporté" / "Annulé" (yellow for postponed, red for cancelled), a note that shows only when "Reporté", and the score as two boxes between the Team names.
   - One "Enregistrer" and one "Annuler" at the bottom.
 
-- `/admin/championnat` Admin Championnat Interne (#152). **Chosen by Nico: option A, one page that folds.** Mockup: https://claude.ai/artifact/9rkFvHJhoqg6grJxF7Txw9
+- `/admin/calendrier-foot-5` Admin Championnat Interne (#152). **Chosen by Nico: option A, one page that folds.** Mockup: https://claude.ai/artifact/9rkFvHJhoqg6grJxF7Txw9
   - Header: pitch banner with the title "Calendrier foot à 5", then a Season select. One page, top to bottom, in the order the Admin works.
   - Draft (generated, Admins only): the card "Préparer" (first and last Wednesday; default Slots, each a Field and a time; changes for one Wednesday: add, remove or change a Field), a yellow bar "Brouillon : visible des Admins seulement" with "Regénérer" and "Publier", the folded accordion "Équilibre par équipe", then one card per Wednesday as on #136.
   - "Équilibre par équipe": an accordion, folded by default. One row per Team (jersey, then name) with its opponents, Fields, Slots and Byes (Repos). Opponents, Fields and Slots are one per line with their count, most frequent first. A yellow mark shows an imbalance; it warns and never blocks (spec part 7).

@@ -69,7 +69,7 @@ describe("the viewer module", () => {
   });
 
   it("refuses the cancel of a Monday Session to a Session Lead", async () => {
-    const cancel = (email: string) => callAction(sessionAction, { intent: "cancel" }, { path: "/sessions/x", email, params: { id: "x" } });
+    const cancel = (email: string) => callAction(sessionAction, { intent: "cancel" }, { path: "/admin/lundi/x", email, params: { id: "x" } });
     expect(((await cancel("lead@example.org")) as Response).status).toBe(403);
     expect(((await cancel("plain@example.org")) as Response).status).toBe(403);
   });
