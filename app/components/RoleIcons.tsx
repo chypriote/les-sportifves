@@ -4,7 +4,7 @@ const stroke = { fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLin
 
 function Svg({ children }: { children: React.ReactNode }) {
   return (
-    <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" focusable="false">
+    <svg className="icon-mark" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
       {children}
     </svg>
   );
@@ -42,17 +42,17 @@ export function RoleIcons({ isAdmin, isCaptain, isFormer }: { isAdmin: boolean; 
   return (
     <span className="role-icons">
       {isAdmin && (
-        <span title={t("role.admin")} role="img" aria-label={t("role.admin")}>
+        <span data-tip={t("role.admin")} role="img" aria-label={t("role.admin")}>
           <ShieldIcon />
         </span>
       )}
       {isCaptain && (
-        <span className="captain-mark" title={t("role.captain")} role="img" aria-label={t("role.captain")}>
+        <span className="captain-mark" data-tip={t("role.captain")} role="img" aria-label={t("role.captain")}>
           C
         </span>
       )}
       {isFormer && (
-        <span title={t("role.former")} role="img" aria-label={t("role.former")}>
+        <span data-tip={t("role.former")} role="img" aria-label={t("role.former")}>
           <ArchiveIcon />
         </span>
       )}

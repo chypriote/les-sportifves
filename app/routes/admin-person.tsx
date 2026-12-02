@@ -1,4 +1,5 @@
 import { env } from "cloudflare:workers";
+import { IconButton } from "../components/IconButton";
 import { useEffect, useState } from "react";
 import { Form, Link, useActionData, useFetcher, useLoaderData } from "react-router";
 import { Heading } from "../components/Heading";
@@ -143,12 +144,12 @@ function NoteItem({ note }: { note: Data["notes"][number] }) {
         <strong>{note.authorName}</strong> · {fmt.date(note.createdAt)}
         {note.canEdit && mode === "view" && (
           <span className="note-actions">
-            <button type="button" className="secondary icon-button" aria-label={t("notes.edit")} onClick={() => setMode("edit")}>
+            <IconButton label={t("notes.edit")} onClick={() => setMode("edit")}>
               ✎
-            </button>
-            <button type="button" className="secondary icon-button danger" aria-label={t("notes.delete")} onClick={() => setMode("confirm")}>
+            </IconButton>
+            <IconButton label={t("notes.delete")} danger onClick={() => setMode("confirm")}>
               ×
-            </button>
+            </IconButton>
           </span>
         )}
       </p>
@@ -245,12 +246,12 @@ function PaymentItem({ payment, seasons, refused }: { payment: Data["payments"][
         </strong>
         {manual && mode === "view" && !reopened && (
           <span className="note-actions">
-            <button type="button" className="secondary icon-button" aria-label={t("payment.edit")} onClick={() => setMode("edit")}>
+            <IconButton label={t("payment.edit")} onClick={() => setMode("edit")}>
               ✎
-            </button>
-            <button type="button" className="secondary icon-button danger" aria-label={t("payment.delete")} onClick={() => setMode("confirm")}>
+            </IconButton>
+            <IconButton label={t("payment.delete")} danger onClick={() => setMode("confirm")}>
               ×
-            </button>
+            </IconButton>
           </span>
         )}
       </div>

@@ -1,4 +1,5 @@
 import { env } from "cloudflare:workers";
+import { IconButton } from "../components/IconButton";
 import { Link, useLoaderData } from "react-router";
 import { Layout } from "../components/Layout";
 import { PitchBanner } from "../components/PitchBanner";
@@ -56,12 +57,12 @@ export default function Field() {
         <div className="field-info-address">
           <p>{field.address}</p>
           {field.mapsUrl && (
-            <a className="secondary icon-button" href={field.mapsUrl} rel="noopener noreferrer" aria-label={t("fields.maps")} title={t("fields.maps")}>
+            <IconButton label={t("fields.maps")} href={field.mapsUrl} rel="noopener noreferrer">
               <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
                 <path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z" />
                 <circle cx="12" cy="9.5" r="2.5" />
               </svg>
-            </a>
+            </IconButton>
           )}
         </div>
         <p>

@@ -1,4 +1,5 @@
 import { env } from "cloudflare:workers";
+import { IconButton } from "../components/IconButton";
 import { useState } from "react";
 import { Form, useActionData, useLoaderData } from "react-router";
 import {
@@ -63,14 +64,14 @@ const GLYPHS: Record<Glyph, string> = {
   cross: "M6 6l12 12M18 6 6 18",
 };
 
-// Icon button with a tooltip (CSS, from data-tip) and an accessible name. danger = red, for what removes.
-function IconButton({ glyph, label, danger, ...rest }: { glyph: Glyph; label: string; danger?: boolean } & React.ButtonHTMLAttributes<HTMLButtonElement>) {
+// An icon button drawn from the GLYPHS above. danger = red, for what removes.
+function GlyphButton({ glyph, label, danger, ...rest }: { glyph: Glyph; label: string; danger?: boolean } & React.ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
-    <button type="button" className={`secondary icon-button tip${danger ? " danger" : ""}`} aria-label={label} data-tip={label} {...rest}>
-      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+    <IconButton label={label} danger={danger} {...rest}>
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
         <path d={GLYPHS[glyph]} />
       </svg>
-    </button>
+    </IconButton>
   );
 }
 
@@ -139,8 +140,8 @@ function FixtureRow({ plan, game, published }: { plan: Plan; game: Plan["games"]
       </div>
       {published && mode === null && (
         <div className="fixture-tools">
-          <IconButton glyph="swap" label={t("admin.championnat.changeField")} onClick={() => setMode("field")} />
-          <IconButton glyph="trash" danger label={t("admin.championnat.removeSlot")} onClick={() => setMode("remove")} />
+          <GlyphButton glyph="swap" label={t("admin.championnat.changeField")} onClick={() => setMode("field")} />
+          <GlyphButton glyph="trash" danger label={t("admin.championnat.removeSlot")} onClick={() => setMode("remove")} />
         </div>
       )}
       {published && mode === "field" && (
@@ -176,8 +177,8 @@ function DayCard({ plan, date, published }: { plan: Plan; date: string; publishe
         {cancelled && reason && <span className="day-reason">{reason}</span>}
         {published && !cancelled && mode === null && (
           <div className="fixture-tools">
-            <IconButton glyph="plus" label={t("admin.championnat.addFixture")} onClick={() => setMode("add")} />
-            <IconButton glyph="cross" danger label={t("admin.championnat.cancelDay")} onClick={() => setMode("cancel")} />
+            <GlyphButton glyph="plus" label={t("admin.championnat.addFixture")} onClick={() => setMode("add")} />
+            <GlyphButton glyph="cross" danger label={t("admin.championnat.cancelDay")} onClick={() => setMode("cancel")} />
           </div>
         )}
       </div>

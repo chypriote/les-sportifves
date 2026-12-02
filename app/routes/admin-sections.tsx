@@ -1,4 +1,5 @@
 import { env } from "cloudflare:workers";
+import { IconButton } from "../components/IconButton";
 import { useEffect, useState, type DragEvent } from "react";
 import { useFetcher, useLoaderData } from "react-router";
 import { Layout } from "../components/Layout";
@@ -425,15 +426,9 @@ export default function AdminSections() {
               ) : (
                 <span className="pill grey" title={t("admin.en.off")}>EN</span>
               )}
-              <button
-                type="button"
-                className="icon-button secondary"
-                aria-label={t("admin.row.edit")}
-                aria-expanded={open === section.id}
-                onClick={() => setOpen(open === section.id ? null : section.id)}
-              >
+              <IconButton label={t("admin.row.edit")} aria-expanded={open === section.id} onClick={() => setOpen(open === section.id ? null : section.id)}>
                 ✎
-              </button>
+              </IconButton>
             </div>
             {open === section.id && <SectionForm section={section} adding={false} onClose={() => setOpen(null)} />}
           </li>

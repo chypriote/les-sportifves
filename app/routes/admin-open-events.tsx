@@ -1,4 +1,5 @@
 import { env } from "cloudflare:workers";
+import { IconButton } from "../components/IconButton";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useFetcher, useLoaderData } from "react-router";
 import { Layout } from "../components/Layout";
@@ -42,7 +43,7 @@ type Event = OpenEventView;
 
 function Glyph({ children }: { children: ReactNode }) {
   return (
-    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg className="icon-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       {children}
     </svg>
   );
@@ -119,9 +120,9 @@ function EventForm({ event, onDone }: { event: Event | null; onDone: () => void 
               </span>
               <input name="linkLabel" value={l.label} onChange={(e) => update(l.key, { label: e.target.value })} placeholder={t("openEvent.linkLabel")} aria-label={t("openEvent.linkLabel")} />
               <input name="linkUrl" type="url" value={l.url} onChange={(e) => update(l.key, { url: e.target.value })} placeholder="https://" aria-label={t("openEvent.linkUrl")} />
-              <button type="button" className="secondary icon-button" aria-label={t("openEvent.removeLink")} onClick={() => setLinks((ls) => ls.filter((x) => x.key !== l.key))}>
+              <IconButton label={t("openEvent.removeLink")} onClick={() => setLinks((ls) => ls.filter((x) => x.key !== l.key))}>
                 <TrashGlyph />
-              </button>
+              </IconButton>
             </li>
           ))}
         </ul>
@@ -181,9 +182,9 @@ export default function AdminOpenEvents() {
       />
       <div className="tool-line">
         <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("openEvent.search")} aria-label={t("openEvent.search")} />
-        <button type="button" className="secondary icon-button" aria-pressed={showPast} aria-label={t("openEvent.showPast")} onClick={() => setShowPast(!showPast)}>
+        <IconButton label={t("openEvent.showPast")} aria-pressed={showPast} onClick={() => setShowPast(!showPast)}>
           <ArchiveIcon />
-        </button>
+        </IconButton>
       </div>
       <ul className="admin-event-cards">
         {editing === "new" && (
@@ -212,9 +213,9 @@ export default function AdminOpenEvents() {
                     <span className="admin-event-count" aria-label={`${t("openEvent.linkCount")} : ${e.links.length}`}>
                       <LinkGlyph /> {e.links.length}
                     </span>
-                    <button type="button" className="secondary icon-button" aria-label={t("openEvent.edit")} onClick={() => setEditing(e.id)}>
+                    <IconButton label={t("openEvent.edit")} onClick={() => setEditing(e.id)}>
                       <PencilGlyph />
-                    </button>
+                    </IconButton>
                   </div>
                 </div>
               )}

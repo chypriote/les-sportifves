@@ -1,4 +1,5 @@
 import { env } from "cloudflare:workers";
+import { IconButton } from "../components/IconButton";
 import { Fragment, useState } from "react";
 import { Form, Link, useActionData, useLoaderData } from "react-router";
 import { Layout } from "../components/Layout";
@@ -185,11 +186,11 @@ export default function AdminPayments() {
                   </td>
                   <td>
                     {p.manualType === null && (
-                      <button type="button" className="secondary icon-button" aria-label={t("payment.edit")} title={t("payment.edit")} onClick={() => setEditing(p.id)}>
+                      <IconButton label={t("payment.edit")} onClick={() => setEditing(p.id)}>
                         <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false" {...stroke}>
                           <path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4" />
                         </svg>
-                      </button>
+                      </IconButton>
                     )}
                   </td>
                 </tr>

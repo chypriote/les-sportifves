@@ -1589,6 +1589,7 @@ input[type="radio"] {
   gap: var(--space-1);
   color: var(--mute);
   font-size: 13px;
+  line-height: 1;
 }
 
 .team-count-number {
@@ -2925,19 +2926,22 @@ summary .count {
   height: 14px;
 }
 
-.icon-button.tip {
-  position: relative;
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  border: 1px solid var(--field-line);
-  border-radius: 6px;
-  color: var(--ink);
+/* Icon sizes (DESIGN.md "Icon size"): count 22px, mark 18px, icon button glyph 18px. */
+.icon-count {
+  flex: none;
+  width: 22px;
+  height: 22px;
 }
 
-.icon-button.tip.danger {
-  color: var(--danger);
-  border-color: var(--danger);
+.icon-mark {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+
+.icon-button svg {
+  width: 18px;
+  height: 18px;
 }
 
 @media (max-width: 760px) {
@@ -3950,6 +3954,7 @@ button.captain-mark.unset {
   gap: var(--space-1);
   color: var(--mute);
   font: 600 12px var(--body);
+  line-height: 1;
 }
 
 /* /sessions/:id */
@@ -4173,11 +4178,6 @@ span.tick:not(:empty) {
 .tournament-table .people-count {
   font-size: 15px;
   gap: var(--space-2);
-}
-
-.tournament-table .people-count svg {
-  width: 20px;
-  height: 20px;
 }
 
 .tournament-table .row-end {
@@ -4826,7 +4826,9 @@ button.danger-fill {
 
 /* Admin Teams list: tooltip on the archive icon, table on desktop and cards on phone. */
 .icon-button {
-  padding: 8px;
+  min-width: 32px;
+  min-height: 32px;
+  padding: 0 7px;
   display: inline-flex;
   align-items: center;
   justify-content: center;

@@ -1,4 +1,5 @@
 import { env } from "cloudflare:workers";
+import { IconButton } from "../components/IconButton";
 import { useState } from "react";
 import { Form, Link, useActionData, useLoaderData } from "react-router";
 import { CopyLinkButton } from "../components/CopyLinkButton";
@@ -82,7 +83,7 @@ const svg = { viewBox: "0 0 24 24", width: 15, height: 15, fill: "none", stroke:
 
 function LinkIcon({ linked, label }: { linked: boolean; label: string }) {
   return (
-    <span className={linked ? "link-icon linked" : "link-icon missing"} role="img" aria-label={label} title={label}>
+    <span className={linked ? "link-icon linked" : "link-icon missing"} role="img" aria-label={label} data-tip={label}>
       <svg {...svg}>
         <path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1" />
         <path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" />
@@ -142,11 +143,11 @@ function SeasonCard({ season, organization, children }: { season: Overview; orga
             <LinkIcon linked={!!link} label={t(link ? "seasons.linked" : "seasons.notLinked")} />
             <span className="season-link-text">{link || t("seasons.notLinked")}</span>
             {link && <CopyLinkButton label={t("seasons.copyLink")} value={link} />}
-            <button type="button" className="secondary icon-button" aria-label={t("seasons.edit")} title={t("seasons.edit")} onClick={() => setEditing(true)}>
+            <IconButton label={t("seasons.edit")} onClick={() => setEditing(true)}>
               <svg {...svg} width={18} height={18}>
                 <path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" />
               </svg>
-            </button>
+            </IconButton>
           </div>
           {season.prices.length > 0 && (
             <Form method="post">
