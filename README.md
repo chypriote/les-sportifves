@@ -46,7 +46,7 @@ npx wrangler secret put VAULT_KEY
 
 `BETTER_AUTH_SECRET`: a long random value (`node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`). `TURNSTILE_SECRET_KEY`: the test value in `.dev.vars.example` until the real pair exists.
 
-Sections: an Admin edits the pages at `/admin/sections/public` and `/admin/sections/adherent`. Images go to the R2 binding `FILES` (simulated locally by `npm run dev`; create the bucket `les-sportifves-files` in Cloudflare before deploying).
+Sections: an Admin edits the pages at `/admin/site/public` and `/admin/site/adherent`. Images go to the R2 binding `FILES` (simulated locally by `npm run dev`; create the bucket `les-sportifves-files` in Cloudflare before deploying).
 
 HelloAsso import: an Admin sets the membership form of a Season at `/admin/seasons` and runs the import there. It needs three secrets, `HELLOASSO_CLIENT_ID`, `HELLOASSO_CLIENT_SECRET` and `HELLOASSO_ORGANIZATION` (see `.dev.vars.example`; on Cloudflare, `wrangler secret put`). Tests use recorded answers and need no key.
 

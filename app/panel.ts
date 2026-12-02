@@ -83,7 +83,7 @@ export const ADMIN_GROUPS: readonly LinkGroup[] = [
   {
     title: "panel.group.site",
     links: [
-      ["/admin/sections/public", "admin.title"],
+      ["/admin/site/public", "admin.title"],
       ["/admin/seasons", "admin.seasons.title"],
       ["/admin/vault", "vault.title"],
     ],

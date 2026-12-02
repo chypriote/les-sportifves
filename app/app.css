@@ -1240,8 +1240,9 @@ input[type="radio"] {
   max-width: none;
 }
 
-/* Press: two columns of cards, the logo on the left. */
+/* Press: small cards side by side, 3 to 4 per row on desktop, the logo above the quote. */
 .public .s-press ul {
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
   gap: 16px;
   text-align: left;
 }
@@ -1255,7 +1256,8 @@ input[type="radio"] {
 
 .public .s-press li a {
   display: flex;
-  gap: 16px;
+  flex-direction: column;
+  gap: 12px;
   align-items: flex-start;
 }
 
@@ -1270,7 +1272,7 @@ input[type="radio"] {
 .public .s-press li p {
   margin: 0;
   max-width: none;
-  font-size: 15px;
+  font-size: 14px;
   text-align: left;
 }
 
@@ -2255,6 +2257,25 @@ summary .summary-state {
 
 .fixture-teams {
   flex: 1;
+}
+
+.image-field {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.image-drop {
+  padding: var(--space-4);
+  border: 1px dashed var(--placeholder);
+  border-radius: 8px;
+  color: var(--mute);
+  text-align: center;
+}
+
+.image-drop.over,
+.image-drop:focus-visible {
+  border-color: var(--accent);
+  color: var(--ink);
 }
 
 .editor[data-lang="fr"] [data-lang="en"],

@@ -90,7 +90,7 @@ Every page the app has today, for the design pass. Source: `app/routes.ts`. Mock
 | `/admin/certificates` | Adherents with a missing Medical Certificate. |
 | `/admin/seasons` | Seasons: current, past, create. |
 | `/admin/seasons/draft` | Draft Season: pool of people, assign Teams and roles. |
-| `/admin/sections/:page` | Edit the Sections of the Public Page (`home`) or the Adherent Page (`adherent`). |
+| `/admin/site/:page` | Edit the Sections of the Public Page (`home`) or the Adherent Page (`adherent`). |
 | `/fields/new`, `/fields/:id/edit` | Create and edit a Field. |
 | `/admin/shoe-advice`, `/admin/shoe-advice/new`, `/admin/shoe-advice/:id` | List, create and edit shoe advice records (#248). |
 | `/admin/vault` | Vault: list of Shared Logins; add, edit, Show, Copy, restore a version and delete on the same page; "Deleted" section (#104). Built after version 1. |
@@ -359,7 +359,7 @@ Every `/admin/*` page is Admin only. `/admin/lundi` shows the default Invitation
     - The level on a person row and in the pool is the Player Level, a number from 1 to 5. The Team card shows the average Player Level with one decimal (for example "moy. 3,2") in place of the Conf, Int and Déb counts.
     - Régularité has 5 pills: green "Tjs" (Tout le temps), green "Svt" (Régulièrement), yellow "1/2" (Une fois sur deux), yellow "Parf" (De temps en temps), grey "Rare" (Rarement), "–" when not answered. The full HelloAsso text shows in the tooltip and where the space is wide.
 
-- `/admin/sections/:page` Admin Section editor (#162). **Chosen by Nico: option A, list with the edit form under the row.** Mockup: https://claude.ai/artifact/WRJH2pVnbbQukh6j31eLDz
+- `/admin/site/:page` Admin Section editor (#162). **Chosen by Nico: option A, list with the edit form under the row.** Mockup: https://claude.ai/artifact/WRJH2pVnbbQukh6j31eLDz
   - Header: pitch banner with the title "Sections du site" and an "Ajouter une section" button (an icon on phone). Two tabs: "Page publique" (`home`) and "Page adhérent.e" (`adherent`).
   - One row per Section, in page order: a grip to drag it (the order of the page), the type as a pill (Héros, Texte, Texte avec image, Liste de blocs, Citations de presse, FAQ, Vidéo, Boutons, Formulaire de contact), the title, an "EN" pill (green when the English text is filled, grey when not, with a tooltip saying the site then shows the French) and a pencil.
   - The pencil opens the form under the row, with the tabs "Français" and "English" (facultatif). The fields depend on the type. A hero has: titre, texte, libellé du bouton, lien du bouton, image. The link of a button can be "Formulaire d'adhésion de la saison" (it follows the Season, #160) or another link. Buttons on one line: "Enregistrer", "Annuler" and a red "Retirer" that asks for a confirmation.

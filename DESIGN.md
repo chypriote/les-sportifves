@@ -156,7 +156,7 @@ Extracted from the chosen Adherent and Captain designs (#125-#145, #206) and the
 | Template | Used by | Structure |
 |---|---|---|
 | Admin list | `/admin/people`, `/admin/teams`, `/admin/payments`, `/admin/change-requests`, `/admin/certificates`, `/admin/licences` | Pitch banner with the title; "Nouveau …" button on the right when the Admin creates records. One tool line (search, filter, archive icon). Table, cards on phone. Creation on its own page with a "‹ Parent" link. |
-| Edit under the row | `/admin/tournaments`, `/admin/payments`, `/admin/certificates`, `/admin/sections/:page`, `/admin/open-events` (in the card) | A pencil or upload icon opens the form under the row (under the card on phone). "Enregistrer", "Annuler" on one line; a destructive action is red. |
+| Edit under the row | `/admin/tournaments`, `/admin/payments`, `/admin/certificates`, `/admin/site/:page`, `/admin/open-events` (in the card) | A pencil or upload icon opens the form under the row (under the card on phone). "Enregistrer", "Annuler" on one line; a destructive action is red. |
 | Master-detail | `/admin/opponents`, `/admin/shoe-advice` | List card on the left (tool line, selected row green), form card of the selected record on the right. Phone: the form is its own page with "‹ Parent". |
 | Admin detail | `/admin/people/:id`, `/admin/teams/:id` | Detail template. "Modifier" turns a card into a form on the spot. Past Seasons folded, one card each. |
 | Folding workflow | `/admin/calendrier-foot-5`, `/admin/seasons/draft` | One page, top to bottom in the order the Admin works. Numbered steps fold; the step to do is open, each shows a summary on the right. |

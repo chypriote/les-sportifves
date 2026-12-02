@@ -56,7 +56,7 @@ export default function Home() {
           {view === "admin" && <Link to={`${prefixFor(lang)}/admin/lundi`}>{t("sessions.link")}</Link>}
           {view !== "visitor" && <Link to={`${prefixFor(lang)}/fields`}>{t("fields.link")}</Link>}
           <Link to={`${prefixFor(lang)}/adherent`}>{t("adherent.link")}</Link>
-          {view === "admin" && <Link to="/admin/sections/public">{t("admin.edit")}</Link>}
+          {view === "admin" && <Link to="/admin/site/public">{t("admin.edit")}</Link>}
           <Form method="post" action="/sign-out">
             <button type="submit">{t("signOut")}</button>
           </Form>
