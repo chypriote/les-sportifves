@@ -29,7 +29,7 @@ French is at `/`, English at `/en`. App texts are in `app/i18n/fr.ts` and `app/i
 
 Sign-in is by magic link. Emails (sign-in, contact form, Wait List invitation) go through the Cloudflare Email Sending binding `EMAIL` (`wrangler.jsonc`). The sender address is the `MAIL_FROM` setting (`wrangler secret put MAIL_FROM`, an address on a domain onboarded in Email Sending). Without `MAIL_FROM`, emails are printed in the server log: the `npm run dev` terminal locally, the Worker logs on Cloudflare (dashboard, or `npx wrangler tail`).
 
-Deploy: Cloudflare Workers Builds deploys on every push to `master`. Its settings: build command `npm run build`, deploy command `npm run deploy` (applies the D1 migrations, then deploys). The app answers on `https://les-sportifves.<account subdomain>.workers.dev`.
+Deploy: Cloudflare Workers Builds deploys on every push to `master`. Its settings: build command `npm run build`, deploy command `npm run deploy` (applies the D1 migrations, then deploys). The app answers on `https://les-sportifves.<account subdomain>.workers.dev` and on `https://app.les-sportifves.fr` (Worker custom domain; the zone `les-sportifves.fr` must be on Cloudflare). Links in sign-in emails use the host of the request, so no base URL setting exists.
 
 First setup, once, from this folder. The seed line is for PowerShell; in cmd use `set "ADMIN_EMAIL=you@example.org" && npm run db:seed -- --remote`. The D1 id is not a secret; put it in `wrangler.jsonc` (`database_id`) and push.
 

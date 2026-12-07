@@ -9,6 +9,12 @@
 	"vars": {
 		"TURNSTILE_SITE_KEY": "1x00000000000000000000AA"
 	},
+	"routes": [
+		{
+			"pattern": "app.les-sportifves.fr",
+			"custom_domain": true
+		}
+	],
 	"observability": {
 		"enabled": true
 	},
