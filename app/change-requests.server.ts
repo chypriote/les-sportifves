@@ -27,6 +27,7 @@ export async function listAllChangeRequests(d1: D1Database) {
       body: changeRequests.body,
       state: changeRequests.state,
       createdAt: changeRequests.createdAt,
+      doneAt: changeRequests.doneAt,
       personId: changeRequests.personId,
       firstName: people.firstName,
       surname: people.surname,
@@ -43,4 +44,14 @@ export async function markDone(d1: D1Database, id: string) {
     .where(eq(changeRequests.id, id))
     .returning({ id: changeRequests.id });
   if (!row) throw new Response(null, { status: 404 });
+}
+
+type AdminChangeRequest = Awaited<ReturnType<typeof listAllChangeRequests>>[number];
+
+const plain = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+// Done requests are hidden unless asked for; the search matches a name or a word of the request.
+export function filterChangeRequests(rows: AdminChangeRequest[], query: string, showDone: boolean) {
+  const q = plain(query.trim());
+  return rows.filter((r) => (showDone || r.state === "open") && (!q || plain(`${r.firstName} ${r.surname} ${r.body}`).includes(q)));
 }

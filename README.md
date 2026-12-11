@@ -2,8 +2,6 @@
 
 The association app. It is being rebuilt from scratch.
 
-`legacy/` holds the old Google Sheets draft. It is kept for reference only.
-
 ## Commands
 
 Node 22 or later. No Cloudflare account is needed.
@@ -20,6 +18,10 @@ npm run build       # production build
 ```
 
 Database: the schema is `app/db/schema.ts`. After changing it, run `npm run db:generate` to write a new SQL file in `migrations/`; `npm run dev` applies it to the local database.
+
+Drive load (one time, Season 2026-27; docs/spec.md part 3): export each tab of the Drive files as CSV into the folder `drive-csv/` (git-ignored: it holds Adherent data), then run `npm run drive:load` on the local database and `npm run drive:load -- --remote` on production. The Season must exist. The script reads every file first; on a row it cannot read it stops with the file and the line, and writes nothing: correct the CSV file and run again. A second run adds nothing. Files of "Adhérents": `adherents-tous.csv` (tab "Tous.tes adhérent.e.s"), `adherents-foot-5.csv`, `adherents-foot-7.csv`, `adherents-simples.csv`, `attente-foot-5.csv`, `attente-foot-7.csv`. Files of "Equipes": `equipes-foot-7.csv`, `equipes-foot-5.csv`. File of "Calendrier": `calendrier-foot-5.csv` (tab "FOOT 5 2026 - 2027"; only the Wednesdays from 23 September to 16 December 2026 are loaded). File of "Suivi inscriptions tournois dimanche": `tournois.csv`; the Sunday Tournaments of September, October and November 2026 must exist (the app makes them when the Open Events page is opened). The files of "Adhérents" are needed; each other file is loaded when it is in the folder, and the script names the files that it did not find.
+
+Homepage content: edit the homepage and upload its pictures on the local app (`npm run dev`), then run `npm run publish:homepage`. It copies the Sections of the pages "public" and "header" and their pictures from the local database and local R2 to production, and replaces the production Sections of these two pages. It uses your own `wrangler login`. Run it from the same folder as `npm run dev`.
 
 Photos go to R2 (binding `FILES`); `npm run dev` and the tests use a local copy, so no Cloudflare account is needed.
 
@@ -39,11 +41,12 @@ npx wrangler d1 migrations apply DB --remote
 $env:ADMIN_EMAIL = "you@example.org"; npm run db:seed -- --remote
 npx wrangler secret put BETTER_AUTH_SECRET
 npx wrangler secret put TURNSTILE_SECRET_KEY
+npx wrangler secret put VAULT_KEY
 ```
 
 `BETTER_AUTH_SECRET`: a long random value (`node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`). `TURNSTILE_SECRET_KEY`: the test value in `.dev.vars.example` until the real pair exists.
 
-Sections: an Admin edits the pages at `/admin/sections/public` and `/admin/sections/adherent`. Images go to the R2 binding `FILES` (simulated locally by `npm run dev`; create the bucket `les-sportifves-files` in Cloudflare before deploying).
+Sections: an Admin edits the pages at `/admin/site/public` and `/admin/site/adherent`. Images go to the R2 binding `FILES` (simulated locally by `npm run dev`; create the bucket `les-sportifves-files` in Cloudflare before deploying).
 
 HelloAsso import: an Admin sets the membership form of a Season at `/admin/seasons` and runs the import there. It needs three secrets, `HELLOASSO_CLIENT_ID`, `HELLOASSO_CLIENT_SECRET` and `HELLOASSO_ORGANIZATION` (see `.dev.vars.example`; on Cloudflare, `wrangler secret put`). Tests use recorded answers and need no key.
 
@@ -58,10 +61,10 @@ A 7-a-side Captain sees the names and numbers of all Licences at `/licences`, fo
 
 Wait List: on a Sunday Tournament's page (`/admin/tournaments/:id`) an Admin imports form 1, which also puts the men who registered for free on the Wait List, then types how many men to invite, edits the proposal and confirms. The invitation email is printed in the `npm run dev` terminal unless `MAIL_FROM` is set.
 
-Monday Sessions: Session Leads and Admins use `/sessions` to register people, invite the first n of the ordered list (15 unless an Admin changes the default on `/sessions`), edit the Invitation list and write the note. Adherents see the Invitation list and the note.
+Monday Sessions: Session Leads and Admins use `/admin/lundi` to register people, invite the first n of the ordered list (15 unless an Admin changes the default on `/admin/lundi`), edit the Invitation list and write the note. Adherents see the Invitation list and the note.
 
 New Season: at `/admin/seasons` an Admin creates the Draft Season (dates; the Team names are copied, no players or roles), prepares it at `/admin/seasons/draft` (pool, Teams, Championnat Interne) and publishes it. Past Seasons are listed on the same page.
 
 Opponents: Adherents open an Opponent page (`/opponents/:id`, linked from every Fixture) with all its Fixtures across Seasons. An Admin merges two Opponents at `/admin/opponents`. Each 7-a-side Team page shows its iCal link (`/calendar/team/<token>`) to its Captain and to Admins; the token is made on first view and cannot be reset.
 
-Championnat Interne: an Admin generates, then publishes the Fixtures at `/admin/championnat`; after that the page edits them by hand (Field, Slots, cancelled Wednesdays) and warns about imbalances. Adherents see them at `/championnat` with the one iCal link (its random part is created on first view and never reset).
+Championnat Interne: an Admin generates, then publishes the Fixtures at `/admin/calendrier-foot-5`; after that the page edits them by hand (Field, Slots, cancelled Wednesdays) and warns about imbalances. Adherents see them at `/calendrier-foot-5` with the one iCal link (its random part is created on first view and never reset).

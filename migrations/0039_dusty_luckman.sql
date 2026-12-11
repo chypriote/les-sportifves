@@ -1,0 +1,1 @@
+ALTER TABLE `championnat_cancelled_days` ADD `reason` text;

@@ -37,18 +37,26 @@ Detail: [Which platform and sign-in method do we choose?](https://github.com/chy
 ### Person record
 
 - The app keeps one record per person for all Seasons, and one Membership per Season.
-- Fields: first name, surname, email (for sign-in), phone, gender, birth date, photo, payer emails.
+- Fields: first name, surname, email (for sign-in), phone, gender, birth date, nationality, postal address (address, postal code, city), photo, payer emails.
+- Nationality is one free text. The nationality and the three address fields are optional. Admins see and edit them. An Adherent sees their own and changes them with a Change Request. No other Adherent and no Captain sees them. The address on a Licence (part 5) is a different thing.
 - Gender is one of: Woman, Man, Non-binary woman, Non-binary man.
 - Payer emails are used only to match HelloAsso Payments. They never give sign-in.
 
 ### How a Membership starts
 
-- For each Season, an Admin picks the HelloAsso membership form.
+- For each Season, an Admin picks the HelloAsso membership form. The app then lists the prices of that form. For each price, the Admin ticks the Formats that it gives: 5-a-side, 7-a-side, both or none (a simple membership). The app does not guess the Formats from the price name. When the Admin saves the ticks, each Membership of that Season takes the Formats of the price that the person paid; this replaces Formats that an Admin changed by hand.
 - The app imports the Membership Fee Payments of that form from HelloAsso and creates the Memberships at once. It matches a Payment to a person by email. A row with no clear match waits for an Admin.
 - Admins can add, edit or end a Membership by hand.
+- A Membership has its Formats: 5-a-side, 7-a-side, both or none. The import sets them from the price that the person paid. An Admin can change them on the person record, for example when a person adds or drops a Format during the Season; the Payment keeps the price that was paid.
 - The Team Preference is free text from the HelloAsso form. The app copies it to the Membership. Admins can edit it.
-- Régularité is how often a 5-a-side player can come on Wednesdays (Championnat Interne): "Tout le temps", "Régulièrement" or "De temps en temps". It is a question in the HelloAsso membership form. The app copies the answer to the Membership, for each Season. Admins can edit it. A Membership with no answer has none. It is only a help for Admins to balance Teams: no rule uses it. Admins see it in the Draft Season pool and Teams (5-a-side only) and on the person record; an Adherent sees their own and changes it with a Change Request.
-- First load: the association imports its HelloAsso export files. Past Seasons are loaded on a best-effort basis.
+- Régularité is how often a 5-a-side player can come on Wednesdays (Championnat Interne): "Tout le temps", "Régulièrement", "Une fois sur deux", "De temps en temps" or "Rarement". The list is the list of the HelloAsso form, as it is. It is a question in the HelloAsso membership form. The app copies the answer to the Membership, for each Season. Admins can edit it. A Membership with no answer has none. It is only a help for Admins to balance Teams: no rule uses it. Admins see it in the Draft Season pool and Teams (5-a-side only) and on the person record; an Adherent sees their own and changes it with a Change Request.
+- The Player Level is a number from 1 (grand débutant) to 5 (confirmé). It is a question in the HelloAsso membership form. The app copies the answer to the Membership, for each Season. Admins can edit it. A Membership with no answer has none. Admins use it to balance 5-a-side and 7-a-side Teams: no rule uses it. It follows the rule of Régularité for who sees it: Admins see it in the Draft Season and on the person record; an Adherent sees their own and changes it with a Change Request. The Level of a Sunday Tournament (part 10) is a different thing and keeps its 3 values.
+- A Membership has a "registered at" date and time. The import copies it from the HelloAsso order. For a Membership made by hand, it is the time of creation, and an Admin can edit it. Only Admins see it.
+- A Membership has a "Medical Certificate needed" value: yes, no or not known. The import sets it from the health questionnaire answer of the HelloAsso form. A Membership with no answer has "not known". Admins can edit it, for example after they read the Health Questionnaire.
+- The import reads the person fields of the form too: first name, surname, phone, gender, birth date, nationality and postal address. For a new person, it fills the record. For a known person, it fills only the fields that are empty; it never replaces a value. The email is the match key and is not compared.
+- When a form answer differs from the record of a known person, the Membership is still created at once and the person gets a mark, "form differs from record". On the person record, each field that differs shows both values, with "Keep" and "Use form answer". The mark goes away when no field is left. The Admin list of people has a filter for the mark.
+- The import drops every other answer of the form: "were you an Adherent last Season?", the promise to send a Medical Certificate, the four FSGT Licence consents (photo on the Licence, image rights, data rights, FSGT rules) and the two optional ones (commercial offers, newsletter). They stay in HelloAsso.
+- First load: the association imports its HelloAsso export files. Only Season 2026-27 is loaded; past Seasons are not. The first load fills the person fields, "registered at" and "Medical Certificate needed" where the files have the columns. For the person fields, the newest file wins and no "form differs from record" mark is set.
 
 ### How a Membership ends
 
@@ -56,13 +64,15 @@ Detail: [Which platform and sign-in method do we choose?](https://github.com/chy
 - Admins see a pro rata, for information only: Membership Fee × days left in the Season ÷ days in the Season. The app makes no refund.
 - The Membership Fee is the amount of the person's own Membership Fee Payment for that Season. A person with no matching Payment shows no pro rata.
 
-### Photo and Medical Certificate
+### Photo, Health Questionnaire and Medical Certificate
 
-- Adherents send both by email. An Admin uploads them.
+- Adherents send the three by email. An Admin uploads them.
 - A person has one photo; a new one replaces the old one.
-- A Medical Certificate belongs to one Season. The Admin types its validity date at upload.
-- Admins see all of them. An Adherent sees their own and can ask for deletion with a Change Request.
-- Admins have a list of current Adherents with no valid Medical Certificate.
+- A Health Questionnaire belongs to a Membership. An Admin marks it received or not received. An Admin can also upload its file, which marks it received; a new file replaces the old one. Marking it not received keeps the file.
+- A Medical Certificate belongs to one Season. The Admin types its validity date at upload. An Admin can upload it before the Health Questionnaire. The app does not use its validity date to tell whether it is received.
+- Admins see all of them. An Adherent sees their own and can ask for deletion with a Change Request. No other Adherent and no Captain sees them.
+- On their own record, an Adherent with no Health Questionnaire for the Season sees one line: "Health questionnaire: not received". With one, they see the Health Questionnaire, "Medical Certificate needed: yes / no / not known" and the Medical Certificate.
+- Admins have one page "Questionnaire de santé" with a list of the current Adherents. Columns: name, email (copy button on its left), Team, Health Questionnaire, Medical Certificate. The Health Questionnaire column has a received / not received switch and an upload button. The Medical Certificate column has a needed / not needed choice and, when needed, an upload button; once a certificate is uploaded it shows "received". A "to follow up" filter, on by default, keeps the Adherents with no Health Questionnaire received, or with a needed Medical Certificate that is not received. "Not known" counts as needed.
 
 ### What an Adherent sees of other Adherents
 
@@ -86,19 +96,58 @@ Detail: [Which platform and sign-in method do we choose?](https://github.com/chy
 ### Payments
 
 - A Payment is for a Membership Fee or for a Sunday Tournament. The app imports Payments from HelloAsso. The app takes no payment itself.
-- Admins see and edit all Payments. An Adherent sees their own.
+- An imported Payment keeps the name of the HelloAsso price that the person chose (for example "Early Bird foot à 5"), copied as text. It shows next to the amount. The app keeps no list of price types of its own.
+- An Admin can add a manual Payment from the person record, for example for a reimbursement. It has a person, a Season, a date, an amount and a free text type (for example "Remboursement"). The amount can be negative. It is marked "manuel".
+- A manual Payment is a record only. It creates no Membership, sets no Formats and does not change the pro rata. The app makes no refund itself.
+- An Admin can delete a manual Payment. An imported Payment cannot be deleted, because the next import would bring it back.
+- An unconfirmed Payment is one that the Drive load (below) makes from a row of the association's adherents file. It has a person, a Season, the amount, the date of the order and the price name, and no HelloAsso number. It counts as the person's Membership Fee Payment. It is marked "non confirmé".
+- When the HelloAsso import brings a Payment of the same person, Season, price name and amount as an unconfirmed Payment, it does not add a second Payment: it completes the unconfirmed one and marks it valid. An unconfirmed Payment with no match stays unconfirmed.
+- Admins see and edit all Payments. An Adherent sees their own, manual Payments included.
 
-Detail: [How do Adherents enter the app and renew each Season?](https://github.com/chypriote/les-sportifves/issues/13), [Who sees and edits each piece of data?](https://github.com/chypriote/les-sportifves/issues/9), [What do Admin notes on an Adherent hold?](https://github.com/chypriote/les-sportifves/issues/24)
+### Drive load
+
+The association kept its data of Season 2026-27 in Google Drive files. A developer loads them one time with a script, before the first HelloAsso import. There is no Admin page for it. Past Seasons are not loaded. Every other Drive document stays in Drive.
+
+- When a row has no clear match, the script stops before it writes anything.
+- Adherents file: the Adherents are the rows of the 5-a-side, 7-a-side and simple membership tabs. One email is one person. A row gives the person fields, one Membership with "registered at", Player Level, Régularité, Team Preference and "Medical Certificate needed", and one unconfirmed Payment. For this load only, the Formats come from the price name. The gender comes from the file, else from the price name; an Admin corrects it when needed.
+- A row of the two waiting list tabs gives a person record with no Membership, as for an Adherent of a past Season. It gives no Membership Wait List entry.
+- Teams file: the script makes the Teams and their players. For a Team player, the Player Level and the Régularité of this file replace those of the Adherents file; an empty cell changes nothing. Admins set the Captains by hand.
+- Championnat Interne calendar file: every Wednesday becomes published Fixtures, with the Slots of the file. The app does not generate Fixtures for this Season. The script creates a Field that the app does not have, and puts the access notes of the file in the Field description.
+- Sunday Tournament file: each mark of September, October and November 2026 becomes a Tournament Participation with no Payment and no level. A person who is not an Adherent becomes a Tournament Guest.
+
+Detail: [How do Adherents enter the app and renew each Season?](https://github.com/chypriote/les-sportifves/issues/13), [Who sees and edits each piece of data?](https://github.com/chypriote/les-sportifves/issues/9), [What do Admin notes on an Adherent hold?](https://github.com/chypriote/les-sportifves/issues/24), [Person fields and consents from the HelloAsso form](https://github.com/chypriote/les-sportifves/issues/325)
 
 ## 4. Seasons
 
 - "Create new Season" makes a Draft Season with a start date and an end date. It copies the Team names and the Fields of the current Season. Team players, Captains and Session Leads are not copied.
 - Only Admins see the Draft Season.
-- Every person with a Membership in the Draft Season is in a pool. The pool shows each person with their Teams of the previous Season, a "Captain last Season" mark, their Team Preference and, for 5-a-side, their Régularité.
+- The Draft Season has one pool for each Format. A person is in the pool of a Format when their Membership in the Draft Season has that Format. A person with a simple membership is in no pool. The pool shows each person with their Teams of the previous Season, a "Captain last Season" mark, their Team Preference, their Player Level and, for 5-a-side, their Régularité.
+- For each Format, the Draft Season shows live counts of the people with that Format: women, men, total, and how many have no Team. The app has no table of Team-size scenarios; the Admin does the division.
+- A Team shows its number of women and men and the average Player Level of its players, with one decimal. A player with no Player Level does not count in the average. The app has no target ratio and gives no warning.
+- The pool has no note of its own. The app shows when a person plays in a Team of the other Format. Other remarks go in Admin Notes.
 - In the Draft Season, Admins assign players to Teams, assign Captains and Session Leads, generate the Championnat Interne Fixtures and load Licences.
 - "Publish" makes the Draft Season the current Season. From then, a person with no Membership in it gets the Visitor view. Until publish, a person who paid early for the Draft Season and has no Membership in the current Season has the Visitor view.
 
-Detail: [How do Adherents enter the app and renew each Season?](https://github.com/chypriote/les-sportifves/issues/13)
+### "Not renewed" list
+
+- The app computes the list: each person with a Membership in the previous Season and none in the new Season. Nobody fills it by hand. Only Admins see it.
+- The list is in the Draft Season. After "Publish" it stays in the current Season, for late renewals.
+- Each row shows the name, the Teams of the previous Season, the Régularité of the previous Season, a follow-up note and a link to the person record.
+- The follow-up note is one free text per person per Season. Any Admin edits it. It is not an Admin Note: an Admin Note stays with the person across Seasons.
+- A person leaves the list when their Membership for the new Season is created.
+
+### Membership Wait List
+
+- A Membership Wait List holds the people who wait for a place in one Format for one Season. There is one list for 5-a-side and one for 7-a-side.
+- For each Season, an Admin links the HelloAsso waiting list form of each Format. The app imports the entries of these forms.
+- An entry holds the name, email, phone and registration date from the form. The app links it to a person record when the email matches. For an unknown email, an Admin can click "Create person record": the record gets the name, email and phone of the entry and has no Membership, so the person keeps the Visitor view.
+- The order is the registration date, earliest first.
+- The app sends no email. An Admin contacts the person outside the app and marks the entry "Invited".
+- The invited person pays on the membership form. The import creates the Membership, and the entry leaves the list, matched by email. An Admin can also remove an entry by hand.
+- Only Admins see the lists, in the Draft Season and in the current Season. The waiting person sees no state in the app.
+- Entries do not carry over to the next Season.
+
+Detail: [How do Adherents enter the app and renew each Season?](https://github.com/chypriote/les-sportifves/issues/13), [Grill: renewal follow-up and Membership waiting lists](https://github.com/chypriote/les-sportifves/issues/326)
 
 ## 5. Licences
 
@@ -201,12 +250,14 @@ Detail: [How does a Session Lead record Monday Session attendance?](https://gith
 - The app creates one Sunday Tournament on the first Sunday of each month of the Season. An Admin can move or cancel one.
 - Every Sunday Tournament is played on the same Field. An Admin picks that Field once, in a setting, among the Fields the association uses. Upcoming Sunday Tournaments follow the setting; past ones keep the Field they had. A Sunday Tournament has no Field input. The app blocks the delete of a Field that a Sunday Tournament uses.
 - Each Sunday Tournament has two HelloAsso forms, new every month. An Admin links them by pasting the HelloAsso link of each form, not a slug. The app accepts only a link that looks like a HelloAsso form and rejects any other text; it reads the form's identity from the link.
-  - Form 1, registration: women pay there; men join the Wait List there for free. Adherents and non-Adherents use the same form.
+  - Form 1, registration: women pay there; men join the Sunday Tournament Wait List there for free. Adherents and non-Adherents use the same form.
   - Form 2: the men's payment form.
 - Place limits stay in HelloAsso. The app keeps no place count.
 - For an Adherent, Non-binary woman follows the women rule and Non-binary man follows the men rule.
 
-### Wait List
+### Sunday Tournament Wait List
+
+In this part, "Wait List" means the Sunday Tournament Wait List. The Membership Wait List is in part 4.
 
 - Less than a week before the Sunday Tournament, an Admin types how many men to invite. The app proposes them in this order:
   1. men on the previous Sunday Tournament's Wait List who were not picked;
@@ -309,7 +360,7 @@ Detail: [How are the app's own French and English texts kept and edited?](https:
 | Change Requests | — | Creates; sees own and their state | | | | Sees all, marks done |
 | Admin Notes | — | — | — | — | — | See, write |
 | Licences | — | Own only | | Names and number of all | | Import, edit |
-| Photos, Medical Certificates | — | Own only | | | | Upload, see all |
+| Photos, Health Questionnaires, Medical Certificates | — | Own only | | | | Upload, see all |
 | Payments | — | Own only | | | | See, edit |
 | Teams and players | — | See, current Season | | | | Edit |
 | Championnat Interne Fixtures | — | See, once published; the iCal link | | | | Generate, edit |
@@ -318,7 +369,7 @@ Detail: [How are the app's own French and English texts kept and edited?](https:
 | Sunday Tournaments | Dates and Fields, on the feed | Who took part | | | | Edit; Wait List, Payments, Sunday Teams |
 | Open Events | On the feed | See | | | | Edit |
 | Vault (Shared Logins) | — | — | — | — | — | See, edit, reveal passwords |
-| Past Seasons, Draft Season | — | — | — | — | — | See, edit |
+| Past Seasons, Draft Season, "Not renewed" list, Membership Wait Lists | — | — | — | — | — | See, edit |
 
 ## 16. Platform, accounts and hand-off
 

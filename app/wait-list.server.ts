@@ -1,10 +1,11 @@
 import { and, asc, desc, eq, inArray, lt, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import type { HelloAssoClient } from "./helloasso.server";
-import { memberships, people, seasons, sundayTournaments, tournamentParticipations, waitListEntries } from "./db/schema";
+import { memberships, people, sundayTournaments, tournamentParticipations, waitListEntries } from "./db/schema";
 import type { Mailer } from "./mail.server";
 import { personForPayer, type TournamentError } from "./tournaments.server";
 import { followsWomenRule, invitationMail, orderWaitList } from "./wait-list";
+import { previousSeasonId } from "./seasons.server";
 
 export type WaitListImportResult = { waiting: number; known: number; women: number; ambiguous: number };
 
@@ -20,7 +21,7 @@ export async function importWaitList(
   const result: WaitListImportResult = { waiting: 0, known: 0, women: 0, ambiguous: 0 };
   for (const r of await client.listEventRegistrations(tournament.registrationFormSlug)) {
     if (!r.free) continue;
-    const person = await personForPayer(d1, { id: r.id, amountCents: 0, date: r.registeredAt, payer: r.payer, teamPreference: null });
+    const person = await personForPayer(d1, { id: r.id, amountCents: 0, date: r.registeredAt, payer: r.payer, teamPreference: null, playerLevel: null, regularity: null, priceName: null });
     if (!person) {
       result.ambiguous++;
       continue;
@@ -54,14 +55,7 @@ async function countingSeasonId(d1: D1Database, tournament: typeof sundayTournam
     .where(and(eq(sundayTournaments.seasonId, tournament.seasonId), lt(sundayTournaments.date, tournament.date)))
     .limit(1);
   if (earlier) return tournament.seasonId;
-  const [season] = await db.select({ startDate: seasons.startDate }).from(seasons).where(eq(seasons.id, tournament.seasonId));
-  const [previous] = await db
-    .select({ id: seasons.id })
-    .from(seasons)
-    .where(lt(seasons.startDate, season?.startDate ?? ""))
-    .orderBy(desc(seasons.startDate))
-    .limit(1);
-  return previous?.id ?? tournament.seasonId;
+  return (await previousSeasonId(d1, tournament.seasonId)) ?? tournament.seasonId;
 }
 
 export async function getWaitList(d1: D1Database, tournamentId: string) {
@@ -109,14 +103,22 @@ export async function getWaitList(d1: D1Database, tournamentId: string) {
     .innerJoin(people, eq(people.id, waitListEntries.personId))
     .where(eq(waitListEntries.tournamentId, tournamentId))
     .orderBy(asc(people.surname), asc(people.firstName));
-  const withRank = rows.map((r) => ({ ...r, sundays: counts.get(r.personId) ?? 0, carriedOver: notPicked.has(r.personId) }));
+  const paid = new Set(
+    (
+      await db
+        .select({ personId: tournamentParticipations.personId })
+        .from(tournamentParticipations)
+        .where(eq(tournamentParticipations.tournamentId, tournamentId))
+    ).map((r) => r.personId),
+  );
+  const withRank = rows.map((r) => ({ ...r, sundays: counts.get(r.personId) ?? 0, carriedOver: notPicked.has(r.personId), paid: paid.has(r.personId) }));
   return {
     waiting: orderWaitList(withRank.filter((r) => r.status === "waiting")),
     invited: withRank.filter((r) => r.status === "invited"),
   };
 }
 
-export type InviteResult = { invited: number; noEmail: number } | { error: TournamentError };
+export type InviteResult = { invited: number; noEmail: number } | { error: TournamentError | "entry" };
 
 export async function inviteFromWaitList(
   d1: D1Database,
@@ -156,4 +158,19 @@ export async function removeFromWaitList(d1: D1Database, entryId: string): Promi
   if (!row) return { error: "entry" };
   await db.update(waitListEntries).set({ status: "removed" }).where(eq(waitListEntries.id, entryId));
   return {};
+}
+
+// A man who does not pay is removed and the next man on the Wait List is invited in his place.
+export async function replaceInvited(
+  d1: D1Database,
+  mailer: Mailer,
+  tournamentId: string,
+  entryId: string,
+  formUrl: string,
+): Promise<InviteResult> {
+  const removed = await removeFromWaitList(d1, entryId);
+  if (removed.error) return { error: removed.error };
+  const next = (await getWaitList(d1, tournamentId))?.waiting[0];
+  if (!next) return { invited: 0, noEmail: 0 };
+  return inviteFromWaitList(d1, mailer, tournamentId, [next.id], formUrl);
 }

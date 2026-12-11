@@ -1,68 +1,31 @@
-import { applyD1Migrations } from "cloudflare:test";
 import { env } from "cloudflare:workers";
-import { drizzle } from "drizzle-orm/d1";
 import { beforeEach, describe, expect, it } from "vitest";
-import { createAuth } from "../app/auth.server";
-import { memberships, people, ruleDocuments, rulebooks, seasons, session, user, verification } from "../app/db/schema";
 import { action as adminAction, loader as adminLoader } from "../app/routes/admin-reglement";
 import { loader as documentLoader } from "../app/routes/rule-document";
 import { action as pageAction, loader as pageLoader } from "../app/routes/reglement";
 import { addRuleDocument, getRulebook, listRuleDocuments, removeRuleDocument, saveRulebook } from "../app/rules.server";
+import { resetDb, addCurrentSeason, addPerson, addMembership, cookieFor, formData, callRoute } from "./harness";
 
-const ORIGIN = "https://example.test";
-const db = drizzle(env.DB);
 const pdf = (type = "application/pdf", bytes = [1, 2, 3]) => new File([new Uint8Array(bytes)], "a.pdf", { type });
 
 describe("Règlement", () => {
-  const mailbox: string[] = [];
-  async function cookieFor(email: string | null) {
-    if (!email) return "";
-    const auth = createAuth(env, ORIGIN, {
-      async send(m) {
-        mailbox.push(m.text);
-      },
-    });
-    await auth.api.signInMagicLink({
-      headers: new Headers({ origin: ORIGIN }),
-      body: { email, callbackURL: "/", errorCallbackURL: "/sign-in" },
-    });
-    const url = mailbox.at(-1)!.match(/https?:\/\/\S+/)![0];
-    const res = await auth.handler(new Request(url, { headers: { origin: ORIGIN } }));
-    return res.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ");
-  }
-  const call = async (fn: unknown, path: string, cookie: string, params: Record<string, string> = {}, body?: FormData) => {
-    const request = new Request(ORIGIN + path, { method: body ? "POST" : "GET", headers: cookie ? { cookie } : {}, body });
-    try {
-      return await (fn as (a: never) => unknown)({ request, params, context: {} } as never);
-    } catch (e) {
-      return e as Response;
-    }
-  };
-  const post = (fields: Record<string, string | File>) => {
-    const form = new FormData();
-    for (const [k, v] of Object.entries(fields)) form.set(k, v);
-    return form;
-  };
+  const call = (fn: unknown, path: string, cookie: string, params: Record<string, string> = {}, body?: FormData) => callRoute(fn, { path, cookie, params }, body);
+  const post = formData;
 
   beforeEach(async () => {
-    await applyD1Migrations(env.DB, env.TEST_MIGRATIONS);
-    for (const table of [ruleDocuments, rulebooks, memberships, people, seasons, session, verification, user]) await db.delete(table);
-    await db.insert(seasons).values({ id: "2026-27", name: "2026-27", startDate: "2026-09-01", endDate: "2027-06-30", isCurrent: true });
-    await db.insert(people).values([
-      { id: "ada", firstName: "Ada", surname: "L", email: "ada@example.org" },
-      { id: "old", firstName: "Old", surname: "T", email: "old@example.org" },
-      { id: "boss", firstName: "Boss", surname: "B", email: "boss@example.org", isAdmin: true },
-    ]);
-    await db.insert(memberships).values({ id: "m1", personId: "ada", seasonId: "2026-27" });
+    await resetDb();
+    await addCurrentSeason();
+    await addPerson({ id: "ada", firstName: "Ada", surname: "L" });
+    await addPerson({ id: "old", firstName: "Old", surname: "T" });
+    await addPerson({ id: "boss", firstName: "Boss", surname: "B", isAdmin: true });
+    await addMembership("ada", "2026-27");
   });
 
-  it("opens for an Adherent and an Admin and sends a signed-out person and a Visitor to sign-in", async () => {
+  it("opens for an Adherent and an Admin and answers 401 to a signed-out person and 403 to a Visitor", async () => {
     const out = (await call(pageLoader, "/reglement", "")) as Response;
-    expect(out.status).toBe(302);
-    expect(out.headers.get("location")).toBe("/sign-in");
+    expect(out.status).toBe(401);
     const visitor = (await call(pageLoader, "/reglement", await cookieFor("old@example.org"))) as Response;
-    expect(visitor.status).toBe(302);
-    expect(visitor.headers.get("location")).toBe("/sign-in");
+    expect(visitor.status).toBe(403);
     for (const email of ["ada@example.org", "boss@example.org"]) {
       expect(await call(pageLoader, "/reglement", await cookieFor(email))).toMatchObject({ tab: "association" });
     }

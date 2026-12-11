@@ -34,6 +34,14 @@ describe("page shell", () => {
     }
   });
 
+  it("drops the strip in the signed-in spaces and puts the language switch under the site name", () => {
+    const html = render(false, "/me", { name: "Ana Roy", role: null });
+    expect(html).not.toContain('class="strip"');
+    expect(html).not.toContain("linktr.ee");
+    const navbar = html.slice(html.indexOf('class="navbar"'), html.indexOf("</header>"));
+    expect(navbar.indexOf("Les Sportif.ve.s")).toBeLessThan(navbar.indexOf('class="lang"'));
+  });
+
   it("keeps the language switch out of the navbar", () => {
     const html = render(true);
     const navbar = html.slice(html.indexOf('class="navbar"'), html.indexOf("</header>"));
@@ -71,6 +79,29 @@ describe("page shell", () => {
     expect(links).toContain("Espace Adhérent.e.s");
     expect(links).toContain("Je veux m&#x27;inscrire !");
     expect(links).not.toContain("Linktree");
+  });
+
+  it("shows the sign-out button of the navbar as an icon with a name", () => {
+    const html = render(true, "/", { name: "Ana Roy", role: null });
+    const navbar = html.slice(html.indexOf('class="navbar"'), html.indexOf("</header>"));
+    expect(navbar).toMatch(/<button[^>]*class="sign-out"[^>]*aria-label="Se déconnecter"[^>]*data-tip="Se déconnecter"[^>]*><svg/);
+    expect(navbar).not.toContain(">Se déconnecter<");
+  });
+
+  it("shows only the panel button to a signed-in person on the public navbar", () => {
+    const html = render(true, "/", { name: "Ana Roy", role: null });
+    const navbar = html.slice(html.indexOf('class="navbar"'), html.indexOf("</header>"));
+    expect(navbar).not.toContain("Espace Adhérent.e.s");
+    expect(navbar).toContain("Aller à mon espace");
+    expect(navbar).toContain("Je veux m&#x27;inscrire !");
+    expect(navbar.indexOf("Aller à mon espace")).toBeLessThan(navbar.indexOf('class="sign-out"'));
+  });
+
+  it("gives the navbar the initials circle and an icon in the panel button, for phones", () => {
+    const html = render(true, "/", { name: "Ana Roy", role: null });
+    const navbar = html.slice(html.indexOf('class="navbar"'), html.indexOf("</header>"));
+    expect(navbar).toMatch(/<span class="initials" aria-hidden="true">AR<\/span>/);
+    expect(navbar).toMatch(/class="button"[^>]*><svg[\s\S]*?<\/svg><span>Aller à mon espace<\/span>/);
   });
 
   it("shows no public buttons on a signed-in page", () => {

@@ -1,38 +1,32 @@
-import { applyD1Migrations } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { eq } from "drizzle-orm";
-import { drizzle } from "drizzle-orm/d1";
 import { beforeEach, describe, expect, it } from "vitest";
-import { adminNotes, medicalCertificates, memberships, people, seasons } from "../app/db/schema";
+import { medicalCertificates, memberships, people } from "../app/db/schema";
 import {
   listCertificates,
-  listMissingCertificates,
+  listHealth,
   readPersonFile,
+  setCertificateNeeded,
+  setQuestionnaireReceived,
   uploadCertificate,
+  uploadQuestionnaire,
   uploadPhoto,
 } from "../app/documents.server";
+import { db, resetDb, addSeason, addCurrentSeason, addPerson, addMembership } from "./harness";
 
-const db = drizzle(env.DB);
 const admin = { view: "admin", personId: "ada" } as const;
 const mia = { view: "adherent", personId: "mia" } as const;
 const lou = { view: "adherent", personId: "lou" } as const;
 
 beforeEach(async () => {
-  await applyD1Migrations(env.DB, env.TEST_MIGRATIONS);
-  for (const table of [medicalCertificates, adminNotes, memberships, people, seasons]) await db.delete(table);
-  await db.insert(seasons).values([
-    { id: "s0", name: "2025-26", startDate: "2025-09-01", endDate: "2026-06-30", isCurrent: false },
-    { id: "s1", name: "2026-27", startDate: "2026-09-01", endDate: "2027-06-30", isCurrent: true },
-  ]);
-  await db.insert(people).values([
-    { id: "ada", firstName: "Ada", surname: "L", email: "ada@example.org", isAdmin: true },
-    { id: "mia", firstName: "Mia", surname: "M", email: "mia@example.org" },
-    { id: "lou", firstName: "Lou", surname: "N", email: "lou@example.org" },
-  ]);
-  await db.insert(memberships).values([
-    { id: "m1", personId: "mia", seasonId: "s1" },
-    { id: "m2", personId: "lou", seasonId: "s1" },
-  ]);
+  await resetDb();
+  await addSeason({ id: "s0", name: "2025-26", startDate: "2025-09-01", endDate: "2026-06-30" });
+  await addCurrentSeason({ id: "s1", name: "2026-27" });
+  await addPerson({ id: "ada", firstName: "Ada", surname: "L", isAdmin: true });
+  await addPerson({ id: "mia", firstName: "Mia", surname: "M" });
+  await addPerson({ id: "lou", firstName: "Lou", surname: "N" });
+  await addMembership("mia", "s1");
+  await addMembership("lou", "s1");
 });
 
 const file = (type = "image/png", bytes = [1, 2, 3]) => new File([new Uint8Array(bytes)], "f", { type });
@@ -120,38 +114,64 @@ describe("who opens a file", () => {
   });
 });
 
-describe("Adherents with no valid Medical Certificate", () => {
+describe("health list", () => {
   const cert = (personId: string, seasonId: string, validUntil: string) =>
     uploadCertificate(env.DB, env.FILES, "admin", { personId, seasonId, validUntil, file: file() });
+  const list = () => listHealth(env.DB, "admin", "2026-10-01");
+  const row = async (id: string) => (await list()).find((p) => p.id === id)!;
 
-  it("lists current Adherents whose certificate is missing, of another Season, or expired", async () => {
-    expect((await listMissingCertificates(env.DB, "admin", "2026-10-01")).map((p) => p.id)).toEqual(["mia", "lou"]);
-    await cert("mia", "s0", "2027-01-01");
-    expect((await listMissingCertificates(env.DB, "admin", "2026-10-01")).map((p) => p.id)).toEqual(["mia", "lou"]);
-    await cert("mia", "s1", "2026-09-30");
-    expect((await listMissingCertificates(env.DB, "admin", "2026-10-01")).map((p) => p.id)).toEqual(["mia", "lou"]);
-    await cert("mia", "s1", "2026-10-01");
-    expect((await listMissingCertificates(env.DB, "admin", "2026-10-01")).map((p) => p.id)).toEqual(["lou"]);
-  });
-
-  it("gives the e-mail and the date of an expired certificate; saving one removes the person", async () => {
-    await cert("mia", "s1", "2026-09-30");
-    const list = await listMissingCertificates(env.DB, "admin", "2026-10-01");
-    expect(list.map((p) => [p.id, p.email, p.expiredOn, p.seasonId])).toEqual([
-      ["mia", "mia@example.org", "2026-09-30", "s1"],
-      ["lou", "lou@example.org", null, "s1"],
+  it("lists every current Adherent, with the e-mail", async () => {
+    expect((await list()).map((p) => [p.id, p.email])).toEqual([
+      ["mia", "mia@example.org"],
+      ["lou", "lou@example.org"],
     ]);
-    await cert("lou", "s1", "2027-05-31");
-    await cert("mia", "s1", "2027-05-31");
-    expect(await listMissingCertificates(env.DB, "admin", "2026-10-01")).toEqual([]);
   });
 
   it("leaves out people with no current Membership or an ended one", async () => {
     await db.update(memberships).set({ endDate: "2026-10-01" });
-    expect(await listMissingCertificates(env.DB, "admin", "2026-10-01")).toEqual([]);
+    expect(await list()).toEqual([]);
   });
 
-  it("is for Admins only", async () => {
-    await expect(listMissingCertificates(env.DB, "adherent", "2026-10-01")).rejects.toMatchObject({ status: 403 });
+  it("follows up an Adherent with no questionnaire, or a needed certificate that is missing", async () => {
+    await setQuestionnaireReceived(env.DB, "admin", "m-mia-s1", true);
+    await setQuestionnaireReceived(env.DB, "admin", "m-lou-s1", true);
+    expect((await list()).map((p) => [p.id, p.toFollowUp])).toEqual([["mia", true], ["lou", true]]);
+    await setCertificateNeeded(env.DB, "admin", "m-mia-s1", false);
+    expect((await row("mia")).toFollowUp).toBe(false);
+    await cert("lou", "s0", "2027-01-01");
+    expect((await row("lou")).toFollowUp).toBe(true);
+    await cert("lou", "s1", "2026-09-30");
+    const lou = await row("lou");
+    expect([lou.toFollowUp, lou.certificateId === null]).toEqual([false, false]);
+  });
+
+  it("counts not known as needed", async () => {
+    expect((await row("mia")).certificateNeeded).toBe(true);
+    await setCertificateNeeded(env.DB, "admin", "m-mia-s1", false);
+    expect((await row("mia")).certificateNeeded).toBe(false);
+  });
+
+  it("marks the questionnaire received with a file; a new file replaces the old one in R2", async () => {
+    await uploadQuestionnaire(env.DB, env.FILES, "admin", "m-mia-s1", file("application/pdf", [1]));
+    const [{ key: first }] = await db.select({ key: memberships.questionnaireKey }).from(memberships).where(eq(memberships.id, "m-mia-s1"));
+    expect(await row("mia")).toMatchObject({ questionnaireReceived: true, hasQuestionnaireFile: true });
+    await uploadQuestionnaire(env.DB, env.FILES, "admin", "m-mia-s1", file("image/png", [2]));
+    expect(await env.FILES.get(first!)).toBeNull();
+    await setQuestionnaireReceived(env.DB, "admin", "m-mia-s1", false);
+    expect(await row("mia")).toMatchObject({ questionnaireReceived: false, hasQuestionnaireFile: true });
+    await expect(uploadQuestionnaire(env.DB, env.FILES, "admin", "m-mia-s1", file("text/plain"))).resolves.toEqual({ error: "file" });
+  });
+
+  it("lets an Adherent open their own questionnaire only", async () => {
+    await uploadQuestionnaire(env.DB, env.FILES, "admin", "m-mia-s1", file("application/pdf"));
+    await readPersonFile(env.DB, env.FILES, mia, "questionnaire", "m-mia-s1");
+    await readPersonFile(env.DB, env.FILES, admin, "questionnaire", "m-mia-s1");
+    await expect(readPersonFile(env.DB, env.FILES, lou, "questionnaire", "m-mia-s1")).rejects.toMatchObject({ status: 403 });
+  });
+
+  it("is for Admins only, and answers 404 for an unknown Membership", async () => {
+    await expect(listHealth(env.DB, "adherent", "2026-10-01")).rejects.toMatchObject({ status: 403 });
+    await expect(setQuestionnaireReceived(env.DB, "adherent", "m-mia-s1", true)).rejects.toMatchObject({ status: 403 });
+    await expect(setCertificateNeeded(env.DB, "admin", "nope", true)).rejects.toMatchObject({ status: 404 });
   });
 });

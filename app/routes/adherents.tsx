@@ -6,12 +6,13 @@ import { EmptyList } from "../components/EmptyList";
 import { Layout } from "../components/Layout";
 import { PitchBanner } from "../components/PitchBanner";
 import { useLang, useT } from "../i18n";
-import { requireAdherent, today } from "../session.server";
+import { requireRight } from "../session.server";
 import type { Route } from "./+types/adherents";
+import { today } from "../seasons.server";
 
 // An Admin gets every field; an Adherent gets the short form only, so nothing else leaves the server.
 export async function loader({ request }: Route.LoaderArgs) {
-  const { view, personId } = await requireAdherent(request);
+  const { view, personId } = await requireRight(request, "adherent");
   if (view === "admin") return { full: true as const, rows: await listFull(env.DB, today()) };
   return { full: false as const, rows: await listShortForm(env.DB, today(), personId) };
 }

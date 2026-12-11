@@ -1,58 +1,23 @@
-import { applyD1Migrations } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { eq } from "drizzle-orm";
-import { drizzle } from "drizzle-orm/d1";
 import { beforeEach, describe, expect, it } from "vitest";
-import { createAuth } from "../app/auth.server";
-import { memberships, people, seasons, session, teamPlayers, teams, user, verification } from "../app/db/schema";
+import { memberships, people, teamPlayers, teams } from "../app/db/schema";
 import { loader as adherentsLoader } from "../app/routes/adherents";
 import { action as adminTeamAction } from "../app/routes/admin-team";
 import { action as adminTeamsAction, loader as adminTeamsLoader } from "../app/routes/admin-teams";
 import { loader as teamLoader } from "../app/routes/team";
 import { loader as teamsLoader } from "../app/routes/teams";
-import { createTeam, listTeams, removeTeam, navAccess, renameTeam, roleLabel, setCaptain, setPlayers, setSecondCaptain, setTeamKits } from "../app/teams.server";
+import { createTeam, getAdminTeam, listTeams, saveTeam, removeTeam, navAccess, renameTeam, roleLabel, setCaptain, setPlayers, setSecondCaptain, setTeamKits } from "../app/teams.server";
+import { db, resetDb, addSeason, addCurrentSeason, addMembership, callRoute } from "./harness";
 
-const ORIGIN = "https://example.test";
-const db = drizzle(env.DB);
-const mailbox: string[] = [];
-
-async function cookieFor(email: string) {
-  const auth = createAuth(env, ORIGIN, {
-    async send(m) {
-      mailbox.push(m.text);
-    },
-  });
-  await auth.api.signInMagicLink({
-    headers: new Headers({ origin: ORIGIN }),
-    body: { email, callbackURL: "/", errorCallbackURL: "/sign-in" },
-  });
-  const url = mailbox.at(-1)!.match(/https?:\/\/\S+/)![0];
-  const res = await auth.handler(new Request(url, { headers: { origin: ORIGIN } }));
-  return res.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ");
-}
-
-async function call(fn: unknown, path: string, email: string | null, params: Record<string, string> = {}, form?: Record<string, string | string[]>) {
-  const headers: Record<string, string> = email ? { cookie: await cookieFor(email) } : {};
-  let body: FormData | undefined;
-  if (form) {
-    body = new FormData();
-    for (const [k, v] of Object.entries(form)) for (const x of [v].flat()) body.append(k, x);
-  }
-  const request = new Request(ORIGIN + path, { method: body ? "POST" : "GET", headers, body });
-  try {
-    return await (fn as (a: never) => unknown)({ request, params, context: {} } as never);
-  } catch (e) {
-    return e as Response;
-  }
+function call(fn: unknown, path: string, email: string | null, params: Record<string, string> = {}, form?: Record<string, string | string[]>) {
+  return callRoute(fn, { path, email, params }, form);
 }
 
 beforeEach(async () => {
-  await applyD1Migrations(env.DB, env.TEST_MIGRATIONS);
-  for (const table of [teamPlayers, teams, memberships, people, seasons, session, verification, user]) await db.delete(table);
-  await db.insert(seasons).values([
-    { id: "2026-27", name: "2026-27", startDate: "2026-09-01", endDate: "2027-06-30", isCurrent: true },
-    { id: "2025-26", name: "2025-26", startDate: "2025-09-01", endDate: "2026-06-30" },
-  ]);
+  await resetDb();
+  await addCurrentSeason();
+  await addSeason({ id: "2025-26", startDate: "2025-09-01", endDate: "2026-06-30" });
   const person = (id: string, last: string) => ({ id, firstName: id, surname: last, email: `${id}@example.org`, phone: `06 00 00 ${id.length}${id.length} 99` });
   await db.insert(people).values([
     { ...person("cap5a", "Alpha"), phone: "0611111111" },
@@ -68,7 +33,7 @@ beforeEach(async () => {
   await db.insert(memberships).values(
     ["cap5a", "cap5b", "cap7", "p5a", "p5b", "p7", "free"].map((id) => ({ id: `m-${id}`, personId: id, seasonId: "2026-27" })),
   );
-  await db.insert(memberships).values({ id: "m-old", personId: "outsider", seasonId: "2025-26" });
+  await addMembership("outsider", "2025-26");
   await db.insert(teams).values([
     { id: "t5a", seasonId: "2026-27", name: "Aigles", format: "five", captainId: "cap5a" },
     { id: "t5b", seasonId: "2026-27", name: "Bisons", format: "five", captainId: "cap5b" },
@@ -130,7 +95,7 @@ describe("Team management", () => {
   });
 
   it("is for Admins only", async () => {
-    expect(((await call(adminTeamsLoader, "/admin/teams", null)) as Response).status).toBe(302);
+    expect(((await call(adminTeamsLoader, "/admin/teams", null)) as Response).status).toBe(401);
     expect(((await call(adminTeamsLoader, "/admin/teams", "p5a@example.org")) as Response).status).toBe(403);
     const denied = (await call(adminTeamsAction, "/admin/teams", "cap5a@example.org", {}, { name: "Hack", format: "five" })) as Response;
     expect(denied.status).toBe(403);
@@ -147,6 +112,36 @@ describe("Team management", () => {
     expect((await db.select().from(teams)).find((t) => t.name === "Colorés")).toMatchObject({ kitHome: ["#112233", "#ffffff"], kitAway: ["#445566"] });
     await call(adminTeamAction, "/admin/teams/t5a", "boss@example.org", { id: "t5a" }, { intent: "kits", kitHome: ["#d64545"] });
     expect((await db.select().from(teams)).find((t) => t.id === "t5a")?.kitHome).toEqual(["#d64545"]);
+  });
+
+  it("saves name, colours, players and Captains of a Team in one step", async () => {
+    const input = { name: " Condors bleus ", kitHome: ["#112233"], kitAway: [], playerIds: ["cap7", "p7", "free"], captainIds: ["cap7", "free"] };
+    expect(await saveTeam(env.DB, "t7", input)).toEqual({});
+    expect((await db.select().from(teams)).find((t) => t.id === "t7")).toMatchObject({ name: "Condors bleus", kitHome: ["#112233"], kitAway: null, captainId: "cap7", captain2Id: "free" });
+    expect((await db.select().from(teamPlayers)).filter((p) => p.teamId === "t7").map((p) => p.personId).sort()).toEqual(["cap7", "free", "p7"]);
+    const page = await getAdminTeam(env.DB, "t7");
+    expect(page).toMatchObject({ seasonName: "2026-27", captainIds: ["cap7", "free"] });
+    expect(page?.playerIds.sort()).toEqual(["cap7", "free", "p7"]);
+    expect(page?.members.find((m) => m.id === "p5a")).toMatchObject({ phone: "0633333333", otherTeams: ["Aigles"] });
+  });
+
+  it("refuses a save that breaks a rule, and writes nothing", async () => {
+    const ok = { name: "Aigles", kitHome: [], kitAway: [], playerIds: ["p5a", "free"], captainIds: ["free"] };
+    expect(await saveTeam(env.DB, "t5a", { ...ok, captainIds: ["p5a", "free"] })).toEqual({ error: "captainFull" });
+    expect(await saveTeam(env.DB, "t7", { ...ok, captainIds: ["p7", "free", "cap7"] })).toEqual({ error: "captainFull" });
+    expect(await saveTeam(env.DB, "t5a", { ...ok, name: " " })).toEqual({ error: "teamName" });
+    expect(await saveTeam(env.DB, "t5a", { ...ok, kitHome: ["red"] })).toEqual({ error: "teamColours" });
+    expect(await saveTeam(env.DB, "t5a", { ...ok, playerIds: ["p5a", "outsider"] })).toEqual({ error: "playerNoMembership" });
+    expect(await saveTeam(env.DB, "nope", ok)).toEqual({ error: "teamNotFound" });
+    expect((await db.select().from(teamPlayers)).filter((p) => p.teamId === "t5a").map((p) => p.personId)).toEqual(["p5a"]);
+    expect((await db.select().from(teams)).find((t) => t.id === "t5a")).toMatchObject({ name: "Aigles", captainId: "cap5a" });
+  });
+
+  it("saves through the Admin action and refuses other people", async () => {
+    const form = { intent: "save", name: "Aigles d'or", playerId: ["p5a", "free"], captainId: ["free"] };
+    expect(((await call(adminTeamAction, "/admin/teams/t5a", "cap5a@example.org", { id: "t5a" }, form)) as Response).status).toBe(403);
+    expect(await call(adminTeamAction, "/admin/teams/t5a", "boss@example.org", { id: "t5a" }, form)).toEqual({});
+    expect((await db.select().from(teams)).find((t) => t.id === "t5a")).toMatchObject({ name: "Aigles d'or", captainId: "free" });
   });
 });
 
@@ -168,7 +163,7 @@ describe("Teams for Adherents", () => {
   });
 
   it("turns away Visitors", async () => {
-    expect(((await call(teamsLoader, "/teams", null)) as Response).status).toBe(302);
+    expect(((await call(teamsLoader, "/teams", null)) as Response).status).toBe(401);
     expect(((await call(teamsLoader, "/teams", "outsider@example.org")) as Response).status).toBe(403);
     expect(((await call(teamLoader, "/teams/t5a", "outsider@example.org", { id: "t5a" })) as Response).status).toBe(403);
   });
@@ -178,6 +173,22 @@ describe("Teams for Adherents", () => {
     expect(page).toMatchObject({ name: "Condors", format: "seven" });
     expect(page.players.map((p) => p.name)).toEqual(["p7 T."]);
     expect(((await call(teamLoader, "/teams/nope", "free@example.org", { id: "nope" })) as Response).status).toBe(404);
+  });
+
+  it("shows phones and the iCal link on a 7-a-side Team page only to its Captain and Admins", async () => {
+    type Page = { captain: { phone: string | null }; players: { phone: string | null }[]; calendarUrl: string | null; season: string };
+    const page = async (email: string) => (await call(teamLoader, "/teams/t7", email, { id: "t7" })) as Page;
+    for (const email of ["cap7@example.org", "boss@example.org"]) {
+      const p = await page(email);
+      expect([p.captain.phone, p.players[0].phone]).toEqual(["0677777777", "0655555555"]);
+      expect(p.calendarUrl).toContain("/calendar/team/");
+    }
+    for (const email of ["free@example.org", "p7@example.org", "cap5a@example.org"]) {
+      const p = await page(email);
+      expect([p.captain.phone, p.players[0].phone]).toEqual([null, null]);
+      expect(p.calendarUrl).toBeNull();
+    }
+    expect((await page("free@example.org")).season).toBe("2026-27");
   });
 
   it("shows each Adherent's current Team in the Adherent list", async () => {
@@ -238,11 +249,11 @@ describe("Captain phone rule", () => {
 
 describe("sidebar links", () => {
   it("gives each person the links they have access to", async () => {
-    expect(await navAccess(env.DB, "boss", true)).toEqual({ licences: false, calendarFive: true });
-    expect(await navAccess(env.DB, "cap5a", false)).toEqual({ licences: false, calendarFive: true });
-    expect(await navAccess(env.DB, "cap7", false)).toEqual({ licences: true, calendarFive: false });
-    expect(await navAccess(env.DB, "p5a", false)).toEqual({ licences: false, calendarFive: true });
-    expect(await navAccess(env.DB, "free", false)).toEqual({ licences: false, calendarFive: false });
+    expect(await navAccess(env.DB, "boss", true)).toEqual({ licences: false, calendarFive: true, calendarSeven: true });
+    expect(await navAccess(env.DB, "cap5a", false)).toEqual({ licences: false, calendarFive: true, calendarSeven: false });
+    expect(await navAccess(env.DB, "cap7", false)).toEqual({ licences: true, calendarFive: false, calendarSeven: true });
+    expect(await navAccess(env.DB, "p5a", false)).toEqual({ licences: false, calendarFive: true, calendarSeven: false });
+    expect(await navAccess(env.DB, "free", false)).toEqual({ licences: false, calendarFive: false, calendarSeven: false });
   });
 });
 
@@ -294,5 +305,26 @@ describe("second Captain", () => {
     await setPlayers(env.DB, "t7", ["p7"]);
     expect((await db.select().from(teams)).find((t) => t.id === "t7")).toMatchObject({ captainId: null, captain2Id: null });
     expect((await navAccess(env.DB, "cap7", false)).licences).toBe(false);
+  });
+});
+
+describe("Admin Teams list", () => {
+  it("hides past Seasons by default, shows them on request, with Captains and player counts", async () => {
+    await db.insert(teams).values({ id: "old", seasonId: "2025-26", name: "Anciens", format: "seven" });
+    const hidden = (await call(adminTeamsLoader, "/admin/teams", "boss@example.org")) as { teams: { name: string }[] };
+    expect(hidden.teams.map((t) => t.name)).toEqual(["Aigles", "Bisons", "Condors"]);
+    const all = (await call(adminTeamsLoader, "/admin/teams?past=1", "boss@example.org")) as { teams: { name: string; past: boolean; captains: string[]; playerCount: number; format: string }[] };
+    expect(all.teams.map((t) => t.name)).toEqual(["Aigles", "Anciens", "Bisons", "Condors"]);
+    expect(all.teams.filter((t) => t.format === "seven").map((t) => t.name)).toEqual(["Anciens", "Condors"]);
+    expect(all.teams.find((t) => t.name === "Anciens")).toMatchObject({ past: true, captains: [], playerCount: 0 });
+    expect(all.teams.find((t) => t.name === "Condors")).toMatchObject({ past: false, captains: ["SEVEN cap7"], playerCount: 1 });
+  });
+
+  it("refuses a Team with no name and keeps the typed values", async () => {
+    const before = (await db.select().from(teams)).length;
+    const result = (await call(adminTeamsAction, "/admin/teams/new", "boss@example.org", {}, { name: " ", format: "seven", kitHome: ["#112233"] })) as { error: string; values: { format: string; kitHome: string[] } };
+    expect(result.error).toBe("teamName");
+    expect(result.values).toMatchObject({ format: "seven", kitHome: ["#112233"] });
+    expect(await db.select().from(teams)).toHaveLength(before);
   });
 });

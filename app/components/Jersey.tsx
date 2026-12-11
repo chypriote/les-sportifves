@@ -4,7 +4,7 @@ import type { Kit } from "../kits";
 
 // One drawing: body in colour 1, sleeves in colour 2, chest band in colour 3. Missing colours fall back
 // on colour 1. A Team with no colours yet gets a neutral jersey.
-export function Jersey({ kit, size = 24 }: { kit: Kit | null; size?: 16 | 24 | 40 }) {
+export function Jersey({ kit, size = 24 }: { kit: Kit | null; size?: 16 | 24 | 40 | 64 }) {
   const [body, sleeves = body, band = body] = kit?.length ? kit : Array<string>(3).fill("var(--field-line)");
   const edge = { stroke: "rgba(11, 45, 66, 0.3)", strokeWidth: 1 };
   return (
@@ -17,13 +17,13 @@ export function Jersey({ kit, size = 24 }: { kit: Kit | null; size?: 16 | 24 | 4
 }
 
 // The home jersey, and for a 7-a-side Team a smaller away jersey that overlaps it.
-export function Jerseys({ format, home, away }: { format: Format; home: Kit | null; away: Kit | null }) {
+export function Jerseys({ format, home, away, size = 40 }: { format: Format; home: Kit | null; away: Kit | null; size?: 40 | 64 }) {
   return (
     <span className="jerseys">
-      <Jersey kit={home} size={40} />
+      <Jersey kit={home} size={size} />
       {format === "seven" && (
         <span className="jersey-away">
-          <Jersey kit={away} size={24} />
+          <Jersey kit={away} size={size === 64 ? 40 : 24} />
         </span>
       )}
     </span>

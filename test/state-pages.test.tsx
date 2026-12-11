@@ -3,6 +3,7 @@ import { createRoutesStub } from "react-router";
 import { describe, expect, it } from "vitest";
 import { EmptyList } from "../app/components/EmptyList";
 import { ErrorPage } from "../app/components/ErrorPage";
+import { accessDenied, signInRequired } from "../app/session.server";
 
 const render = (node: React.ReactNode, path = "/") => {
   const Stub = createRoutesStub([{ id: "root", path: "*", Component: () => node }]);
@@ -41,11 +42,20 @@ describe("the state pages", () => {
   });
 });
 
+describe("access errors", () => {
+  it("answers 401 to a signed-out person and 403 to a signed-in one", () => {
+    expect(signInRequired().status).toBe(401);
+    expect(accessDenied(null).status).toBe(401);
+    expect(accessDenied("visitor").status).toBe(403);
+  });
+});
+
 describe("the empty list", () => {
-  it("keeps the table header, says Cage vide and offers the first action", () => {
+  it("keeps the table header, shows the sentence and offers the first action", () => {
     const html = render(<EmptyList columns={["Nom", "Équipes"]} text="Personne." action={{ to: "/admin/people", label: "Ajouter" }} />);
     expect(html).toContain("<th>Nom</th>");
-    expect(html).toContain("Cage vide");
+    expect(html).toContain("<h2>Personne.</h2>");
+    expect(html).not.toContain("Cage vide");
     expect(html).toContain('href="/admin/people"');
   });
 

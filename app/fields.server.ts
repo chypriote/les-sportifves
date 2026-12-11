@@ -1,7 +1,7 @@
 import { and, asc, desc, eq, gt, lt, max } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import { fieldPhotos, fields, settings, shoeAdvice, sundayTournaments } from "./db/schema";
-import { requireAdherentView, requireAdminView, type View } from "./views.server";
+import { requireAdherentView, requireAdminView, type View } from "./session.server";
 
 export type PhotoKind = "guide" | "field";
 export type FieldInput = {
@@ -34,11 +34,18 @@ export function validateField(input: FieldInput): FieldErrors {
   return errors;
 }
 
+// Fields the association uses, in the order the Admins set. Away Fields have no page and are not listed.
+// coverId: the first photo of the Field, for its card.
 export async function listFields(d1: D1Database, view: View | null) {
   requireAdherentView(view);
-  const rows = await drizzle(d1).select().from(fields).orderBy(asc(fields.position), asc(fields.name));
-  // Away Fields have no page; only Admins list them, to edit them.
-  return view === "admin" ? rows : rows.filter((f) => f.isUsed);
+  const db = drizzle(d1);
+  const rows = await db.select().from(fields).where(eq(fields.isUsed, true)).orderBy(asc(fields.position), asc(fields.name));
+  const photos = await db
+    .select({ id: fieldPhotos.id, fieldId: fieldPhotos.fieldId })
+    .from(fieldPhotos)
+    .where(eq(fieldPhotos.kind, "field"))
+    .orderBy(asc(fieldPhotos.position));
+  return rows.map((f) => ({ ...f, coverId: photos.find((p) => p.fieldId === f.id)?.id ?? null }));
 }
 
 export async function getField(d1: D1Database, view: View | null, id: string) {
@@ -69,7 +76,8 @@ export async function saveField(
   requireAdminView(view);
   const errors = validateField(input);
   const db = drizzle(d1);
-  if (input.isUsed) {
+  // A shoe advice is optional, on every Field. A chosen one must exist.
+  if (input.shoeAdviceId) {
     const [advice] = await db.select({ id: shoeAdvice.id }).from(shoeAdvice).where(eq(shoeAdvice.id, input.shoeAdviceId));
     if (!advice) errors.shoeAdvice = true;
   }
@@ -83,7 +91,7 @@ export async function saveField(
     sevenASide: used && input.sevenASide,
     descriptionFr: used ? blank(input.descriptionFr) : null,
     descriptionEn: used ? blank(input.descriptionEn) : null,
-    shoeAdviceId: used ? input.shoeAdviceId : null,
+    shoeAdviceId: input.shoeAdviceId || null,
     mapsUrl: used ? blank(input.mapsUrl) : null,
   };
   if (id === null) {

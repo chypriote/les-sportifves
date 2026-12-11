@@ -1,18 +1,18 @@
-import { and, asc, eq, gte } from "drizzle-orm";
+import { and, asc, count, eq, gte, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import type { HelloAssoClient, HelloAssoPayment } from "./helloasso.server";
-import { fields, payments, people, seasons, settings, sundayTeams, sundayTournaments, tournamentParticipations } from "./db/schema";
+import { fields, memberships, payments, people, seasons, settings, sundayTeams, sundayTournaments, tournamentParticipations, waitListEntries } from "./db/schema";
 import { peopleWithEmail } from "./payments.server";
 import { createPerson } from "./people.server";
 import { shortNames } from "./adherents";
 import { isTime } from "./calendar";
 import { firstSundays, formSlugFromLink } from "./tournaments";
+import { isDate, today } from "./seasons.server";
 
 export type TournamentError = "tournament" | "season" | "date" | "field" | "status" | "formSlug" | "formLink" | "time" | "person" | "participation";
 export type TournamentImportResult = { created: number; guests: number; skipped: number; ambiguous: number };
 
 const FIELD_KEY = "tournamentFieldId";
-const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 // Makes the Sunday Tournaments the Season lacks; one an Admin moved or cancelled is not made again.
 export async function ensureTournaments(d1: D1Database, seasonId: string): Promise<void> {
@@ -48,10 +48,9 @@ export async function getTournamentFieldId(d1: D1Database): Promise<string | nul
   return row?.value ?? null;
 }
 
-export const parisToday = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(new Date());
 
 // Upcoming Sunday Tournaments follow the setting; past ones keep the Field they had.
-export async function setTournamentField(d1: D1Database, fieldId: string, today = parisToday()): Promise<{ error?: TournamentError }> {
+export async function setTournamentField(d1: D1Database, fieldId: string, day = today()): Promise<{ error?: TournamentError }> {
   const db = drizzle(d1);
   const [field] = await db.select({ id: fields.id }).from(fields).where(and(eq(fields.id, fieldId), eq(fields.isUsed, true)));
   if (!field) return { error: "field" };
@@ -59,7 +58,7 @@ export async function setTournamentField(d1: D1Database, fieldId: string, today 
     .insert(settings)
     .values({ key: FIELD_KEY, value: fieldId })
     .onConflictDoUpdate({ target: settings.key, set: { value: fieldId } });
-  await db.update(sundayTournaments).set({ fieldId }).where(gte(sundayTournaments.date, today));
+  await db.update(sundayTournaments).set({ fieldId }).where(gte(sundayTournaments.date, day));
   return {};
 }
 
@@ -69,7 +68,7 @@ export async function updateTournament(
   v: { date: string; status: string; startTime?: string; registrationFormLink: string; paymentFormLink: string },
 ): Promise<{ error?: TournamentError }> {
   if (!(await getTournament(d1, id))) return { error: "tournament" };
-  if (!DATE.test(v.date) || Number.isNaN(Date.parse(v.date))) return { error: "date" };
+  if (!isDate(v.date)) return { error: "date" };
   if (v.status !== "scheduled" && v.status !== "cancelled") return { error: "status" };
   const startTime = v.startTime?.trim();
   if (startTime && !isTime(startTime)) return { error: "time" };
@@ -191,10 +190,32 @@ export async function listTournaments(d1: D1Database, seasonId: string) {
     .orderBy(asc(sundayTournaments.date));
 }
 
-export async function currentSeasonId(d1: D1Database): Promise<string | null> {
-  const [season] = await drizzle(d1).select({ id: seasons.id }).from(seasons).where(eq(seasons.isCurrent, true));
-  return season?.id ?? null;
+// listTournaments plus the number of participants and of people waiting, for the admin table.
+export async function listTournamentsWithCounts(d1: D1Database, seasonId: string) {
+  const db = drizzle(d1);
+  const list = await listTournaments(d1, seasonId);
+  const participants = await db
+    .select({ id: tournamentParticipations.tournamentId, n: count() })
+    .from(tournamentParticipations)
+    .innerJoin(sundayTournaments, eq(sundayTournaments.id, tournamentParticipations.tournamentId))
+    .where(eq(sundayTournaments.seasonId, seasonId))
+    .groupBy(tournamentParticipations.tournamentId);
+  const waiting = await db
+    .select({ id: waitListEntries.tournamentId, n: count() })
+    .from(waitListEntries)
+    .innerJoin(sundayTournaments, eq(sundayTournaments.id, waitListEntries.tournamentId))
+    .where(and(eq(sundayTournaments.seasonId, seasonId), eq(waitListEntries.status, "waiting")))
+    .groupBy(waitListEntries.tournamentId);
+  const of = (rows: { id: string; n: number }[]) => new Map(rows.map((r) => [r.id, r.n]));
+  const [p, w] = [of(participants), of(waiting)];
+  return list.map((t) => ({ ...t, participantCount: p.get(t.id) ?? 0, waitingCount: w.get(t.id) ?? 0 }));
 }
+
+export async function listSeasonChoices(d1: D1Database) {
+  const all = await drizzle(d1).select({ id: seasons.id, name: seasons.name, isDraft: seasons.isDraft, startDate: seasons.startDate }).from(seasons);
+  return all.filter((s) => !s.isDraft).sort((a, b) => b.startDate.localeCompare(a.startDate));
+}
+
 
 export async function getTournamentPage(d1: D1Database, id: string) {
   const tournament = await getTournament(d1, id);
@@ -208,12 +229,17 @@ export async function getTournamentPage(d1: D1Database, id: string) {
       firstName: people.firstName,
       surname: people.surname,
       email: people.email,
+      gender: people.gender,
+      level: tournamentParticipations.level,
+      playWith: tournamentParticipations.playWith,
+      isAdherent: sql<number>`${memberships.id} is not null`.mapWith(Boolean),
       amountCents: payments.amountCents,
       paidAt: payments.paidAt,
     })
     .from(tournamentParticipations)
     .innerJoin(people, eq(people.id, tournamentParticipations.personId))
     .leftJoin(payments, eq(payments.id, tournamentParticipations.paymentId))
+    .leftJoin(memberships, and(eq(memberships.personId, people.id), eq(memberships.seasonId, tournament.seasonId)))
     .where(eq(tournamentParticipations.tournamentId, id))
     .orderBy(asc(people.surname), asc(people.firstName));
   const everyone = await db.select({ id: people.id, firstName: people.firstName, surname: people.surname }).from(people).orderBy(asc(people.surname), asc(people.firstName));

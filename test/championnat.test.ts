@@ -1,9 +1,6 @@
-import { applyD1Migrations } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { eq, inArray } from "drizzle-orm";
-import { drizzle } from "drizzle-orm/d1";
 import { beforeEach, describe, expect, it } from "vitest";
-import { createAuth } from "../app/auth.server";
 import { byeDates, generate, imbalances, isWednesday, slotsOn, teamCounts, wednesdaysBetween, type DefaultSlot, type Day, type Game, type SlotChange } from "../app/championnat";
 import {
   addChange,
@@ -25,25 +22,17 @@ import {
   visibleFixtures,
 } from "../app/championnat.server";
 import {
-  championnatCalendar,
-  championnatCancelledDays,
   championnatFixtures,
   championnatPlans,
-  championnatSlotChanges,
   championnatSlots,
   fields,
-  memberships,
-  people,
-  seasons,
-  session,
   teamPlayers,
   teams,
-  user,
-  verification,
 } from "../app/db/schema";
 import { action as adminAction, loader as adminLoader } from "../app/routes/admin-championnat";
 import { loader as feedLoader } from "../app/routes/championnat-feed";
 import { loader as pageLoader } from "../app/routes/championnat";
+import { db, resetDb, addSeason, addCurrentSeason, addPerson, addMembership, callRoute } from "./harness";
 
 const TEAMS = "ABCDEFGH".split("");
 const defaults: DefaultSlot[] = [
@@ -160,52 +149,18 @@ describe("generating the Championnat Interne Fixtures", () => {
   });
 });
 
-const ORIGIN = "https://example.test";
-const db = drizzle(env.DB);
-const mailbox: string[] = [];
-
-async function cookieFor(email: string) {
-  const auth = createAuth(env, ORIGIN, {
-    async send(m) {
-      mailbox.push(m.text);
-    },
-  });
-  await auth.api.signInMagicLink({ headers: new Headers({ origin: ORIGIN }), body: { email, callbackURL: "/", errorCallbackURL: "/sign-in" } });
-  const url = mailbox.at(-1)!.match(/https?:\/\/\S+/)![0];
-  const res = await auth.handler(new Request(url, { headers: { origin: ORIGIN } }));
-  return res.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ");
-}
-
-async function call(fn: unknown, path: string, email: string | null, form?: Record<string, string>) {
-  const headers: Record<string, string> = email ? { cookie: await cookieFor(email) } : {};
-  let body: FormData | undefined;
-  if (form) {
-    body = new FormData();
-    for (const [k, v] of Object.entries(form)) body.append(k, v);
-  }
-  const request = new Request(ORIGIN + path, { method: body ? "POST" : "GET", headers, body });
-  try {
-    return await (fn as (a: never) => unknown)({ request, params: {}, context: {} } as never);
-  } catch (e) {
-    return e as Response;
-  }
+function call(fn: unknown, path: string, email: string | null, form?: Record<string, string>) {
+  return callRoute(fn, { path, email }, form);
 }
 
 describe("Championnat Interne Fixtures in the app", () => {
   beforeEach(async () => {
-    await applyD1Migrations(env.DB, env.TEST_MIGRATIONS);
-    for (const table of [championnatFixtures, championnatSlotChanges, championnatSlots, championnatPlans, teamPlayers, teams, fields, memberships, people, seasons, session, verification, user]) {
-      await db.delete(table);
-    }
-    await db.insert(seasons).values([
-      { id: "2026-27", name: "2026-27", startDate: "2026-09-01", endDate: "2027-06-30", isCurrent: true },
-      { id: "2027-28", name: "2027-28", startDate: "2027-09-01", endDate: "2028-06-30" },
-    ]);
-    await db.insert(people).values([
-      { id: "boss", firstName: "Boss", surname: "Bureau", email: "boss@example.org", isAdmin: true },
-      { id: "ada", firstName: "Ada", surname: "Adherent", email: "ada@example.org" },
-    ]);
-    await db.insert(memberships).values({ id: "m-ada", personId: "ada", seasonId: "2026-27" });
+    await resetDb();
+    await addCurrentSeason();
+    await addSeason({ id: "2027-28", startDate: "2027-09-01", endDate: "2028-06-30" });
+    await addPerson({ id: "boss", firstName: "Boss", surname: "Bureau", isAdmin: true });
+    await addPerson({ id: "ada", firstName: "Ada", surname: "Adherent" });
+    await addMembership("ada", "2026-27", { id: "m-ada" });
     await db.insert(fields).values([
       { id: "F1", name: "Terrain 1", address: "a", isUsed: true, fiveASide: true },
       { id: "F2", name: "Terrain 2", address: "b", isUsed: true, fiveASide: true },
@@ -293,17 +248,17 @@ describe("Championnat Interne Fixtures in the app", () => {
   });
 
   it("is an Admin page: Adherents and signed-out people cannot reach it", async () => {
-    const asAdherent = (await call(adminLoader, "/admin/championnat", "ada@example.org")) as Response;
+    const asAdherent = (await call(adminLoader, "/admin/calendrier-foot-5", "ada@example.org")) as Response;
     expect(asAdherent.status).toBe(403);
-    const asAction = (await call(adminAction, "/admin/championnat", "ada@example.org", { intent: "generate", seasonId: "2026-27" })) as Response;
+    const asAction = (await call(adminAction, "/admin/calendrier-foot-5", "ada@example.org", { intent: "generate", seasonId: "2026-27" })) as Response;
     expect(asAction.status).toBe(403);
-    expect(((await call(adminLoader, "/admin/championnat", null)) as Response).status).toBe(302);
-    const asAdmin = (await call(adminLoader, "/admin/championnat?season=2026-27", "boss@example.org")) as { plan: { seasonId: string } };
+    expect(((await call(adminLoader, "/admin/calendrier-foot-5", null)) as Response).status).toBe(401);
+    const asAdmin = (await call(adminLoader, "/admin/calendrier-foot-5?season=2026-27", "boss@example.org")) as { plan: { seasonId: string } };
     expect(asAdmin.plan.seasonId).toBe("2026-27");
   });
 
   it("lets an Admin set it all up and generate through the page action", async () => {
-    const post = (form: Record<string, string>) => call(adminAction, "/admin/championnat", "boss@example.org", { seasonId: "2026-27", ...form });
+    const post = (form: Record<string, string>) => call(adminAction, "/admin/calendrier-foot-5", "boss@example.org", { seasonId: "2026-27", ...form });
     expect(await post({ intent: "dates", firstDate: "2026-09-02", lastDate: "2026-09-30" })).toEqual({});
     for (const [fieldId, startTime] of [["F1", "20:00"], ["F1", "21:00"], ["F2", "20:00"]]) await post({ intent: "addSlot", fieldId, startTime });
     expect(await post({ intent: "generate" })).toEqual({ games: 15 });
@@ -312,16 +267,11 @@ describe("Championnat Interne Fixtures in the app", () => {
 
 describe("publishing and editing the Championnat Interne", () => {
   beforeEach(async () => {
-    await applyD1Migrations(env.DB, env.TEST_MIGRATIONS);
-    for (const table of [championnatCancelledDays, championnatCalendar, championnatFixtures, championnatSlotChanges, championnatSlots, championnatPlans, teamPlayers, teams, fields, memberships, people, seasons, session, verification, user]) {
-      await db.delete(table);
-    }
-    await db.insert(seasons).values({ id: "2026-27", name: "2026-27", startDate: "2026-09-01", endDate: "2027-06-30", isCurrent: true });
-    await db.insert(people).values([
-      { id: "boss", firstName: "Boss", surname: "Bureau", email: "boss@example.org", isAdmin: true },
-      { id: "ada", firstName: "Ada", surname: "Adherent", email: "ada@example.org" },
-    ]);
-    await db.insert(memberships).values({ id: "m-ada", personId: "ada", seasonId: "2026-27" });
+    await resetDb();
+    await addCurrentSeason();
+    await addPerson({ id: "boss", firstName: "Boss", surname: "Bureau", isAdmin: true });
+    await addPerson({ id: "ada", firstName: "Ada", surname: "Adherent" });
+    await addMembership("ada", "2026-27", { id: "m-ada" });
     await db.insert(fields).values([
       { id: "F1", name: "Terrain 1", address: "1 rue A", isUsed: true, fiveASide: true },
       { id: "F2", name: "Terrain 2", address: "2 rue B", isUsed: true, fiveASide: true },
@@ -400,6 +350,15 @@ describe("publishing and editing the Championnat Interne", () => {
     expect(await cancelDay(env.DB, "2026-27", "2026-09-10")).toEqual({ error: "championnatFixture" });
   });
 
+  it("keeps the reason of a cancelled Wednesday, and none when it is blank", async () => {
+    await publishFixtures(env.DB, "2026-27");
+    await cancelDay(env.DB, "2026-27", "2026-09-09", " Terrain fermé ");
+    await cancelDay(env.DB, "2026-27", "2026-09-16", "  ");
+    const plan = await getAdminPlan(env.DB, "2026-27");
+    expect(plan.cancelled).toEqual(["2026-09-09", "2026-09-16"]);
+    expect(plan.reasons).toEqual({ "2026-09-09": "Terrain fermé" });
+  });
+
   it("counts no Bye on a cancelled Wednesday", async () => {
     await publishFixtures(env.DB, "2026-27");
     await cancelDay(env.DB, "2026-27", "2026-09-09");
@@ -441,15 +400,15 @@ describe("publishing and editing the Championnat Interne", () => {
 
   it("shows the Adherent page, with the link, to every Adherent and not to the signed-out", async () => {
     await publishFixtures(env.DB, "2026-27");
-    const page = (await call(pageLoader, "/championnat", "ada@example.org")) as { fixtures: unknown[]; feed: string };
+    const page = (await call(pageLoader, "/calendrier-foot-5", "ada@example.org")) as { fixtures: unknown[]; feed: string };
     expect(page.fixtures).toHaveLength(27);
     expect(page.feed).toMatch(/\/championnat\/[0-9a-f]{64}\/calendar\.ics$/);
-    expect(((await call(pageLoader, "/championnat", null)) as Response).status).toBe(302);
+    expect(((await call(pageLoader, "/calendrier-foot-5", null)) as Response).status).toBe(401);
   });
 
   it("lists one entry per Wednesday, by Field then by time, with the resting Teams", async () => {
     await publishFixtures(env.DB, "2026-27");
-    const page = (await call(pageLoader, "/championnat", "ada@example.org")) as { days: Awaited<ReturnType<typeof getPublishedChampionnat>>["days"] };
+    const page = (await call(pageLoader, "/calendrier-foot-5", "ada@example.org")) as { days: Awaited<ReturnType<typeof getPublishedChampionnat>>["days"] };
     expect(page.days.map((d) => d.date)).toEqual([...page.days.map((d) => d.date)].sort());
     const first = page.days[0];
     expect(first.cancelled).toBe(false);
@@ -463,28 +422,28 @@ describe("publishing and editing the Championnat Interne", () => {
   it("marks the Teams of the viewer", async () => {
     await db.insert(teamPlayers).values({ teamId: "tB", personId: "ada" });
     await publishFixtures(env.DB, "2026-27");
-    const page = (await call(pageLoader, "/championnat", "ada@example.org")) as { ownTeamIds: string[] };
+    const page = (await call(pageLoader, "/calendrier-foot-5", "ada@example.org")) as { ownTeamIds: string[] };
     expect(page.ownTeamIds).toEqual(["tB"]);
   });
 
   it("shows a cancelled Wednesday as cancelled, with no game and no resting Team", async () => {
     await publishFixtures(env.DB, "2026-27");
     await cancelDay(env.DB, "2026-27", "2026-09-09");
-    const page = (await call(pageLoader, "/championnat", "ada@example.org")) as { days: Awaited<ReturnType<typeof getPublishedChampionnat>>["days"] };
+    const page = (await call(pageLoader, "/calendrier-foot-5", "ada@example.org")) as { days: Awaited<ReturnType<typeof getPublishedChampionnat>>["days"] };
     const day = page.days.find((d) => d.date === "2026-09-09")!;
     expect(day).toMatchObject({ cancelled: true, fields: [], byes: [] });
   });
 
   it("never shows a draft, not even to an Admin", async () => {
     for (const email of ["boss@example.org", "ada@example.org"]) {
-      const page = (await call(pageLoader, "/championnat", email)) as { days: unknown[]; fixtures: unknown[] };
+      const page = (await call(pageLoader, "/calendrier-foot-5", email)) as { days: unknown[]; fixtures: unknown[] };
       expect(page.days).toEqual([]);
       expect(page.fixtures).toEqual([]);
     }
   });
 
   it("lets an Admin publish and edit through the page action, and no Adherent", async () => {
-    const post = (email: string, form: Record<string, string>) => call(adminAction, "/admin/championnat", email, { seasonId: "2026-27", ...form });
+    const post = (email: string, form: Record<string, string>) => call(adminAction, "/admin/calendrier-foot-5", email, { seasonId: "2026-27", ...form });
     expect(((await post("ada@example.org", { intent: "publish" })) as Response).status).toBe(403);
     expect(await post("boss@example.org", { intent: "publish" })).toEqual({});
     const g = (await games())[0];

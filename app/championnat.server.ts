@@ -14,7 +14,8 @@ import {
 } from "./db/schema";
 import { buildCalendar, isTime, type CalendarEvent } from "./calendar";
 import { buildDays, byeDates, type DayView, generate, imbalances, isWednesday, slotsOn, teamCounts, wednesdaysBetween, type Game, type Imbalance } from "./championnat";
-import type { View } from "./views.server";
+import type { View } from "./session.server";
+import { getCurrentSeason, resolveSeasonId } from "./seasons.server";
 
 export type ChampionnatError =
   | "championnatDates"
@@ -30,16 +31,8 @@ export type ChampionnatError =
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 const BATCH = 50;
 
-// The Season being prepared: the one that starts last, which is the Draft Season while there is one.
-export async function resolveSeasonId(d1: D1Database, requested: string | null): Promise<string | null> {
-  const db = drizzle(d1);
-  if (requested) {
-    const [s] = await db.select({ id: seasons.id }).from(seasons).where(eq(seasons.id, requested));
-    if (s) return s.id;
-  }
-  const [latest] = await db.select({ id: seasons.id }).from(seasons).orderBy(desc(seasons.startDate)).limit(1);
-  return latest?.id ?? null;
-}
+// The Championnat Interne tests read it here.
+export { resolveSeasonId };
 
 async function isDraft(d1: D1Database, seasonId: string) {
   const [plan] = await drizzle(d1).select({ publishedAt: championnatPlans.publishedAt }).from(championnatPlans).where(eq(championnatPlans.seasonId, seasonId));
@@ -115,7 +108,7 @@ async function loadInputs(d1: D1Database, seasonId: string) {
   const db = drizzle(d1);
   const [plan] = await db.select().from(championnatPlans).where(eq(championnatPlans.seasonId, seasonId));
   const fiveTeams = await db
-    .select({ id: teams.id, name: teams.name })
+    .select({ id: teams.id, name: teams.name, kit: teams.kitHome })
     .from(teams)
     .where(and(eq(teams.seasonId, seasonId), eq(teams.format, "five")))
     .orderBy(asc(teams.name), asc(teams.id));
@@ -248,16 +241,21 @@ export async function addFixture(d1: D1Database, seasonId: string, input: NewFix
 }
 
 // The Fixtures of the Wednesday go; nothing is replayed and nothing is rebalanced.
-export async function cancelDay(d1: D1Database, seasonId: string, date: string): Promise<EditResult> {
+export async function cancelDay(d1: D1Database, seasonId: string, date: string, reason = ""): Promise<EditResult> {
   const error = await editable(d1, seasonId);
   if (error) return { error };
   if (!isWednesday(date)) return { error: "championnatFixture" };
   const db = drizzle(d1);
   await db.batch([
     db.delete(championnatFixtures).where(and(eq(championnatFixtures.seasonId, seasonId), eq(championnatFixtures.date, date))),
-    db.insert(championnatCancelledDays).values({ seasonId, date }).onConflictDoNothing(),
+    db.insert(championnatCancelledDays).values({ seasonId, date, reason: reason.trim() || null }).onConflictDoNothing(),
   ]);
   return { warnings: await warnings(d1, seasonId) };
+}
+
+export async function cancelledReasons(d1: D1Database, seasonId: string): Promise<Record<string, string>> {
+  const rows = await drizzle(d1).select({ date: championnatCancelledDays.date, reason: championnatCancelledDays.reason }).from(championnatCancelledDays).where(eq(championnatCancelledDays.seasonId, seasonId));
+  return Object.fromEntries(rows.flatMap((r) => (r.reason ? [[r.date, r.reason]] : [])));
 }
 
 export async function cancelledDays(d1: D1Database, seasonId: string): Promise<string[]> {
@@ -277,7 +275,7 @@ export async function getPublishedChampionnat(d1: D1Database, view: View | null,
     kits: {} as Record<string, string[] | null>,
     ownTeamIds: [] as string[],
   };
-  const [season] = await db.select({ id: seasons.id }).from(seasons).where(eq(seasons.isCurrent, true));
+  const season = await getCurrentSeason(d1);
   if (!season || (view !== "admin" && view !== "adherent") || (await isDraft(d1, season.id))) return empty;
   const fixtures = await loadGames(d1, season.id);
   const cancelled = await cancelledDays(d1, season.id);
@@ -359,6 +357,8 @@ export async function getAdminPlan(d1: D1Database, seasonId: string) {
     games,
     warnings: imbalances(inputs.fiveTeams.map((t) => t.id), games),
     cancelled: await cancelledDays(d1, seasonId),
+    reasons: await cancelledReasons(d1, seasonId),
+    kits: Object.fromEntries(inputs.fiveTeams.map((t) => [t.id, t.kit])),
     counts: inputs.fiveTeams.map((t) => ({ team: t, ...counts.get(t.id)! })),
     seasons: await db.select({ id: seasons.id, name: seasons.name }).from(seasons).orderBy(desc(seasons.startDate)),
   };

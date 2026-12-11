@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, lt } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, lt, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import { shortNames } from "./adherents";
 import {
@@ -13,6 +13,7 @@ import {
 } from "./db/schema";
 import { activeMembership } from "./memberships.server";
 import { mondaysBetween, pickBalanced, sideOf, tallySides } from "./sessions";
+import { getCurrentSeason, isCurrentSeason } from "./seasons.server";
 
 export type SessionError = "notAdherent" | "sessionCancelled" | "noMembership" | "invitationCount";
 
@@ -21,7 +22,7 @@ const DEFAULT_INVITATIONS = 15;
 // A Draft Season has no Sessions: only the current Season gets them.
 export async function ensureSessions(d1: D1Database): Promise<void> {
   const db = drizzle(d1);
-  const [season] = await db.select().from(seasons).where(eq(seasons.isCurrent, true));
+  const season = await getCurrentSeason(d1);
   if (!season) return;
   const rows = mondaysBetween(season.startDate, season.endDate).map((date) => ({
     id: crypto.randomUUID(),
@@ -31,13 +32,20 @@ export async function ensureSessions(d1: D1Database): Promise<void> {
   for (let i = 0; i < rows.length; i += 20) await db.insert(mondaySessions).values(rows.slice(i, i + 20)).onConflictDoNothing();
 }
 
+// invited: the size of the Invitation list, the only list every Adherent sees.
 // Admins also see the Sessions of past Seasons, read only.
 export async function listSessions(d1: D1Database, withPast = false) {
   return drizzle(d1)
-    .select({ id: mondaySessions.id, date: mondaySessions.date, cancelled: mondaySessions.cancelled, isCurrent: seasons.isCurrent })
+    .select({
+      id: mondaySessions.id,
+      date: mondaySessions.date,
+      cancelled: mondaySessions.cancelled,
+      isCurrent: seasons.isCurrent,
+      invited: sql<number>`(select count(*) from ${mondayInvitations} where ${mondayInvitations.sessionId} = ${mondaySessions.id})`,
+    })
     .from(mondaySessions)
     .innerJoin(seasons, eq(seasons.id, mondaySessions.seasonId))
-    .where(withPast ? eq(seasons.isDraft, false) : eq(seasons.isCurrent, true))
+    .where(withPast ? eq(seasons.isDraft, false) : isCurrentSeason)
     .orderBy(asc(mondaySessions.date));
 }
 
@@ -66,18 +74,6 @@ export async function setSessionLead(
   await db.insert(sessionLeads).values({ personId, seasonId }).onConflictDoNothing();
   return {};
 }
-
-// A Session Lead of the current Season who still has a current Membership.
-export async function isSessionLead(d1: D1Database, personId: string, today: string): Promise<boolean> {
-  const rows = await drizzle(d1)
-    .select({ id: memberships.id })
-    .from(sessionLeads)
-    .innerJoin(seasons, eq(seasons.id, sessionLeads.seasonId))
-    .innerJoin(memberships, and(eq(memberships.personId, sessionLeads.personId), eq(memberships.seasonId, sessionLeads.seasonId)))
-    .where(and(eq(sessionLeads.personId, personId), eq(seasons.isCurrent, true), activeMembership(today)));
-  return rows.length > 0;
-}
-
 
 async function getSession(d1: D1Database, id: string) {
   const [s] = await drizzle(d1)
@@ -118,7 +114,7 @@ async function currentAdherentIds(d1: D1Database, today: string, personId?: stri
     .from(memberships)
     .innerJoin(seasons, eq(seasons.id, memberships.seasonId))
     .where(
-      and(eq(seasons.isCurrent, true), activeMembership(today), personId ? eq(memberships.personId, personId) : undefined),
+      and(isCurrentSeason, activeMembership(today), personId ? eq(memberships.personId, personId) : undefined),
     );
 }
 
@@ -201,6 +197,13 @@ async function editableSession(d1: D1Database, sessionId: string) {
   const session = await getSession(d1, sessionId);
   if (!session?.isCurrent) throw new Response("Not found", { status: 404 });
   return session;
+}
+
+// "Invite the first" as the form sends it: no number typed gives the default number.
+export async function inviteFirstTyped(d1: D1Database, sessionId: string, typed: string): Promise<{ error?: SessionError }> {
+  const count = typed === "" ? await getDefaultInvitations(d1) : Number(typed);
+  if (!Number.isInteger(count) || count < 0) return { error: "invitationCount" };
+  return inviteFirst(d1, sessionId, count);
 }
 
 // Replaces the Invitation list with n people of the registered list, alternating women and men.

@@ -1,10 +1,7 @@
-import { applyD1Migrations } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { eq } from "drizzle-orm";
-import { drizzle } from "drizzle-orm/d1";
 import { beforeEach, describe, expect, it } from "vitest";
-import { createAuth } from "../app/auth.server";
-import { fields, fixtures, memberships, opponentGroups, opponents, people, seasons, session, teamPlayers, teams, user, verification } from "../app/db/schema";
+import { fields, fixtures, opponents, teams } from "../app/db/schema";
 import {
   createFixture,
   deleteOpponent,
@@ -24,39 +21,10 @@ import { action as adminOpponentsAction } from "../app/routes/admin-opponents";
 import { action as opponentAction, loader as opponentLoader } from "../app/routes/opponent";
 import { loader as teamLoader } from "../app/routes/team";
 import { loader as teamFeedLoader } from "../app/routes/team-calendar";
+import { db, resetDb, addSeason, addCurrentSeason, addPerson, addMembership, callRoute } from "./harness";
 
-const ORIGIN = "https://example.test";
-const db = drizzle(env.DB);
-const mailbox: string[] = [];
-
-async function cookieFor(email: string) {
-  const auth = createAuth(env, ORIGIN, {
-    async send(m) {
-      mailbox.push(m.text);
-    },
-  });
-  await auth.api.signInMagicLink({
-    headers: new Headers({ origin: ORIGIN }),
-    body: { email, callbackURL: "/", errorCallbackURL: "/sign-in" },
-  });
-  const url = mailbox.at(-1)!.match(/https?:\/\/\S+/)![0];
-  const res = await auth.handler(new Request(url, { headers: { origin: ORIGIN } }));
-  return res.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ");
-}
-
-async function call(fn: unknown, path: string, email: string | null, params: Record<string, string> = {}, form?: Record<string, string>) {
-  const headers: Record<string, string> = email ? { cookie: await cookieFor(email) } : {};
-  let body: FormData | undefined;
-  if (form) {
-    body = new FormData();
-    for (const [k, v] of Object.entries(form)) body.append(k, v);
-  }
-  const request = new Request(ORIGIN + path, { method: body ? "POST" : "GET", headers, body });
-  try {
-    return await (fn as (a: never) => unknown)({ request, params, context: {} } as never);
-  } catch (e) {
-    return e as Response;
-  }
+function call(fn: unknown, path: string, email: string | null, params: Record<string, string> = {}, form?: Record<string, string | string[]>) {
+  return callRoute(fn, { path, email, params }, form);
 }
 
 const base: FixtureInput = {
@@ -75,18 +43,13 @@ const base: FixtureInput = {
 };
 
 beforeEach(async () => {
-  await applyD1Migrations(env.DB, env.TEST_MIGRATIONS);
-  for (const table of [fixtures, opponentGroups, opponents, teamPlayers, teams, fields, memberships, people, seasons, session, verification, user]) await db.delete(table);
-  await db.insert(seasons).values({ id: "2026-27", name: "2026-27", startDate: "2026-09-01", endDate: "2027-06-30", isCurrent: true });
-  await db.insert(people).values([
-    { id: "adh", firstName: "Ada", surname: "Adh", email: "adh@example.org" },
-    { id: "cap", firstName: "Cap", surname: "Tain", email: "cap@example.org" },
-    { id: "boss", firstName: "Boss", surname: "Bureau", email: "boss@example.org", isAdmin: true },
-  ]);
-  await db.insert(memberships).values([
-    { id: "m1", personId: "adh", seasonId: "2026-27" },
-    { id: "m2", personId: "cap", seasonId: "2026-27" },
-  ]);
+  await resetDb();
+  await addCurrentSeason();
+  await addPerson({ id: "adh", firstName: "Ada", surname: "Adh" });
+  await addPerson({ id: "cap", firstName: "Cap", surname: "Tain" });
+  await addPerson({ id: "boss", firstName: "Boss", surname: "Bureau", isAdmin: true });
+  await addMembership("adh", "2026-27");
+  await addMembership("cap", "2026-27");
   await db.insert(teams).values([
     { id: "t7", seasonId: "2026-27", name: "Condors", format: "seven", captainId: "cap" },
     { id: "t5", seasonId: "2026-27", name: "Aigles", format: "five" },
@@ -115,7 +78,7 @@ describe("Fixtures", () => {
     })) as { id: string };
     expect(await db.select().from(opponents)).toHaveLength(1);
     const [row] = await db.select().from(fixtures).where(eq(fixtures.id, made.id));
-    const [field] = await db.select().from(fields).where(eq(fields.id, row.fieldId));
+    const [field] = await db.select().from(fields).where(eq(fields.id, row.fieldId!));
     expect(field).toMatchObject({ name: "Parc Sud", address: "3 avenue Foch", isUsed: false, fiveASide: false, sevenASide: false });
   });
 
@@ -192,6 +155,31 @@ describe("Opponent colours", () => {
   });
 });
 
+describe("/admin/opponents", () => {
+  it("saves the name and the colours together, and refuses a bad name without touching the colours", async () => {
+    await db.insert(opponents).values({ id: "opp", name: "Libre" });
+    const save = (name: string, kitHome: string[]) =>
+      call(adminOpponentsAction, "/admin/opponents", "boss@example.org", {}, { intent: "save", id: "opp", name, kitHome });
+    await save("Rivaux FC", ["#111111"]);
+    expect((await listOpponents(env.DB))[0]).toMatchObject({ name: "Rivaux FC", kitHome: ["#111111"] });
+    expect(await save(" ", ["#222222"])).toEqual({ error: "opponentName" });
+    expect((await listOpponents(env.DB))[0]).toMatchObject({ name: "Rivaux FC", kitHome: ["#111111"] });
+  });
+
+  it("archives, unarchives, and refuses to delete an Opponent that has Fixtures", async () => {
+    await createFixture(env.DB, "t7", base);
+    const [o] = await db.select().from(opponents);
+    const run = (intent: string) => call(adminOpponentsAction, "/admin/opponents", "boss@example.org", {}, { intent, id: o.id });
+    await run("archive");
+    expect((await listOpponents(env.DB)).map((x) => x.id)).toEqual([]);
+    expect((await listOpponents(env.DB, true)).map((x) => x.id)).toEqual([o.id]);
+    await run("unarchive");
+    expect((await listOpponents(env.DB)).map((x) => x.id)).toEqual([o.id]);
+    expect(await run("delete")).toEqual({ error: "opponentHasFixtures" });
+    expect(await db.select().from(opponents)).toHaveLength(1);
+  });
+});
+
 describe("Access", () => {
   const form = { date: "2026-10-04", kickoff: "10:30", newOpponent: "X", fieldId: "home", status: "scheduled" };
 
@@ -208,6 +196,28 @@ describe("Access", () => {
     expect(await db.select().from(fixtures)).toHaveLength(1);
   });
 
+  it("makes a new Fixture scheduled and without a score, whatever the form sends", async () => {
+    const res = (await call(adminFixtureAction, "/admin/teams/t7/fixtures/new", "boss@example.org", { teamId: "t7" }, {
+      ...form,
+      status: "cancelled",
+      ourScore: "3",
+      theirScore: "1",
+    })) as Response;
+    expect(res.status).toBe(302);
+    expect(await db.select().from(fixtures)).toMatchObject([{ status: "scheduled", ourScore: null, theirScore: null }]);
+  });
+
+  it("edits status, note and score of a Fixture and keeps the new Opponent made on the spot", async () => {
+    const { id } = (await createFixture(env.DB, "t7", base)) as { id: string };
+    const edit = { ...form, newOpponent: "Les Nouveaux", status: "postponed", note: "à jouer en mars", ourScore: "2", theirScore: "0" };
+    const res = (await call(adminFixtureAction, `/admin/fixtures/${id}`, "boss@example.org", { id }, edit)) as Response;
+    expect(res.status).toBe(302);
+    expect(await db.select().from(fixtures).where(eq(fixtures.id, id))).toMatchObject([{ status: "postponed", note: "à jouer en mars", ourScore: 2, theirScore: 0 }]);
+    expect((await db.select().from(opponents)).map((o) => o.name).sort()).toEqual(["FC Rivaux", "Les Nouveaux"]);
+    const data = (await call(adminFixtureLoader, `/admin/fixtures/${id}`, "boss@example.org", { id })) as { team: { name: string } };
+    expect(data.team.name).toBe("Condors");
+  });
+
   it("shows Fixtures and scores to Adherents on the Team page", async () => {
     await createFixture(env.DB, "t7", { ...base, ourScore: "2", theirScore: "2" });
     const data = (await call(teamLoader, "/teams/t7", "adh@example.org", { id: "t7" })) as { fixtures: { opponent: string; ourScore: number }[] };
@@ -219,7 +229,7 @@ describe("Access", () => {
 
 describe("Opponent page and archive", () => {
   it("groups the Fixtures against an Opponent by Season, newest first, for Adherents only", async () => {
-    await db.insert(seasons).values({ id: "2025-26", name: "2025-26", startDate: "2025-09-01", endDate: "2026-06-30" });
+    await addSeason({ id: "2025-26", startDate: "2025-09-01", endDate: "2026-06-30" });
     await db.insert(teams).values({ id: "old7", seasonId: "2025-26", name: "Condors", format: "seven" });
     await createFixture(env.DB, "t7", base);
     const [o] = await db.select().from(opponents);
@@ -235,7 +245,7 @@ describe("Opponent page and archive", () => {
       ["2025-26", ["2025-10-05"]],
     ]);
     expect(await getOpponentPage(env.DB, "nope")).toBeNull();
-    expect(((await call(opponentLoader, "/opponents/x", null, { id: o.id })) as Response).status).toBe(302);
+    expect(((await call(opponentLoader, "/opponents/x", null, { id: o.id })) as Response).status).toBe(401);
   });
 
   it("counts the record from scored Fixtures only, and carries the group of each Season", async () => {

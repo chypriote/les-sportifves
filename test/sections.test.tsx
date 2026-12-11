@@ -1,4 +1,3 @@
-import { applyD1Migrations } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { renderToString } from "react-dom/server";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -9,15 +8,16 @@ import {
   getSection,
   listSections,
   moveSection,
+  reorderSections,
   removeSection,
   saveSection,
   storeImage,
 } from "../app/sections.server";
-import { canSee, emptyContent, parseContent, pick, safeUrl, type Content } from "../app/sections";
+import { canSee, emptyContent, hasEnglish, parseContent, pick, safeUrl, type Content } from "../app/sections";
+import { resetDb } from "./harness";
 
 beforeEach(async () => {
-  await applyD1Migrations(env.DB, env.TEST_MIGRATIONS);
-  await env.DB.exec("DELETE FROM sections");
+  await resetDb();
 });
 
 const form = (fields: Record<string, string>) => {
@@ -170,5 +170,43 @@ describe("showing a Section", () => {
   it("loads no analytics and no cookie banner", () => {
     const html = renderToString(<SectionView section={section("hero")} lang="fr" />);
     expect(html).not.toMatch(/<script|cookie/i);
+  });
+});
+
+describe("Section editor", () => {
+  it("reorders the Sections of a page and ignores other pages", async () => {
+    const [a, b, c] = [
+      await addSection(env.DB, "public", "hero"),
+      await addSection(env.DB, "public", "text"),
+      await addSection(env.DB, "public", "buttons"),
+    ];
+    const other = await addSection(env.DB, "adherent", "text");
+    await reorderSections(env.DB, "public", [c, a, other]);
+    expect((await listSections(env.DB, "public")).map((s) => s.id)).toEqual([c, a, b]);
+    expect((await listSections(env.DB, "adherent")).map((s) => s.id)).toEqual([other]);
+  });
+
+  it("adds a Section with its content", async () => {
+    const content: Content = { ...emptyContent(), title: { fr: "Salut", en: "" } };
+    const id = await addSection(env.DB, "public", "text", content);
+    expect((await getSection(env.DB, id))?.content.title.fr).toBe("Salut");
+  });
+
+  it("tells whether the English text is filled", () => {
+    const content = emptyContent();
+    expect(hasEnglish(content)).toBe(false);
+    expect(hasEnglish({ ...content, title: { fr: "a", en: " " } })).toBe(false);
+    expect(hasEnglish({ ...content, items: [{ title: { fr: "a", en: "b" }, text: { fr: "", en: "" }, url: "", image: null }] })).toBe(true);
+  });
+
+  it("reads an optional single button on a hero", () => {
+    const none = emptyContent();
+    const hero = parseContent(
+      "hero",
+      form({ titleFr: "Salut", buttonLabelFr0: "Adhérer", buttonJoin0: "on", buttonLabelFr1: "Autre", buttonUrl1: "/x" }),
+      none,
+    );
+    expect(hero).toMatchObject({ content: { buttons: [{ label: { fr: "Adhérer", en: "" }, join: true }] } });
+    expect(parseContent("hero", form({ titleFr: "Salut" }), none)).toMatchObject({ content: { buttons: [] } });
   });
 });

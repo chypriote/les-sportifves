@@ -7,13 +7,12 @@ import { Tabs } from "../components/Tabs";
 import { localized, prefixFor, useLang, useT } from "../i18n";
 import { isRulebookTab, isRuleTab, parseRulebook, RULE_TABS, type RuleTab } from "../rules";
 import { addRuleDocument, getRulebook, listRuleDocuments, removeRuleDocument } from "../rules.server";
-import { canSee } from "../sections";
-import { currentView, requireAdherent, signInRedirect } from "../session.server";
+import { requireRight } from "../session.server";
 import type { Route } from "./+types/reglement";
+import { dispatch, type NoError } from "../action";
 
 export async function loader({ request }: Route.LoaderArgs) {
-  const view = await currentView(request);
-  if (!canSee("adherent", view)) throw signInRedirect(request);
+  const { view } = await requireRight(request, "adherent");
   const param = new URL(request.url).searchParams.get("tab");
   const tab: RuleTab = isRuleTab(param) ? param : "association";
   return {
@@ -25,16 +24,17 @@ export async function loader({ request }: Route.LoaderArgs) {
 }
 
 export async function action({ request }: Route.ActionArgs) {
-  const { view } = await requireAdherent(request);
+  const { view } = await requireRight(request, "adherent");
   const form = await request.formData();
-  if (form.get("intent") === "remove") {
-    await removeRuleDocument(env.DB, env.FILES, view, String(form.get("id") ?? ""));
-    return {};
-  }
-  const file = form.get("file");
-  return addRuleDocument(env.DB, env.FILES, view, {
-    name: String(form.get("name") ?? ""),
-    file: file instanceof File ? file : null,
+  return dispatch(form, {
+    remove: async () => {
+      await removeRuleDocument(env.DB, env.FILES, view, String(form.get("id") ?? ""));
+      return {} as NoError;
+    },
+    "": () => {
+      const file = form.get("file");
+      return addRuleDocument(env.DB, env.FILES, view, { name: String(form.get("name") ?? ""), file: file instanceof File ? file : null });
+    },
   });
 }
 

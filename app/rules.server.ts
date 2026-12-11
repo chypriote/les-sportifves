@@ -2,7 +2,7 @@ import { asc, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import { ruleDocuments, rulebooks } from "./db/schema";
 import { type RulebookTab } from "./rules";
-import { requireAdherentView, requireAdminView, type View } from "./views.server";
+import { requireAdherentView, requireAdminView, type View } from "./session.server";
 
 export const MAX_DOCUMENT_BYTES = 10 * 1024 * 1024;
 

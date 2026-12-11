@@ -50,13 +50,11 @@ Every page the app has today, for the design pass. Source: `app/routes.ts`. Mock
 | `/adherents` | List of Adherents: first name, first letter of surname, Team, last 4 digits of phone. |
 | `/teams` | List of Teams of the current Season. |
 | `/teams/:id` | One Team: players, Fixtures. Captains of that Team see more (phones). |
-| `/championnat` | Championnat Interne: Fixtures and results. |
-| `/calendrier-foot-7` | Foot à 7 calendar: the FSGT Fixtures of a Tournament, by Journée, and the ranking (#272). Admins update it from the FSGT website (#262). |
+| `/calendrier-foot-5` | Championnat Interne: Fixtures and results. |
+| `/calendrier-foot-7` | Foot à 7 calendar: the published FSGT Fixtures of a Tournament, by Journée, and the ranking (#272). Read-only, for Admins too. |
 | `/opponents/:id` | One FSGT opponent Team and its history. |
 | `/tournaments` | Sunday Tournaments: dates, Participations, Wait List. |
 | `/open-events` | Open Events (one-off events). |
-| `/sessions` | Monday Sessions: list of dates. |
-| `/sessions/:id` | One Monday Session: Invitation list. Session Leads also edit the registered list and the Invitation list. |
 | `/payments` | Own Payments. |
 | `/fields` | Fields (grounds): list. |
 | `/fields/:id` | One Field: address, guide, photos. |
@@ -73,12 +71,14 @@ Every page the app has today, for the design pass. Source: `app/routes.ts`. Mock
 |---|---|
 | `/admin/people` | List of all people; create a person. |
 | `/admin/people/:id` | One person: all fields, Memberships, roles, Payments, Admin Notes, documents. |
-| `/admin/teams` | List of Teams; create a Team. |
-| `/admin/teams/:id` | One Team: players, Captain, Fixtures. |
+| `/admin/teams` | List of Teams on the left, the selected Team (`/admin/teams/:id`: players, Captain, Fixtures) on the right; create a Team. Phone: the list, then the Team on its own page. |
 | `/admin/teams/:teamId/fixtures/new` | Add a Fixture to a 7-a-side Team. |
 | `/admin/fixtures/:id` | Edit a Fixture and its score. |
 | `/admin/opponents` | FSGT opponent Teams. |
-| `/admin/championnat` | Generate and publish the Championnat Interne. |
+| `/admin/calendrier-foot-7` | Same page with the Admin tools: create and edit Tournaments, publish, update from the FSGT website, link names (#262). |
+| `/admin/lundi` | Monday Sessions: list of dates. Admins and Session Leads (Nico 2026-12-02); Session Leads see the link in their sidebar. |
+| `/admin/lundi/:id` | One Monday Session: registered list, Invitation list, note. |
+| `/admin/calendrier-foot-5` | Generate and publish the Championnat Interne. |
 | `/admin/tournaments` | Sunday Tournaments: create, list. |
 | `/admin/tournaments/:id` | One Sunday Tournament: Participations, Wait List, Sunday Teams. |
 | `/admin/open-events` | Create and edit Open Events. |
@@ -90,12 +90,12 @@ Every page the app has today, for the design pass. Source: `app/routes.ts`. Mock
 | `/admin/certificates` | Adherents with a missing Medical Certificate. |
 | `/admin/seasons` | Seasons: current, past, create. |
 | `/admin/seasons/draft` | Draft Season: pool of people, assign Teams and roles. |
-| `/admin/sections/:page` | Edit the Sections of the Public Page (`home`) or the Adherent Page (`adherent`). |
+| `/admin/site/:page` | Edit the Sections of the Public Page (`home`) or the Adherent Page (`adherent`). |
 | `/fields/new`, `/fields/:id/edit` | Create and edit a Field. |
 | `/admin/shoe-advice`, `/admin/shoe-advice/new`, `/admin/shoe-advice/:id` | List, create and edit shoe advice records (#248). |
 | `/admin/vault` | Vault: list of Shared Logins; add, edit, Show, Copy, restore a version and delete on the same page; "Deleted" section (#104). Built after version 1. |
 
-Admins also see every Adherent page. `/sessions` shows them the default Invitation count.
+Every `/admin/*` page is Admin only, except `/admin/lundi` (Session Leads too). `/admin/lundi` shows the default Invitation count.
 
 ## No screen (not for design)
 
@@ -111,21 +111,22 @@ Admins also see every Adherent page. `/sessions` shows them the default Invitati
 
 - Public navbar and footer, language switch. **Chosen by Nico (#125): option C, utility strip.** Mockup: https://claude.ai/artifact/CvXrrQT5C5DJVje1ZrXnz6
   - Thin top strip: Linktree, Facebook, Instagram, then the FR | EN switch. It scrolls away with the page.
-  - Main bar, sticky with a light shadow: logo and name on the left; on the right the button "Je veux m'inscrire !" (green) and the secondary button "Espace Adhérent.e.s" to its right. No "Le blog" link and no "Se connecter" button.
+  - Main bar, sticky with a light shadow: logo and name on the left; on the right the button "Je veux m'inscrire !" (green) and the secondary button "Espace Adhérent.e.s" to its right. No "Le blog" link and no "Se connecter" button. A signed-in person sees the green button "Aller à mon espace" in place of "Espace Adhérent.e.s". The "Se déconnecter" icon button is the last item on the right. On phone the bar shows the logo without the name, the initials circle in place of the user's name, and "Aller à mon espace" as an icon button.
   - Phone: strip stays, bar keeps logo and a menu button; the menu holds the two buttons stacked.
   - Footer, centred: logo; Contact, Se connecter, Linktree, Facebook, Instagram; FR | EN; copyright.
 - Signed-in navbar and panel sidebar (Adherent links, Admin links). **Chosen by Nico (#126): option C, two spaces.** Mockup: https://claude.ai/artifact/CVJJnLnDF6dmkKcb57qFWD
-  - Navbar: the public strip (Linktree, Facebook, Instagram, FR | EN) and sticky main bar from #125, in dark navy. The bar has the logo and name on the left, the user's name and "Se déconnecter" on the right. No public buttons.
+  - Navbar: the sticky main bar from #125, in dark navy. No top strip in the signed-in spaces (Nico, 2026-12-01): the FR | EN switch sits on the left, under the site name. The bar has the logo and name on the left, the user's name and the "Se déconnecter" icon button (tooltip, no text) on the right. No public buttons.
   - Admins get a "Mon espace" / "Administration" switch in the bar. Other people see no switch. The sidebar shows one space at a time. On phone it is a drawer behind a menu button, with the switch on top.
-  - Mon espace, in this order: Moi (Ma fiche, Mes paiements, and Licences for 7-a-side Captains); Le club (the calendar, Terrains, Adhérent.e.s, Espace adhérent); Aussi (Équipes, Séances du lundi, Tournois du dimanche, Événements ouverts).
+  - Mon espace, in this order: Moi (Ma fiche, Mes paiements, and Licences for 7-a-side Captains); Le club (the calendars, Adhérent.e.s, Équipes, Séances du lundi, Tournois du dimanche, Événements ouverts, Terrains, Espace adhérent); no "Aussi" group (Nico, 2026-12-02).
   - Calendar links: each Adherent sees only the calendars they have access to. "Calendrier foot à 5" (the Championnat Interne) if they play 5-a-side, "Calendrier foot à 7" (the FSGT Fixtures) if they play 7-a-side, both if they play both, none if they play neither ("adhérent libre"). Admins see both. The navbar shows the person's name and, under it, "Capitaine 5 · <team name>" and/or "Capitaine 7 · <team name>" for Captains, "Adhérent libre" for someone who plays neither format, "Admin" for Admins, and nothing for other players. The foot à 7 calendar has its page, `/calendrier-foot-7` (#262).
-  - Administration, in this order: Membres (Personnes, Paiements, Demandes de modification, Certificats manquants); Événements (Tournois du dimanche, Événements ouverts); Saison (Équipes, Championnat, Adversaires, Licences FSGT, Saisons et HelloAsso); Site (Sections du site, Conseils chaussures).
+  - Administration, in this order: Membres (Personnes, Paiements, Licences, Questionnaires de santé, Demandes de modification); Événements (Tournois du dimanche, Séances du lundi, Événements ouverts); Saison (Équipes, Calendrier foot à 5, Calendrier foot à 7, Adversaires, Terrains, Chaussures); Site, configuration only (Sections du site, HelloAsso, Coffre). Regrouped by Nico, 2026-12-02. Séances du lundi, Calendrier foot à 7 and Terrains link the pages shared with Adherents; Admins edit on them. There is no separate Admin page for these three.
+- Form buttons, every form (Nico, 2026-11-30): a destructive action on the left; "Annuler", then the save button, on the right. Where an entry below lists "Enregistrer", "Annuler", it gives the buttons, not their order.
 - Shared components, their values and tokens: `DESIGN.md` ("Components"). Where a mockup differs from this file or from `DESIGN.md`, the text wins.
 - Empty, error (403, 404) and sign-in-required states. **Chosen by Nico (#127): option B, pitch.** Mockup: https://claude.ai/artifact/26AxJTq622xQ7DSSaRnrcX
   - Pitch lines in the background, same navbar, strip and sidebar as #125 and #126.
   - 404: tag "Hors-jeu", big code, "Page introuvable", button back to the homepage.
   - 403: red card, big code, "Carton rouge", "Cette page est réservée aux admins", buttons "Retour à Ma fiche" and "Contacter le bureau". Needs a new `danger` colour, `#D64545`.
-  - Empty list: table header kept, an empty goal, "Cage vide", one sentence and a button for the first action.
+  - Empty list: table header kept, an empty goal, one sentence as main text and a button for the first action.
   - Sign-in required: tag "Entrée adhérents", notice "Connecte-toi pour voir cette page.", email field, button "Envoyer le lien de connexion".
 
 ## Page designs
@@ -157,7 +158,7 @@ Admins also see every Adherent page. `/sessions` shows them the default Invitati
   - Phones show only to Captains of that Team and Admins (spec part 3). Players without that right see names only.
   - Below, "Calendrier de l'équipe" (7-a-side Captain and Admins only): the iCal link and the button "Copier le lien" on the same line.
 
-- `/championnat` Championnat Interne, menu name "Calendrier foot à 5" (#136). **Chosen by Nico: option A, one card per Wednesday.** Mockup: https://claude.ai/artifact/XgArmQ39drL256B9ay5BTs
+- `/calendrier-foot-5` Championnat Interne, menu name "Calendrier foot à 5" (#136). **Chosen by Nico: option A, one card per Wednesday.** Mockup: https://claude.ai/artifact/XgArmQ39drL256B9ay5BTs
   - One card per Wednesday, in date order. Each card lists the Fixtures, then a "Repos" line with the resting Teams (Team jersey and name). A cancelled Wednesday shows its reason instead. The card grows if a Wednesday has more slots or other Fields.
   - Fixtures follow each other by Field, then by hour: all games at one Field are together, in time order (for example "Gymnase X" 20h and 21h, then "Stadium Y" 20h15). The Field name is a link to its Field page. It keeps the muted text colour and shows the underline only on hover.
   - Each Fixture row: time and Field on the left; the two Teams balanced on each side of "vs" (first Team right-aligned, second left-aligned). The viewer's own Team is underlined. Team names are larger on the Fixture rows than on the "Repos" line.
@@ -197,14 +198,14 @@ Admins also see every Adherent page. `/sessions` shows them the default Invitati
   - "Passés": one greyed line each.
   - Links: an event has any number of links, each with a label. They show at the bottom of its card, in the Admin's order, in the same style on every row, including the next event (spec part 11). This replaces the single "S'inscrire" link.
 
-- `/sessions` Monday Sessions (#140). **Chosen by Nico: option A, next session and list.** Mockup: https://claude.ai/artifact/9dM7VNbULack6dYyQWcS2L
+- `/admin/lundi` Monday Sessions (#140). **Chosen by Nico: option A, next session and list.** Mockup: https://claude.ai/artifact/9dM7VNbULack6dYyQWcS2L
   - Header: pitch banner with the title only.
   - Admins only: a strip "Invitations par défaut" with the default Invitation count (15) and a "Modifier" link. Other people do not see it.
   - "Prochaine séance": a card with the date, time, Field and its state.
   - Below, two tabs "Passées" and "À venir", each a list: date, time and place on the left; state pill (À venir, Joué, Annulé) and participant count on the right. The count is a people icon with the number, never the word. A cancelled session is greyed. The default tab is "Passées".
   - A row opens the Monday Session page (#141).
 
-- `/sessions/:id` Monday Session (#141). **Chosen by Nico: option A, two columns.** Mockup: https://claude.ai/artifact/RD98XNGJf9v8a2VTJM4zK4
+- `/admin/lundi/:id` Monday Session (#141). **Chosen by Nico: option A, two columns.** Mockup: https://claude.ai/artifact/RD98XNGJf9v8a2VTJM4zK4
   - Adherent view: date, place, note, and the Participant.e.s list (first name and initial). Nothing to edit.
   - Session Lead view, desktop: left column "Inscrit.e.s" in priority order, with an add field and, per person, a gender mark (♀ ♂), a people icon with the session count, and a remove button. Right column "Participant.e.s" with the count, a gender tally, a "Remplir" button, a "Changer le nombre" link, and the chips; the Note card sits under it. On phone the columns stack in the same order.
   - Every person shows a gender mark. Non-binary women show ♀ and non-binary men show ♂.
@@ -245,7 +246,7 @@ Admins also see every Adherent page. `/sessions` shows them the default Invitati
 - `/admin/people` Admin people list (#146). **Chosen by Nico: option A, table with creation on its own page.** Mockup: https://claude.ai/artifact/VaKfrfQpxDnqxV3xY5DDyT
   - First Admin list: it sets the pattern for the other Admin lists. Header: pitch banner with the title "Personnes"; the button "Nouvelle personne" sits on the right.
   - One tool line: search by name or e-mail, an "Équipe" filter, and an archive icon that shows the Anciens. Anciens are not in the list by default.
-  - Table sorted by surname: name, Team, e-mail, and a warning icon when the Medical Certificate is missing. On phone, one card per person.
+  - Table sorted by surname: name, Team, e-mail, and a warning icon when a current Adherent has no valid Licence. On phone, one card per person.
   - Roles and status are icons left of the name, no text, in this order: shield (Admin), yellow "C" armband (Capitaine), archive (Ancien.ne). Each icon has a tooltip with the role name only, not what the role does. A Référent.e séance has no icon (Nico, 2026-11-29).
   - "Nouvelle personne" opens a form page with a "‹ Personnes" link: first name, surname, e-mail, phone, birth date, gender, payer e-mails. One e-mail belongs to one person (spec part 1): a duplicate shows a red-bar banner naming the person who has it, and the typed values stay. After creating, the Admin lands on the person page (#147).
 
@@ -277,10 +278,10 @@ Admins also see every Adherent page. `/sessions` shows them the default Invitati
   - "Résultat": status as a three-state control, "Prévu" / "Reporté" / "Annulé" (yellow for postponed, red for cancelled), a note that shows only when "Reporté", and the score as two boxes between the Team names.
   - One "Enregistrer" and one "Annuler" at the bottom.
 
-- `/admin/championnat` Admin Championnat Interne (#152). **Chosen by Nico: option A, one page that folds.** Mockup: https://claude.ai/artifact/9rkFvHJhoqg6grJxF7Txw9
-  - Header: pitch banner with the title "Championnat", then a Season select. One page, top to bottom, in the order the Admin works.
-  - Draft (generated, Admins only): the card "Préparer" (first and last Wednesday; default Slots, each a Field and a time; changes for one Wednesday: add, remove or change a Field), a yellow bar "Brouillon : visible des Admins seulement" with "Regénérer" and "Publier", the card "Équilibre", then one card per Wednesday as on #136.
-  - "Équilibre": one row per Team with its opponents, Fields, Slots and Byes (Repos). A yellow mark shows an imbalance; it warns and never blocks (spec part 7).
+- `/admin/calendrier-foot-5` Admin Championnat Interne (#152). **Chosen by Nico: option A, one page that folds.** Mockup: https://claude.ai/artifact/9rkFvHJhoqg6grJxF7Txw9
+  - Header: pitch banner with the title "Calendrier foot à 5", then a Season select. One page, top to bottom, in the order the Admin works.
+  - Draft (generated, Admins only): the card "Préparer" (first and last Wednesday; default Slots, each a Field and a time; changes for one Wednesday: add, remove or change a Field), a yellow bar "Brouillon : visible des Admins seulement" with "Regénérer" and "Publier", the folded accordion "Équilibre par équipe", then one card per Wednesday as on #136.
+  - "Équilibre par équipe": an accordion, folded by default. One row per Team (jersey, then name) with its opponents, Fields, Slots and Byes (Repos). Opponents, Fields and Slots are one per line with their count, most frequent first. A yellow mark shows an imbalance; it warns and never blocks (spec part 7).
   - Published: a green bar "Publié le …", no more "Regénérer" or "Publier", "Préparer" folded. Each Wednesday card gets icon buttons with a tooltip: change the Field, remove the Slot, add a Slot, cancel the Wednesday (red for what removes). A cancelled Wednesday shows a grey "Annulé" pill and its reason.
 
 - `/admin/opponents` Admin FSGT opponents (#151). **Chosen by Nico: option C, list and card on the right.** Mockup: https://claude.ai/artifact/5MbcnnWCurzkvijKoWqy69
@@ -292,8 +293,8 @@ Admins also see every Adherent page. `/sessions` shows them the default Invitati
 
 - `/admin/tournaments` Admin Sunday Tournaments (#153). **Chosen by Nico: option A, table with the edit form under the row.** Mockup: https://claude.ai/artifact/3k2YJ1umjdwc8dhsUKUJAc
   - Header: pitch banner with the title "Tournois du dimanche", then a Season select. No "Nouveau" button: the app creates the Tournaments of the Season.
-  - Table, newest first: Date, Heure, Formulaires (one link icon per HelloAsso form, green when set, yellow when missing), Participations (participants and Wait List counts). The next Tournament is highlighted in light green with a "Prochain" pill. Phone: cards, the next card in light green. The date is a link to the Tournament page (#154, Participations, Wait List and Équipes); on phone the card title is the link. The pencil opens the edit form.
-  - Top right of the list, a checkbox "Masquer les suivants", off by default. Checked, it hides every later Tournament except the next one.
+  - Table, newest first: Date, Heure, Formulaires (one link icon per HelloAsso form, green when set, yellow when missing), Participations (participants and Wait List counts). The next Tournament is highlighted in light green with a "Prochain" pill. Phone: cards, the next card in light green. The date is a link to the Tournament page (#154, Participations, Wait List and Équipes); on phone the card title is the link. The eye opens the Tournament page; the pencil opens the edit form.
+  - Top right of the list, a toggle "Prochains tournois", off by default. Off, later Tournaments are hidden except the next one; on, all show.
   - Edit: the form opens under the row. Fields: Date, Heure, "Lien du formulaire 1 · inscription", "Lien du formulaire 2 · paiement des hommes". The Admin pastes the full HelloAsso link, not a slug. No Field input: the Field is always the same. Buttons on one line: "Enregistrer", "Annuler", and a red "Annuler le tournoi".
   - A pasted text that is not a HelloAsso form link shows a field error and nothing is saved (spec part 10). The Field is a setting (spec part 10), not a form input.
 
@@ -315,7 +316,7 @@ Admins also see every Adherent page. `/sessions` shows them the default Invitati
   - Table, newest first: date, person (the Tournament under the name for a Tournament Payment), type as an icon with a tooltip (card for Cotisation, cup for Tournoi, as #142), amount, a pencil. One tool line: search by name or e-mail and a type filter. Phone: cards.
   - A Payment imported from HelloAsso with no clear match (spec part 3) waits for an Admin. A yellow bar says how many; they show first in a yellow block: payer name and e-mail, type, amount, a person select (with a suggestion when there is one) and "Associer".
   - The pencil opens the edit form under the row: Personne, Type, Montant, Date, Tournoi (for a Tournoi Payment). Buttons on one line: "Enregistrer", "Annuler".
-  - No "Nouveau" button and no delete: every Payment comes from HelloAsso.
+  - No "Nouveau" button and no delete: imported Payments come from HelloAsso. A manual Payment (#394) shows its free text type and a "manuel" pill, with no pencil: an Admin adds, edits and deletes it on the person record (`/admin/people/:id`, card "Paiements").
 
 - `/admin/change-requests` Admin Change Requests (#157). **Chosen by Nico: option A, table.** Mockup: https://claude.ai/artifact/JDu6R6PFYaTkh21RkWuxok
   - Header: pitch banner with the title "Demandes de modification". One tool line: search by name or by a word of the request, and a check icon that shows the done requests (hidden by default). Under it, "n demandes à traiter".
@@ -352,8 +353,13 @@ Admins also see every Adherent page. `/sessions` shows them the default Invitati
   - People move by drag and drop, between Teams and from the pool (as #154).
   - New mockup, 2026-11-30 (Nico, #304): https://claude.ai/artifact/GfQRnvw6W6z8YoU9XFGKqE. It replaces the one above: steps 1 and 2, the pool under the Teams and the "Publier" confirm line.
   - Régularité (foot à 5 only): a pill with the answer from the HelloAsso form: green "Tjs" (Tout le temps), yellow "Svt" (Régulièrement), grey "Parf" (De temps en temps), "–" when not answered (spec part 3). Written in full ("Toujours", "Souvent", "Parfois") where the space is wide; the tooltip gives the HelloAsso answer (Nico, 2026-11-30).
+  - Changes from #324 (Nico, 2026-11-30), built in #393:
+    - Each step shows live counts for its Format in its summary, in place of "13 sur 15 affectées": women, men, total and people with no Team. A step shows only people whose Membership has that Format.
+    - The pool shows a grey pill with the Format and the Team name when the person plays in a Team of the other Format (for example "Foot à 7 : Tigers").
+    - The level on a person row and in the pool is the Player Level, a number from 1 to 5. The Team card shows the average Player Level with one decimal (for example "moy. 3,2") in place of the Conf, Int and Déb counts.
+    - Régularité has 5 pills: green "Tjs" (Tout le temps), green "Svt" (Régulièrement), yellow "1/2" (Une fois sur deux), yellow "Parf" (De temps en temps), grey "Rare" (Rarement), "–" when not answered. The full HelloAsso text shows in the tooltip and where the space is wide.
 
-- `/admin/sections/:page` Admin Section editor (#162). **Chosen by Nico: option A, list with the edit form under the row.** Mockup: https://claude.ai/artifact/WRJH2pVnbbQukh6j31eLDz
+- `/admin/site/:page` Admin Section editor (#162). **Chosen by Nico: option A, list with the edit form under the row.** Mockup: https://claude.ai/artifact/WRJH2pVnbbQukh6j31eLDz
   - Header: pitch banner with the title "Sections du site" and an "Ajouter une section" button (an icon on phone). Two tabs: "Page publique" (`home`) and "Page adhérent.e" (`adherent`).
   - One row per Section, in page order: a grip to drag it (the order of the page), the type as a pill (Héros, Texte, Texte avec image, Liste de blocs, Citations de presse, FAQ, Vidéo, Boutons, Formulaire de contact), the title, an "EN" pill (green when the English text is filled, grey when not, with a tooltip saying the site then shows the French) and a pencil.
   - The pencil opens the form under the row, with the tabs "Français" and "English" (facultatif). The fields depend on the type. A hero has: titre, texte, libellé du bouton, lien du bouton, image. The link of a button can be "Formulaire d'adhésion de la saison" (it follows the Season, #160) or another link. Buttons on one line: "Enregistrer", "Annuler" and a red "Retirer" that asks for a confirmation.
@@ -370,9 +376,9 @@ Admins also see every Adherent page. `/sessions` shows them the default Invitati
   - A missing name shows a red bar and a field error; typed values stay. Buttons "Enregistrer" and "Annuler" on one line. French is required, English optional (spec part 14).
 
 - `/admin/shoe-advice`, `/admin/shoe-advice/new`, `/admin/shoe-advice/:id` Admin Shoe advice (#248). **Chosen by Nico: option B, list and form side by side.** Mockup: https://claude.ai/artifact/DiLCVZA3MnvkkmPad524uH
-  - The Administration menu gets a link "Conseils chaussures" in the "Site" group, after "Sections du site".
-  - Header: pitch banner with the title "Conseils chaussures" and a "Nouveau conseil" button (an icon on phone).
-  - Desktop: the list on the left (small picture, name, and an icon with the number of Fields that use it, the Field names in its tooltip; "–" when none), the form of the selected record on the right, as on #151. The selected row is green. "Nouveau conseil" opens an empty form. Phone: the list, then the form on its own page with a link "‹ Conseils chaussures".
+  - The Administration menu gets a link "Chaussures" in the "Terrains" group, after "Terrains".
+  - Header: pitch banner with the title "Chaussures" and a "Nouveau conseil" button (an icon on phone).
+  - Desktop: the list on the left (small picture, name, and an icon with the number of Fields that use it, the Field names in its tooltip; "–" when none), the form of the selected record on the right, as on #151. The selected row is green. "Nouveau conseil" opens an empty form. Phone: the list, then the form on its own page with a link "‹ Chaussures".
   - Form: the tabs "Français" and "English" (facultatif), name, text, image (a thumbnail and "Remplacer l'image"), a note "Utilisé par n terrains : …. Modifier ce conseil le change sur chacun." "Enregistrer" and "Annuler" on one line, and a red trash icon on the right.
   - A record that Fields use can be deleted. The trash icon asks for a confirmation that lists those Fields (as in the tooltip of the count), then deletes for good. Those Fields have no shoe advice afterwards (issue #249).
   - French is required, English is optional (spec part 14).

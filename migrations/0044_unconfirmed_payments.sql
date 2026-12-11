@@ -1,0 +1,1 @@
+ALTER TABLE `payments` ADD `unconfirmed` integer DEFAULT false NOT NULL;

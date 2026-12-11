@@ -19,6 +19,7 @@ export default function Home() {
   const variants = homeVariants(sections);
   return (
     <Layout public>
+      <title>Les Sportif.ve.s</title>
       <h1 className="sr-only">{t("home.title")}</h1>
       {sections.map((section, i) => (
         <SectionView key={section.id} section={section} lang={lang} turnstileSiteKey={turnstileSiteKey} variant={variants[i]} />
@@ -52,10 +53,10 @@ export default function Home() {
               <Link to={`${prefixFor(lang)}/open-events`}>{t("openEvents.title")}</Link>
             </p>
           )}
-          {view !== "visitor" && <Link to={`${prefixFor(lang)}/sessions`}>{t("sessions.link")}</Link>}
+          {view === "admin" && <Link to={`${prefixFor(lang)}/admin/lundi`}>{t("sessions.link")}</Link>}
           {view !== "visitor" && <Link to={`${prefixFor(lang)}/fields`}>{t("fields.link")}</Link>}
           <Link to={`${prefixFor(lang)}/adherent`}>{t("adherent.link")}</Link>
-          {view === "admin" && <Link to="/admin/sections/public">{t("admin.edit")}</Link>}
+          {view === "admin" && <Link to="/admin/site/public">{t("admin.edit")}</Link>}
           <Form method="post" action="/sign-out">
             <button type="submit">{t("signOut")}</button>
           </Form>

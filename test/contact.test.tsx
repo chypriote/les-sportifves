@@ -1,4 +1,3 @@
-import { applyD1Migrations } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { renderToString } from "react-dom/server";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -7,6 +6,7 @@ import { submitContact, verifyTurnstile } from "../app/contact.server";
 import type { Mail, Mailer } from "../app/mail.server";
 import { emptyContent, parseContent, publicSection, type Content } from "../app/sections";
 import { addSection, listSections, saveSection } from "../app/sections.server";
+import { resetDb } from "./harness";
 
 const form = (fields: Record<string, string>) => {
   const f = new FormData();
@@ -20,8 +20,7 @@ const turnstile = (success: boolean) => async () => success;
 
 let sectionId: string;
 beforeEach(async () => {
-  await applyD1Migrations(env.DB, env.TEST_MIGRATIONS);
-  await env.DB.exec("DELETE FROM sections");
+  await resetDb();
   sent = [];
   sectionId = await addSection(env.DB, "public", "contact_form");
   await saveSection(env.DB, sectionId, { ...emptyContent(), recipient: "contact@example.org" });
@@ -77,9 +76,11 @@ describe("sending a message", () => {
   });
 
   it("does not store the message", async () => {
-    const before = JSON.stringify(await env.DB.prepare("SELECT * FROM sections").all());
+    // Compare the rows only: the result also has the query duration, which changes from one run to the next.
+    const rows = async () => (await env.DB.prepare("SELECT * FROM sections").all()).results;
+    const before = await rows();
     await submitContact(deps(), message(), "ip");
-    expect(JSON.stringify(await env.DB.prepare("SELECT * FROM sections").all())).toBe(before);
+    expect(await rows()).toEqual(before);
     const tables = await env.DB.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all<{ name: string }>();
     expect(tables.results.map((t) => t.name).filter((n) => /contact|message/i.test(n))).toEqual([]);
   });

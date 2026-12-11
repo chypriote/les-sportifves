@@ -1,11 +1,13 @@
-import { and, asc, eq, ne, sql } from "drizzle-orm";
+import { and, asc, eq, ne, or, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
-import { listMissingCertificates } from "./documents.server";
-import { memberships, people, seasons, sessionLeads, teams } from "./db/schema";
+import { licences, memberships, people, seasons, sessionLeads, teams } from "./db/schema";
 import { formText, orNull } from "./form";
+import { PLAYER_LEVELS, REGULARITIES, type PlayerLevel, type Regularity } from "./memberships";
 import { activeMembership } from "./memberships.server";
+import { isValidLicence } from "./licences";
 import { GENDERS, type Gender } from "./people";
 import { teamNamesByPerson } from "./teams.server";
+import { isCurrentSeason, isDate, seasonExists } from "./seasons.server";
 
 
 export type PersonInput = {
@@ -19,12 +21,11 @@ export type PersonInput = {
 };
 
 export type PersonError = "firstName" | "surname" | "email" | "gender" | "birthDate" | "payerEmails" | "emailTaken";
-export type MembershipError = "season" | "membershipExists" | "endDate";
+export type MembershipError = "season" | "membershipExists" | "endDate" | "playerLevel" | "regularity";
+type MembershipAnswers = { playerLevel?: PlayerLevel | null; regularity?: Regularity | null };
 
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
-const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
-const isDate = (value: string) => DATE.test(value) && !Number.isNaN(Date.parse(value));
 
 export function parsePersonForm(form: FormData): { value: PersonInput; error?: undefined } | { error: PersonError; value?: undefined } {
   const firstName = formText(form, "firstName");
@@ -94,11 +95,10 @@ export async function setAdmin(d1: D1Database, id: string, isAdmin: boolean) {
 
 export async function addMembership(
   d1: D1Database,
-  m: { personId: string; seasonId: string; teamPreference: string | null },
+  m: { personId: string; seasonId: string; teamPreference: string | null; fiveASide?: boolean; sevenASide?: boolean } & MembershipAnswers,
 ): Promise<{ error?: MembershipError }> {
   const db = drizzle(d1);
-  const [season] = await db.select({ id: seasons.id }).from(seasons).where(eq(seasons.id, m.seasonId));
-  if (!season) return { error: "season" };
+  if (!(await seasonExists(d1, m.seasonId))) return { error: "season" };
   const [existing] = await db
     .select({ id: memberships.id })
     .from(memberships)
@@ -111,7 +111,7 @@ export async function addMembership(
 export async function updateMembership(
   d1: D1Database,
   id: string,
-  m: { teamPreference: string | null; endDate: string | null },
+  m: { teamPreference: string | null; endDate: string | null; fiveASide?: boolean; sevenASide?: boolean } & MembershipAnswers,
 ): Promise<{ error?: "endDate" }> {
   if (m.endDate && !isDate(m.endDate)) return { error: "endDate" };
   await drizzle(d1).update(memberships).set(m).where(eq(memberships.id, id));
@@ -131,17 +131,18 @@ export type AdminPerson = {
   isCaptain: boolean;
   isFormer: boolean;
   teamNames: string[];
-  missingCertificate: boolean;
+  missingLicence: boolean;
 };
 
 const plain = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
 // All people sorted by surname. A Former (Ancien.ne) has no active Membership in the current Season and is not an Admin; Formers are left out unless asked for.
+// `adherent` keeps people with ("yes") or without ("no") an active Membership in the current Season; "no" also shows the Anciens.
 // `query` matches name or e-mail; `team` is a Team name of the current Season.
 export async function listAdminPeople(
   d1: D1Database,
   today: string,
-  filter: { query: string; team: string; former: boolean },
+  filter: { query: string; team: string; former: boolean; adherent?: "yes" | "no" | "" },
 ): Promise<AdminPerson[]> {
   const db = drizzle(d1);
   const all = await listPeople(d1);
@@ -151,7 +152,7 @@ export async function listAdminPeople(
         .select({ personId: memberships.personId })
         .from(memberships)
         .innerJoin(seasons, eq(seasons.id, memberships.seasonId))
-        .where(and(eq(seasons.isCurrent, true), activeMembership(today)))
+        .where(and(isCurrentSeason, activeMembership(today)))
     ).map((m) => m.personId),
   );
   const captains = new Set(
@@ -160,10 +161,14 @@ export async function listAdminPeople(
         .select({ captainId: teams.captainId, captain2Id: teams.captain2Id })
         .from(teams)
         .innerJoin(seasons, eq(seasons.id, teams.seasonId))
-        .where(eq(seasons.isCurrent, true))
+        .where(isCurrentSeason)
     ).flatMap((t) => [t.captainId, t.captain2Id]),
   );
-  const missing = new Set((await listMissingCertificates(d1, "admin", today)).map((p) => p.id));
+  const withLicence = new Set(
+    (await db.select().from(licences))
+      .filter((l) => l.personId && isValidLicence(l, today))
+      .map((l) => l.personId),
+  );
   const teamNames = await teamNamesByPerson(d1, today);
   const query = plain(filter.query.trim());
   return all
@@ -176,9 +181,10 @@ export async function listAdminPeople(
       isCaptain: captains.has(p.id),
       isFormer: !active.has(p.id) && !p.isAdmin,
       teamNames: teamNames.get(p.id) ?? [],
-      missingCertificate: missing.has(p.id),
+      missingLicence: active.has(p.id) && !withLicence.has(p.id),
     }))
-    .filter((p) => filter.former || !p.isFormer)
+    .filter((p) => filter.former || filter.adherent === "no" || !p.isFormer)
+    .filter((p) => !filter.adherent || active.has(p.id) === (filter.adherent === "yes"))
     .filter((p) => !filter.team || p.teamNames.includes(filter.team))
     .filter((p) => !query || plain(`${p.firstName} ${p.surname} ${p.surname} ${p.firstName} ${p.email ?? ""}`).includes(query));
 }
@@ -192,8 +198,13 @@ export async function getPersonPage(d1: D1Database, id: string) {
       id: memberships.id,
       seasonId: memberships.seasonId,
       seasonName: seasons.name,
+      isCurrent: seasons.isCurrent,
       teamPreference: memberships.teamPreference,
       endDate: memberships.endDate,
+      fiveASide: memberships.fiveASide,
+      sevenASide: memberships.sevenASide,
+      playerLevel: memberships.playerLevel,
+      regularity: memberships.regularity,
     })
     .from(memberships)
     .innerJoin(seasons, eq(seasons.id, memberships.seasonId))
@@ -202,10 +213,49 @@ export async function getPersonPage(d1: D1Database, id: string) {
   const leadSeasons = new Set(
     (await db.select({ seasonId: sessionLeads.seasonId }).from(sessionLeads).where(eq(sessionLeads.personId, id))).map((l) => l.seasonId),
   );
-  const allSeasons = await db.select({ id: seasons.id, name: seasons.name }).from(seasons).orderBy(asc(seasons.startDate));
+  const allSeasons = await db.select({ id: seasons.id, name: seasons.name, isCurrent: seasons.isCurrent }).from(seasons).orderBy(asc(seasons.startDate));
   return { person, memberships: rows.map((m) => ({ ...m, isSessionLead: leadSeasons.has(m.seasonId) })), seasons: allSeasons };
 }
 
+// What the header card shows: current Teams, and the Captain and Former marks. A Former has no active Membership in the current Season and is not an Admin.
+export async function getPersonStatus(d1: D1Database, person: { id: string; isAdmin: boolean }, today: string) {
+  const db = drizzle(d1);
+  const [captained] = await db
+    .select({ id: teams.id })
+    .from(teams)
+    .innerJoin(seasons, eq(seasons.id, teams.seasonId))
+    .where(and(isCurrentSeason, or(eq(teams.captainId, person.id), eq(teams.captain2Id, person.id))));
+  const [member] = await db
+    .select({ id: memberships.id })
+    .from(memberships)
+    .innerJoin(seasons, eq(seasons.id, memberships.seasonId))
+    .where(and(eq(memberships.personId, person.id), isCurrentSeason, activeMembership(today)));
+  return {
+    teams: (await teamNamesByPerson(d1, today)).get(person.id) ?? [],
+    isCaptain: !!captained,
+    isFormer: !person.isAdmin && !member,
+  };
+}
+
 export function membershipFields(form: FormData) {
-  return { teamPreference: orNull(formText(form, "teamPreference")), endDate: orNull(formText(form, "endDate")) };
+  const formats = form.getAll("formats");
+  return {
+    teamPreference: orNull(formText(form, "teamPreference")),
+    endDate: orNull(formText(form, "endDate")),
+    fiveASide: formats.includes("five"),
+    sevenASide: formats.includes("seven"),
+  };
+}
+
+// The Player Level and Régularité selects of the Membership form; an empty choice is "no answer".
+export function membershipAnswers(
+  form: FormData,
+): { value: Required<MembershipAnswers>; error?: undefined } | { error: "playerLevel" | "regularity"; value?: undefined } {
+  const level = formText(form, "playerLevel");
+  const regularity = formText(form, "regularity");
+  const playerLevel = PLAYER_LEVELS.find((l) => String(l) === level);
+  if (level && !playerLevel) return { error: "playerLevel" };
+  const known = REGULARITIES.find((r) => r === regularity);
+  if (regularity && !known) return { error: "regularity" };
+  return { value: { playerLevel: playerLevel ?? null, regularity: known ?? null } };
 }

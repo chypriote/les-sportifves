@@ -11,10 +11,12 @@
     "deploy": "wrangler d1 migrations apply DB --remote && wrangler deploy",
     "typegen": "wrangler types && react-router typegen",
     "typecheck": "npm run typegen && tsc --noEmit",
-    "lint": "eslint .",
+    "lint": "eslint . && node scripts/check-css.ts",
     "test": "vitest run",
     "db:generate": "drizzle-kit generate",
     "db:seed": "node scripts/seed.ts",
+    "drive:load": "node scripts/drive-load.ts",
+    "publish:homepage": "node scripts/publish-homepage.ts",
     "db:migrate": "wrangler d1 migrations apply DB --local"
   },
   "dependencies": {

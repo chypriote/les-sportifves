@@ -1,18 +1,13 @@
-import { applyD1Migrations } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { eq } from "drizzle-orm";
-import { drizzle } from "drizzle-orm/d1";
 import { beforeEach, describe, expect, it } from "vitest";
-import { createAuth } from "../app/auth.server";
-import { licences, memberships, people, seasons, session, user, verification } from "../app/db/schema";
-import { frDate, isValidLicence, parseCsv, parseLicenceCsv } from "../app/licences";
-import { getLicencesPage, importLicences, linkLicence, listOwnLicences, parseLicenceForm, saveLicence, skipLicence } from "../app/licences.server";
+import { licences, people } from "../app/db/schema";
+import { differences, frDate, isValidLicence, parseCsv, parseLicenceCsv } from "../app/licences";
+import { getLicencesPage, importLicences, licenceDifferences, linkLicence, listOwnLicences, parseLicenceForm, saveLicence, skipLicence } from "../app/licences.server";
 import { loader as adminLoader } from "../app/routes/admin-licences";
 import { loader as recordLoader } from "../app/routes/my-record";
 import sample from "./fixtures/licences.csv?raw";
-
-const ORIGIN = "https://example.test";
-const db = drizzle(env.DB);
+import { db, resetDb, addCurrentSeason, addPerson, addMembership, cookieFor, callLoader } from "./harness";
 
 describe("FSGT CSV format", () => {
   it("reads quoted values, doubled quotes, line breaks inside a value and a BOM", () => {
@@ -71,47 +66,21 @@ describe("FSGT CSV format", () => {
 });
 
 describe("Licences", () => {
-  const mailbox: string[] = [];
-  async function cookieFor(email: string) {
-    const auth = createAuth(env, ORIGIN, {
-      async send(m) {
-        mailbox.push(m.text);
-      },
-    });
-    await auth.api.signInMagicLink({
-      headers: new Headers({ origin: ORIGIN }),
-      body: { email, callbackURL: "/", errorCallbackURL: "/sign-in" },
-    });
-    const url = mailbox.at(-1)!.match(/https?:\/\/\S+/)![0];
-    const res = await auth.handler(new Request(url, { headers: { origin: ORIGIN } }));
-    return res.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ");
-  }
-  const call = async (loader: unknown, path: string, cookie: string) => {
-    try {
-      return await (loader as (a: never) => unknown)({ request: new Request(ORIGIN + path, { headers: { cookie } }), params: {}, context: {} } as never);
-    } catch (e) {
-      return e as Response;
-    }
-  };
+  const call = (loader: unknown, path: string, cookie: string) => callLoader(loader, { path, cookie });
   const row = async (number: string) => (await db.select().from(licences).where(eq(licences.number, number)))[0];
 
   beforeEach(async () => {
-    await applyD1Migrations(env.DB, env.TEST_MIGRATIONS);
-    for (const table of [licences, memberships, people, seasons, session, verification, user]) await db.delete(table);
-    await db.insert(seasons).values({ id: "s1", name: "2026-27", startDate: "2026-09-01", endDate: "2027-06-30", isCurrent: true });
-    await db.insert(people).values([
-      { id: "ada", firstName: "Ada", surname: "Lovelace", email: "ada@example.org", phone: "06 99", birthDate: "1990-12-10" },
-      { id: "zoe", firstName: "zoe", surname: "ELUARD", birthDate: "1992-05-03" },
-      { id: "old", firstName: "Old", surname: "Timer", birthDate: "1980-01-01" },
-      { id: "l1", firstName: "Ada", surname: "Lamarr", birthDate: "1914-11-09" },
-      { id: "l2", firstName: "Ada", surname: "Lamarr", birthDate: "1914-11-09" },
-      { id: "boss", firstName: "Boss", surname: "Bureau", email: "boss@example.org", isAdmin: true },
-    ]);
-    await db.insert(memberships).values([
-      { id: "m1", personId: "ada", seasonId: "s1" },
-      { id: "m2", personId: "zoe", seasonId: "s1" },
-      { id: "m3", personId: "l1", seasonId: "s1" },
-    ]);
+    await resetDb();
+    await addCurrentSeason({ id: "s1", name: "2026-27" });
+    await addPerson({ id: "ada", firstName: "Ada", surname: "Lovelace", phone: "06 99", birthDate: "1990-12-10" });
+    await addPerson({ id: "zoe", surname: "ELUARD", birthDate: "1992-05-03", email: null });
+    await addPerson({ id: "old", firstName: "Old", surname: "Timer", birthDate: "1980-01-01", email: null });
+    await addPerson({ id: "l1", firstName: "Ada", surname: "Lamarr", birthDate: "1914-11-09", email: null });
+    await addPerson({ id: "l2", firstName: "Ada", surname: "Lamarr", birthDate: "1914-11-09", email: null });
+    await addPerson({ id: "boss", firstName: "Boss", surname: "Bureau", isAdmin: true });
+    await addMembership("ada", "s1");
+    await addMembership("zoe", "s1");
+    await addMembership("l1", "s1");
   });
 
   it("imports one Licence per number and matches by names and birth date, never creating a person", async () => {
@@ -196,6 +165,32 @@ describe("Licences", () => {
     expect(old.linked.every((l) => !l.valid)).toBe(true);
     // An expired state is not valid even within the dates.
     expect(page.linked.find((l) => l.number === "L102")!.valid).toBe(false);
+  });
+
+  it("suggests the one person with the same names for a row to link, and hides skipped rows", async () => {
+    await importLicences(env.DB, sample);
+    const page = await getLicencesPage(env.DB, "2027-01-15");
+    expect(page.unlinked.map((l) => [l.number, l.suggestion])).toEqual([["L104", null], ["L103", null]]);
+    await db.update(licences).set({ firstName: "Old", surname: "timer" }).where(eq(licences.number, "L104"));
+    expect((await getLicencesPage(env.DB, "2027-01-15")).unlinked.find((l) => l.number === "L104")!.suggestion).toBe("old");
+    await skipLicence(env.DB, "L103");
+    expect((await getLicencesPage(env.DB, "2027-01-15")).unlinked.map((l) => l.number)).toEqual(["L104"]);
+  });
+
+  it("names what differs from the person record", async () => {
+    await importLicences(env.DB, sample);
+    expect(differences({ firstName: "Ada", surname: "Byron", birthDate: "1990-12-11" }, { firstName: "ada", surname: "Lovelace", birthDate: "1990-12-10" })).toEqual(["surname", "birthDate"]);
+    await db.update(licences).set({ surname: "Byron" }).where(eq(licences.number, "L100"));
+    expect(await licenceDifferences(env.DB, (await row("L100"))!)).toEqual(["surname"]);
+    expect(await licenceDifferences(env.DB, (await row("L103"))!)).toEqual([]);
+  });
+
+  it("tells an Adherent with no Licence from one with an expired Licence", async () => {
+    await importLicences(env.DB, sample);
+    const page = await getLicencesPage(env.DB, "2028-01-01");
+    expect(page.missing.find((p) => p.id === "ada")).toMatchObject({ reason: "expired", teams: [] });
+    await db.delete(licences).where(eq(licences.personId, "l1"));
+    expect((await getLicencesPage(env.DB, "2028-01-01")).missing.find((p) => p.id === "l1")!.reason).toBe("none");
   });
 
   it("shows an Adherent their own Licence without the contact data", async () => {

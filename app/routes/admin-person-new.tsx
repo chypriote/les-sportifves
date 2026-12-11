@@ -7,16 +7,17 @@ import { PitchBanner } from "../components/PitchBanner";
 import { formText } from "../form";
 import { langFromPath, useLang, useT } from "../i18n";
 import { createPerson, parsePersonForm } from "../people.server";
-import { requireAdmin } from "../session.server";
+import { requireRight } from "../session.server";
+import { useErrorText } from "../action";
 import type { Route } from "./+types/admin-person-new";
 
 export async function loader({ request }: Route.LoaderArgs) {
-  await requireAdmin(request);
+  await requireRight(request, "admin");
   return null;
 }
 
 export async function action({ request }: Route.ActionArgs) {
-  await requireAdmin(request);
+  await requireRight(request, "admin");
   const form = await request.formData();
   // The typed values come back with an error so the form keeps them.
   const values = {
@@ -38,6 +39,7 @@ export async function action({ request }: Route.ActionArgs) {
 
 export default function AdminPersonNew() {
   const t = useT();
+  const errorText = useErrorText();
   const prefix = useLang() === "en" ? "/en" : "";
   const result = useActionData<typeof action>();
   return (
@@ -50,12 +52,14 @@ export default function AdminPersonNew() {
         <FormBanner>
           {result.error === "emailTaken" && "owner" in result && result.owner
             ? `${t("error.emailTaken")} (${result.owner.name})`
-            : t(`error.${result.error}`)}
+            : errorText(result.error)}
         </FormBanner>
       )}
       <Form method="post" className="card">
         <PersonFields values={result?.values} />
-        <button type="submit">{t("admin.people.create")}</button>
+        <div className="form-actions">
+          <button type="submit">{t("admin.people.create")}</button>
+        </div>
       </Form>
     </Layout>
   );

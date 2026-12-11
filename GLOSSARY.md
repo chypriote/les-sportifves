@@ -47,7 +47,7 @@ A person's FSGT licence, known by its licence number and valid between two dates
 _Avoid_: Card, membership
 
 **Membership**:
-An Adherent's registration for one Season. An Admin decides it; a Membership can end before the Season ends.
+An Adherent's registration for one Season. An Admin decides it; a Membership can end before the Season ends. It has the Formats the person paid for: 5-a-side, 7-a-side, both or none (a simple membership).
 _Avoid_: Subscription, registration, adhesion
 
 **Team Preference**:
@@ -55,11 +55,19 @@ What an Adherent asks for at registration about where to play: a Team, or player
 _Avoid_: Wish, request
 
 **Régularité**:
-How often a 5-a-side player can come on Wednesdays: "Tout le temps", "Régulièrement" or "De temps en temps". The Adherent answers in the HelloAsso membership form, for one Season. Admins read it when they form 5-a-side Teams.
+How often a 5-a-side player can come on Wednesdays: "Tout le temps", "Régulièrement", "Une fois sur deux", "De temps en temps" or "Rarement". The Adherent answers in the HelloAsso membership form, for one Season. Admins read it when they form 5-a-side Teams.
 _Avoid_: Attendance rate, assiduité
 
+**Player Level**:
+How well an Adherent plays, as a number from 1 (grand débutant) to 5 (confirmé). The Adherent answers in the HelloAsso membership form, for one Season. Admins read it when they form Teams. It is not the Level of a Sunday Tournament.
+_Avoid_: Level (alone), rank, skill
+
+**Health Questionnaire**:
+The document in which an Adherent answers the health questions, for one Season. It tells whether the Adherent needs a Medical Certificate.
+_Avoid_: Health form, questionnaire de santé (in code)
+
 **Medical Certificate**:
-The document that shows an Adherent may play football, for one Season, with a validity date.
+The document that shows an Adherent may play football, for one Season, with a validity date. An Adherent needs one only when their Health Questionnaire says so.
 _Avoid_: Certificat médical (in code), health form
 
 **Membership Fee**:
@@ -67,8 +75,12 @@ The yearly amount an Adherent pays to join the association for a Season.
 _Avoid_: Subscription, dues
 
 **Payment**:
-An amount a person paid, either for a Membership Fee or for a Sunday Tournament.
+An amount a person paid, either for a Membership Fee or for a Sunday Tournament. The app imports it from HelloAsso with the name of the price. A manual Payment is one that an Admin types, for example a reimbursement with a negative amount.
 _Avoid_: Transaction
+
+**Unconfirmed Payment**:
+A Membership Fee Payment that the one-time load of the association's Drive files made, with no HelloAsso number. It becomes valid when the HelloAsso import brings the same Payment.
+_Avoid_: Draft Payment, pending Payment
 
 ## Teams and games
 
@@ -86,7 +98,7 @@ _Avoid_: Training, Monday game
 
 **Monday Registration**:
 A person that a Session Lead or an Admin puts on the list of people who want to play at one Monday Session. The list is ordered: people registered but not invited at the last held Monday Session first, then those who attended the fewest Monday Sessions this Season, then the earliest to register. The first Session of a Season uses the previous Season's counts.
-_Avoid_: Sign-up, booking, Wait List (that is for Sunday Tournaments)
+_Avoid_: Sign-up, booking, Wait List
 
 **Invitation**:
 A Monday Registration picked to play at one Monday Session. The Invitation list is also the record of who attended; a Session Lead or an Admin can edit it at any time.
@@ -139,12 +151,18 @@ The FSGT form a Captain fills for a game, listing the players and their Licences
 _Avoid_: Feuille de match (in code), team sheet
 
 **Sunday Tournament**:
-A one-day tournament the association runs on the first Sunday of each month, open to Adherents and Tournament Guests. Women register directly; men join the Wait List. It is always played on the same Field.
+A one-day tournament the association runs on the first Sunday of each month, open to Adherents and Tournament Guests. Women register directly; men join the Sunday Tournament Wait List. It is always played on the same Field.
 _Avoid_: Tournament (alone), event
 
 **Wait List**:
-The men who asked to play one Sunday Tournament and wait for an invitation. Men not picked from the previous Wait List are invited first, then those with the fewest Sunday Tournaments this Season, then the earliest to register.
+A list of people who wait for a place. There are two kinds: the Sunday Tournament Wait List and the Membership Wait List.
 _Avoid_: Queue, reserve list
+
+**Sunday Tournament Wait List**:
+The men who asked to play one Sunday Tournament and wait for an invitation. Men not picked from the previous Sunday Tournament Wait List are invited first, then those with the fewest Sunday Tournaments this Season, then the earliest to register.
+
+**Membership Wait List**:
+The people who wait for a place in one Format for one Season, from a HelloAsso waiting list form. There is one list per Format. The earliest to register is first. An entry leaves the list when the person gets a Membership.
 
 **Tournament Guest**:
 A person who is not an Adherent and takes part in Sunday Tournaments.

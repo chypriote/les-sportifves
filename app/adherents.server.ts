@@ -4,14 +4,15 @@ import { phoneLast4, shortNames } from "./adherents";
 import { memberships, people, seasons } from "./db/schema";
 import { activeMembership } from "./memberships.server";
 import { phonesVisibleTo, teamNamesByPerson } from "./teams.server";
+import { isCurrentSeason } from "./seasons.server";
 
 export function currentAdherents(d1: D1Database, today: string) {
   return drizzle(d1)
-    .select({ person: people, teamPreference: memberships.teamPreference })
+    .select({ person: people, teamPreference: memberships.teamPreference, playerLevel: memberships.playerLevel, regularity: memberships.regularity })
     .from(memberships)
     .innerJoin(seasons, eq(seasons.id, memberships.seasonId))
     .innerJoin(people, eq(people.id, memberships.personId))
-    .where(and(eq(seasons.isCurrent, true), activeMembership(today)))
+    .where(and(isCurrentSeason, activeMembership(today)))
     .orderBy(asc(people.firstName), asc(people.surname));
 }
 
@@ -50,5 +51,10 @@ export async function getOwnRecord(d1: D1Database, personId: string, today: stri
   const [person] = await db.select().from(people).where(eq(people.id, personId));
   if (!person) return null;
   const [current] = (await currentAdherents(d1, today)).filter((r) => r.person.id === personId);
-  return { person: recordFields(person), teamPreference: current?.teamPreference ?? null };
+  return {
+    person: recordFields(person),
+    teamPreference: current?.teamPreference ?? null,
+    playerLevel: current?.playerLevel ?? null,
+    regularity: current?.regularity ?? null,
+  };
 }
